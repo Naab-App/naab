@@ -109,6 +109,27 @@ function buildFinancialSummaryQueryParams(options: {
   return Object.keys(params).length > 0 ? params : undefined;
 }
 
+function buildFinancialExpensesQueryParams(options: {
+  expenseSearch: string;
+  expenseFilter?: string;
+  expenseSortParams: TableSortParams<ExpenseSortBy>;
+}): GetClinicFinancialExpensesQueryParams {
+  const params: GetClinicFinancialExpensesQueryParams = { limit: 10 };
+
+  if (options.expenseSearch) {
+    params.search = options.expenseSearch;
+  }
+  if (options.expenseFilter) {
+    params.filter = options.expenseFilter;
+  }
+  if (options.expenseSortParams.sortBy) {
+    params.sortBy = options.expenseSortParams.sortBy;
+    params.sortOrder = options.expenseSortParams.sortOrder;
+  }
+
+  return params;
+}
+
 export function useClinicPage() {
   const navigate = useNavigate();
   const { tab, filters } = useSearch({ from: '/_app/clinic' });
@@ -193,9 +214,9 @@ export function useClinicPage() {
     tabFilter === 'transactions' ? filters : undefined;
   const expenseFilterParam = tabFilter === 'expenses' ? filters : undefined;
 
-  const dentistFilterFields = useTableFilterFields(dentistColumns, []);
-  const transactionFilterFields = useTableFilterFields(transactionColumns, []);
-  const expenseFilterFields = useTableFilterFields(expenseColumns, []);
+  const dentistFilterFields = useTableFilterFields(dentistColumns);
+  const transactionFilterFields = useTableFilterFields(transactionColumns);
+  const expenseFilterFields = useTableFilterFields(expenseColumns);
 
   const dentistTableFilters = useServerAdvancedFilters({
     fields: dentistFilterFields,
@@ -246,25 +267,19 @@ export function useClinicPage() {
     ]
   );
 
-  const expenseQueryParams = useMemo(() => {
-    const params: GetClinicFinancialExpensesQueryParams = { limit: 10 };
-    if (expenseSearch) {
-      params.search = expenseSearch;
-    }
-    if (expenseTableFilters.serializedFilter) {
-      params.filter = expenseTableFilters.serializedFilter;
-    }
-    if (expenseSort.sortParams.sortBy) {
-      params.sortBy = expenseSort.sortParams.sortBy;
-      params.sortOrder = expenseSort.sortParams.sortOrder;
-    }
-
-    return params;
-  }, [
-    expenseSearch,
-    expenseTableFilters.serializedFilter,
-    expenseSort.sortParams
-  ]);
+  const expenseQueryParams = useMemo(
+    () =>
+      buildFinancialExpensesQueryParams({
+        expenseSearch,
+        expenseFilter: expenseTableFilters.serializedFilter,
+        expenseSortParams: expenseSort.sortParams
+      }),
+    [
+      expenseSearch,
+      expenseTableFilters.serializedFilter,
+      expenseSort.sortParams
+    ]
+  );
   const dentistInformationQuery = clinic.useGetDentistInformation(
     dentistInformationQueryParams,
     {
@@ -399,21 +414,22 @@ export function useClinicPage() {
   );
 
   const expenseDataTableProps = useMemo(
-    (): DataTablePageProps<Expense, unknown> => ({
-      tableId: 'clinic-expenses',
-      columns: expenseColumns,
-      data: expensesData,
-      isSourceEmpty: isExpenseSourceEmpty,
-      isError: expensesQuery.isError,
-      onRetry: expensesQuery.refetch,
-      isLoading: expensesQuery.isLoading,
-      isFetching: expensesQuery.isFetching,
-      labels: labels.expenses,
-      advancedFilters: expenseTableFilters.advancedFilters,
-      onSearchChange: setExpenseSearch,
-      columnSortMapping: expenseSort.columnSortMapping,
-      onSortingChange: expenseSort.onSortingChange
-    }),
+    (): DataTablePageProps<Expense, unknown> =>
+      buildFinanceDataTableProps({
+        tableId: 'clinic-expenses',
+        columns: expenseColumns,
+        data: expensesData,
+        isSourceEmpty: isExpenseSourceEmpty,
+        isError: expensesQuery.isError,
+        onRetry: expensesQuery.refetch,
+        isLoading: expensesQuery.isLoading,
+        isFetching: expensesQuery.isFetching,
+        labels: labels.expenses,
+        advancedFilters: expenseTableFilters.advancedFilters,
+        onSearchChange: setExpenseSearch,
+        columnSortMapping: expenseSort.columnSortMapping,
+        onSortingChange: expenseSort.onSortingChange
+      }),
     [
       expenseColumns,
       expensesData,
@@ -431,34 +447,11 @@ export function useClinicPage() {
 
   return {
     isPermissionsReady: permissions.isPermissionsReady,
-    canViewDentistInformation,
     canViewFinancials,
     hasVisibleTabs: visibleTabs.tabs.length > 0,
     tabFilter,
     tabs: visibleTabs,
-    labels,
     handleTabFilterChange,
-    dentistColumns,
-    transactionColumns,
-    expenseColumns,
-    dentistsData,
-    transactionsData,
-    expensesData,
-    dentistSort,
-    transactionSort,
-    expenseSort,
-    dentistAdvancedFilters: dentistTableFilters.advancedFilters,
-    onDentistSearchChange: setDentistSearch,
-    transactionAdvancedFilters: transactionTableFilters.advancedFilters,
-    onTransactionSearchChange: setTransactionSearch,
-    expenseAdvancedFilters: expenseTableFilters.advancedFilters,
-    onExpenseSearchChange: setExpenseSearch,
-    dentistInformationIsLoading: dentistInformationQuery.isLoading,
-    dentistInformationIsFetching: dentistInformationQuery.isFetching,
-    financialSummaryIsLoading: financialSummaryQuery.isLoading,
-    financialSummaryIsFetching: financialSummaryQuery.isFetching,
-    expensesIsLoading: expensesQuery.isLoading,
-    expensesIsFetching: expensesQuery.isFetching,
     dentistDataTableProps,
     transactionDataTableProps,
     expenseDataTableProps

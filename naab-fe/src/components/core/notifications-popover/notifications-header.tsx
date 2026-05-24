@@ -17,28 +17,26 @@ export function NotificationsHeader(props: NotificationsHeaderProps) {
   return (
     <div
       className={cn(
-        'flex items-center justify-between px-4 border-b border-border-subtle bg-background-base',
-        inDrawer ? 'pb-3 pt-0' : 'py-3'
+        'flex items-center gap-3 border-b border-border-subtle bg-background-base px-4 py-3',
+        inDrawer && 'pt-0'
       )}
     >
-      <div className="flex items-center gap-3">
-        <h3 className="text-base font-semibold text-text-primary">
-          {t('notifications.title')}
-        </h3>
-        {props.unreadCount > 0 && (
-          <Button
-            variant="link"
-            size="link"
-            className="text-xs font-medium gap-1.5 text-primary hover:text-primary/80"
-            prefixIcon={ChecksIcon}
-            prefixIconProps={{ className: 'size-4', weight: 'bold' }}
-            disabled={props.isMarkAllPending}
-            onClick={props.onMarkAllAsRead}
-          >
-            {t('notifications.markAllAsRead')}
-          </Button>
-        )}
-      </div>
+      <h3 className="text-base font-semibold text-text-primary">
+        {t('notifications.title')}
+      </h3>
+      {props.unreadCount > 0 && (
+        <Button
+          variant="link"
+          size="link"
+          className="gap-1.5 text-xs font-medium text-primary hover:text-primary/80"
+          prefixIcon={ChecksIcon}
+          prefixIconProps={{ className: 'size-4', weight: 'bold' }}
+          disabled={props.isMarkAllPending}
+          onClick={props.onMarkAllAsRead}
+        >
+          {t('notifications.markAllAsRead')}
+        </Button>
+      )}
     </div>
   );
 }

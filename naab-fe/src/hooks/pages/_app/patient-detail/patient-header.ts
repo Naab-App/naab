@@ -1,31 +1,22 @@
-import {
-  type PointerEvent as ReactPointerEvent,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState
-} from 'react';
+import { useCallback, useMemo } from 'react';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { handleError } from '@/lib/errors';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { PERMISSIONS } from '@/constants/core/permissions';
-import type { BadgeStackItem } from '@/hooks/common/badge-stack';
 import { useBadgeStack } from '@/hooks/common/badge-stack';
 import { usePermissions } from '@/hooks/common/permissions';
-import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAvatarUpload } from '@/hooks/pages/_app/patient-detail/avatar-upload';
+import { buildPatientHeaderBadgeItems } from '@/hooks/pages/_app/patient-detail/patient-header/build-patient-header-badge-items';
+import { buildPatientHeaderPriorityActions } from '@/hooks/pages/_app/patient-detail/patient-header/build-priority-actions';
+import { usePatientHeaderFamilyDialog } from '@/hooks/pages/_app/patient-detail/patient-header/use-patient-header-family-dialog';
+import { usePatientHeaderPhoneContact } from '@/hooks/pages/_app/patient-detail/patient-header/use-patient-header-phone-contact';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
-import { writeClipboardText } from '@/utils/common/clipboard';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
-
-type ContactAction = 'call' | 'email' | null;
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@naab/shared/phone';
 
 export type PatientHeaderHook = ReturnType<typeof usePatientHeader>;
 
@@ -35,12 +26,6 @@ interface PatientHeaderPropsHook {
 
 export function usePatientHeader(props: PatientHeaderPropsHook) {
   const { t } = useTranslation();
-  const [isAddToFamilyOpen, setIsAddToFamilyOpen] = useState(false);
-  const [isPhoneCopied, setIsPhoneCopied] = useState(false);
-  const phoneCallPointerTypeRef = useRef<string | null>(null);
-  const phoneCopiedTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  );
 
   const patient = props.patientDetail.patient;
   const patientId = props.patientDetail.patientId;
@@ -48,41 +33,25 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   const setIsUploadDialogOpen = props.patientDetail.setIsUploadDialogOpen;
 
   const punctualityQuery = visitsHooks.useGetPatientPunctuality(patientId);
-  const punctuality = punctualityQuery.data;
-  const lateVisits =
-    punctuality?.lateVisits ?? punctuality?.data?.lateVisits ?? 0;
-  const isOftenLate = lateVisits >= 3;
+  const lateVisits = punctualityQuery.data?.lateVisits ?? 0;
 
   const updatePatientMutation = patientsHooks.useUpdatePatient();
   const updatePatient = updatePatientMutation.mutateAsync;
 
-  const badgeItems = useMemo((): BadgeStackItem[] => {
-    const items: BadgeStackItem[] = [];
-
-    if ((patient?.allergies.length ?? 0) > 0) {
-      items.push({
-        key: 'allergies',
-        variant: patient?.hasDangerAllergy ? 'destructive' : 'secondary',
-        label: t('patientAllergies.hasAllergies')
-      });
-    }
-
-    if (isOftenLate) {
-      items.push({
-        key: 'often-late',
-        variant: 'warning',
-        label: t('patientDetail.badges.oftenLate')
-      });
-    }
-
-    return items;
-  }, [patient?.allergies.length, patient?.hasDangerAllergy, isOftenLate, t]);
-
+  const badgeItems = useMemo(
+    () =>
+      buildPatientHeaderBadgeItems({
+        allergyCount: patient?.allergies.length ?? 0,
+        hasDangerAllergy: patient?.hasDangerAllergy ?? false,
+        lateVisits,
+        t
+      }),
+    [lateVisits, patient?.allergies.length, patient?.hasDangerAllergy, t]
+  );
   const badgeStack = useBadgeStack({ items: badgeItems });
 
   const avatarUpload = usePatientAvatarUpload({
-    patientId: props.patientDetail.patientId,
-    currentPhotoUrl: patient?.avatar ?? null
+    patientId: props.patientDetail.patientId
   });
 
   const editPatientDialog = props.patientDetail.editPatientDialog;
@@ -90,18 +59,19 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   const sendSmsDialog = useSendSmsDialog();
   const openSendSmsDialog = sendSmsDialog.open;
   const patientPhoneRaw = patient?.phone?.trim() ?? '';
-  const patientPhone = patientPhoneRaw
+  const patientPhoneFormatted = patientPhoneRaw
     ? formatIsraelPalestinePhoneForLocalListDisplay(patientPhoneRaw)
     : '';
   const patientEmail = patient?.email?.trim() ?? '';
-  const hasPhone = !!patientPhoneRaw;
-  const hasEmail = !!patientEmail;
-  const touchScreen = useTouchScreen();
+
+  const phoneContact = usePatientHeaderPhoneContact({
+    patientPhoneRaw,
+    patientPhoneFormatted,
+    patientEmail
+  });
+
   const permissions = usePermissions();
   const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
-  const phoneActionLabel = touchScreen.hasTouchCapability
-    ? t('patientDetail.callAction')
-    : t('patientDetail.copyNumberAction');
 
   const canManageFamily =
     permissions.isPermissionsReady &&
@@ -109,7 +79,11 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
   const canUploadAttachments =
     permissions.isPermissionsReady &&
     permissions.hasPermission(PERMISSIONS.PATIENT_ATTACHMENTS_CREATE);
-  const manageFamilyPermissionToastShownRef = useRef(false);
+
+  const familyDialog = usePatientHeaderFamilyDialog({
+    canManageFamily,
+    isPermissionsReady: permissions.isPermissionsReady
+  });
 
   const preferredDentistIdForVisitCreation =
     patient?.primaryDentistId ?? permissions.dentistId ?? null;
@@ -121,63 +95,16 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     visitsTreatmentPlansPermissions.canCreateEditForDentist(
       preferredDentistIdForVisitCreation
     );
-  const contactAction: ContactAction = hasPhone
-    ? 'call'
-    : hasEmail
-      ? 'email'
-      : null;
 
-  useEffect(() => {
-    return () => {
-      if (phoneCopiedTimeoutRef.current) {
-        clearTimeout(phoneCopiedTimeoutRef.current);
-      }
-    };
-  }, []);
-
-  const handlePhoneCallPointerDown = useCallback((event: ReactPointerEvent) => {
-    if (event.button !== 0) {
-      return;
-    }
-    phoneCallPointerTypeRef.current = event.pointerType;
-  }, []);
-
-  const handlePhoneCallPointerCancel = useCallback(() => {
-    phoneCallPointerTypeRef.current = null;
-  }, []);
-
-  const handlePhoneCallClick = useCallback(() => {
-    if (contactAction !== 'call' || !patientPhoneRaw) {
-      return;
-    }
-
-    const pointerType = phoneCallPointerTypeRef.current;
-    phoneCallPointerTypeRef.current = null;
-
-    if (pointerType === 'touch') {
-      window.location.href = `tel:${patientPhoneRaw}`;
-
-      return;
-    }
-
-    void writeClipboardText(patientPhone).then((didCopy) => {
-      if (!didCopy) return;
-      toast.success(t('patientDetail.phoneCopied'));
-      setIsPhoneCopied(true);
-      if (phoneCopiedTimeoutRef.current) {
-        clearTimeout(phoneCopiedTimeoutRef.current);
-      }
-      phoneCopiedTimeoutRef.current = setTimeout(() => {
-        setIsPhoneCopied(false);
-      }, COPY_FEEDBACK_MS);
-    });
-  }, [contactAction, patientPhone, patientPhoneRaw, t]);
-
-  const handleContactAction = useCallback(() => {
-    if (contactAction === 'email') {
-      window.location.href = `mailto:${patientEmail}`;
-    }
-  }, [contactAction, patientEmail]);
+  const priorityActions = useMemo(
+    () =>
+      buildPatientHeaderPriorityActions({
+        canCreateVisit,
+        contactAction: phoneContact.contactAction,
+        canUploadAttachments
+      }),
+    [canCreateVisit, canUploadAttachments, phoneContact.contactAction]
+  );
 
   const handleOpenSendSmsDialog = useCallback(() => {
     if (!patient) {
@@ -187,15 +114,15 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     openSendSmsDialog({
       patientId: props.patientDetail.patientId,
       patientName: patient.name,
-      patientPhone,
+      patientPhone: phoneContact.patientPhone,
       patientPhoneRaw
     });
   }, [
+    openSendSmsDialog,
     patient,
-    patientPhone,
     patientPhoneRaw,
-    props.patientDetail.patientId,
-    openSendSmsDialog
+    phoneContact.patientPhone,
+    props.patientDetail.patientId
   ]);
 
   const setPendingAddVisit = usePendingAddVisitStore(
@@ -221,14 +148,7 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     setIsUploadDialogOpen,
     t
   ]);
-  const openAddToFamilyDialog = useCallback(
-    () => setIsAddToFamilyOpen(true),
-    []
-  );
-  const closeAddToFamilyDialog = useCallback(
-    () => setIsAddToFamilyOpen(false),
-    []
-  );
+
   const canAddToFamily = !patient?.familyId;
 
   const handleToggleDentitionDefault = useCallback(() => {
@@ -267,33 +187,6 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
     updatePatient
   ]);
 
-  useEffect(() => {
-    if (!isAddToFamilyOpen) {
-      manageFamilyPermissionToastShownRef.current = false;
-
-      return;
-    }
-    if (!permissions.isPermissionsReady) {
-      return;
-    }
-    if (canManageFamily) {
-      manageFamilyPermissionToastShownRef.current = false;
-
-      return;
-    }
-    closeAddToFamilyDialog();
-    if (!manageFamilyPermissionToastShownRef.current) {
-      manageFamilyPermissionToastShownRef.current = true;
-      toast.error(t('families.dialog.permissionLostToast'));
-    }
-  }, [
-    canManageFamily,
-    closeAddToFamilyDialog,
-    isAddToFamilyOpen,
-    permissions.isPermissionsReady,
-    t
-  ]);
-
   return useMemo(
     () => ({
       patient,
@@ -306,24 +199,25 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
       canUploadAttachments,
       canManageFamily,
       showActionsMenu: true,
-      contactAction,
-      patientPhone,
-      patientEmail,
-      phoneActionLabel,
-      hasPhone,
-      isPhoneCopied,
-      handlePhoneCallPointerDown,
-      handlePhoneCallPointerCancel,
-      handlePhoneCallClick,
+      contactAction: phoneContact.contactAction,
+      patientPhone: phoneContact.patientPhone,
+      patientEmail: phoneContact.patientEmail,
+      phoneActionLabel: phoneContact.phoneActionLabel,
+      hasPhone: phoneContact.hasPhone,
+      isPhoneCopied: phoneContact.isPhoneCopied,
+      handlePhoneCallPointerDown: phoneContact.handlePhoneCallPointerDown,
+      handlePhoneCallPointerCancel: phoneContact.handlePhoneCallPointerCancel,
+      handlePhoneCallClick: phoneContact.handlePhoneCallClick,
       openUploadDialog,
+      priorityActions,
       handleOpenCreateVisit,
-      handleContactAction,
+      handleContactAction: phoneContact.handleContactAction,
       handleOpenSendSmsDialog,
       handleToggleDentitionDefault,
-      isAddToFamilyOpen,
+      isAddToFamilyOpen: familyDialog.isAddToFamilyOpen,
       canAddToFamily,
-      openAddToFamilyDialog,
-      closeAddToFamilyDialog
+      openAddToFamilyDialog: familyDialog.openAddToFamilyDialog,
+      closeAddToFamilyDialog: familyDialog.closeAddToFamilyDialog
     }),
     [
       avatarUpload,
@@ -332,25 +226,26 @@ export function usePatientHeader(props: PatientHeaderPropsHook) {
       canCreateVisit,
       canManageFamily,
       canUploadAttachments,
-      closeAddToFamilyDialog,
-      contactAction,
       editPatientDialog,
-      handleContactAction,
+      familyDialog.closeAddToFamilyDialog,
+      familyDialog.isAddToFamilyOpen,
+      familyDialog.openAddToFamilyDialog,
       handleOpenCreateVisit,
       handleOpenSendSmsDialog,
-      handlePhoneCallClick,
-      handlePhoneCallPointerCancel,
-      handlePhoneCallPointerDown,
       handleToggleDentitionDefault,
-      hasPhone,
-      isAddToFamilyOpen,
-      isPhoneCopied,
-      openAddToFamilyDialog,
       openUploadDialog,
       patient,
-      patientEmail,
-      patientPhone,
-      phoneActionLabel,
+      phoneContact.contactAction,
+      phoneContact.handleContactAction,
+      phoneContact.handlePhoneCallClick,
+      phoneContact.handlePhoneCallPointerCancel,
+      phoneContact.handlePhoneCallPointerDown,
+      phoneContact.hasPhone,
+      phoneContact.isPhoneCopied,
+      phoneContact.patientEmail,
+      phoneContact.patientPhone,
+      phoneContact.phoneActionLabel,
+      priorityActions,
       props.patientDetail
     ]
   );

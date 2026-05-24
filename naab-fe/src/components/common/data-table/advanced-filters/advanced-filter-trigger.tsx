@@ -30,7 +30,7 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
     triggerProps
   } = useDynamicPopoverTrigger('filters', 0);
   const pointerToggleRef = useRef(false);
-  const isHiddenOnCurrentBreakpoint = isBelow('lg');
+  const hiddenBelowLg = isBelow('lg');
   const isFilterActive = useAdvancedFiltersSelector(
     props.advancedFilters,
     (snapshot) => snapshot.isActive
@@ -39,52 +39,42 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
     props.advancedFilters,
     (snapshot) => snapshot.activeRuleCount
   );
-  const prepareFilters = useCallback(() => {
-    props.advancedFilters.initialize();
-  }, [props.advancedFilters]);
-
-  const handleOpenRequest = useCallback(() => {
+  const handleToggle = useCallback(() => {
     if (!isPanelOpen) {
-      prepareFilters();
+      props.advancedFilters.initialize();
     }
     toggle();
-  }, [isPanelOpen, prepareFilters, toggle]);
-
+  }, [isPanelOpen, props.advancedFilters, toggle]);
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLButtonElement>) => {
       if (event.button !== 0) {
         return;
       }
-
       pointerToggleRef.current = true;
-      handleOpenRequest();
+      handleToggle();
     },
-    [handleOpenRequest]
+    [handleToggle]
   );
-
   const handleClick = useCallback(
     (event: React.MouseEvent<HTMLButtonElement>) => {
       if (pointerToggleRef.current) {
         pointerToggleRef.current = false;
-
         return;
       }
-
       if (event.button === 0) {
-        handleOpenRequest();
+        handleToggle();
       }
     },
-    [handleOpenRequest]
+    [handleToggle]
   );
 
   useEffect(() => {
-    if (!isHiddenOnCurrentBreakpoint || !isPanelOpen) {
-      return;
+    if (hiddenBelowLg && isPanelOpen) {
+      close();
     }
-    close();
-  }, [close, isHiddenOnCurrentBreakpoint, isPanelOpen]);
+  }, [close, hiddenBelowLg, isPanelOpen]);
 
-  if (isHiddenOnCurrentBreakpoint) {
+  if (hiddenBelowLg) {
     return null;
   }
 
@@ -112,7 +102,7 @@ export function AdvancedFilterTrigger(props: AdvancedFilterTriggerProps) {
         onClick={handleClick}
         onKeyDown={(event) =>
           (event.key === 'Enter' || event.key === ' ') &&
-          (event.preventDefault(), handleOpenRequest())
+          (event.preventDefault(), handleToggle())
         }
         {...triggerProps}
       >

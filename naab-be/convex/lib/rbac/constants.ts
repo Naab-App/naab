@@ -1,12 +1,10 @@
 export {
-  ACTIONS,
+  DEFAULT_ROLE_PERMISSIONS,
+  PERMISSION_CATALOG,
   PERMISSIONS,
   RBAC,
-  RESOURCES,
+  SYSTEM_ROLE_NAMES,
   SYSTEM_ROLES,
-  type Action,
-  type PermissionKey,
   type PermissionString,
-  type Resource,
   type SystemRole
 } from '@naab/shared/rbac';

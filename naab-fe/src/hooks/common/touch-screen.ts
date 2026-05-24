@@ -1,41 +1,86 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import {
   type TouchScreenState,
   detectTouchScreen
 } from '@/utils/common/touch-screen';
 
-export function useTouchScreen(): TouchScreenState {
-  const [state, setState] = useState(detectTouchScreen);
+const SERVER_TOUCH_SCREEN_STATE: TouchScreenState = {
+  isPrimaryTouch: false,
+  hasTouchCapability: false
+};
 
-  useEffect(() => {
-    if (
-      typeof window === 'undefined' ||
-      typeof window.matchMedia !== 'function'
-    ) {
-      return;
+const TOUCH_SCREEN_MEDIA_QUERIES = [
+  '(pointer: coarse)',
+  '(hover: none)',
+  '(any-pointer: coarse)'
+] as const;
+
+let cachedTouchScreenSnapshot: TouchScreenState = SERVER_TOUCH_SCREEN_STATE;
+const listeners = new Set<() => void>();
+let mediaQueries: MediaQueryList[] | null = null;
+
+function getTouchScreenSnapshot(): TouchScreenState {
+  const next = detectTouchScreen();
+  if (
+    cachedTouchScreenSnapshot.isPrimaryTouch === next.isPrimaryTouch &&
+    cachedTouchScreenSnapshot.hasTouchCapability === next.hasTouchCapability
+  ) {
+    return cachedTouchScreenSnapshot;
+  }
+  cachedTouchScreenSnapshot = next;
+
+  return cachedTouchScreenSnapshot;
+}
+
+function notifyTouchScreenListeners() {
+  const previousSnapshot = cachedTouchScreenSnapshot;
+  getTouchScreenSnapshot();
+  if (previousSnapshot === cachedTouchScreenSnapshot) return;
+  listeners.forEach((listener) => listener());
+}
+
+function startTouchScreenListening() {
+  if (
+    mediaQueries !== null ||
+    typeof window === 'undefined' ||
+    typeof window.matchMedia !== 'function'
+  ) {
+    return;
+  }
+
+  mediaQueries = TOUCH_SCREEN_MEDIA_QUERIES.map((query) =>
+    window.matchMedia(query)
+  );
+  mediaQueries.forEach((mediaQuery) =>
+    mediaQuery.addEventListener('change', notifyTouchScreenListeners)
+  );
+}
+
+function stopTouchScreenListening() {
+  if (mediaQueries === null) return;
+
+  mediaQueries.forEach((mediaQuery) =>
+    mediaQuery.removeEventListener('change', notifyTouchScreenListeners)
+  );
+  mediaQueries = null;
+}
+
+function subscribeTouchScreen(onStoreChange: () => void): () => void {
+  listeners.add(onStoreChange);
+  startTouchScreenListening();
+
+  return () => {
+    listeners.delete(onStoreChange);
+    if (listeners.size === 0) {
+      stopTouchScreenListening();
     }
+  };
+}
 
-    const queries = [
-      '(pointer: coarse)',
-      '(hover: none)',
-      '(any-pointer: coarse)'
-    ].map((query) => window.matchMedia(query));
-    const update = () => {
-      const next = detectTouchScreen();
-      setState((prev) =>
-        prev.isPrimaryTouch === next.isPrimaryTouch &&
-        prev.hasTouchCapability === next.hasTouchCapability
-          ? prev
-          : next
-      );
-    };
-
-    update();
-    queries.forEach((mq) => mq.addEventListener('change', update));
-
-    return () =>
-      queries.forEach((mq) => mq.removeEventListener('change', update));
-  }, []);
-
-  return state;
+export function useTouchScreen(): TouchScreenState {
+  return useSyncExternalStore(
+    subscribeTouchScreen,
+    getTouchScreenSnapshot,
+    () => SERVER_TOUCH_SCREEN_STATE
+  );
 }

@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -22,7 +22,6 @@ import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 interface DataTablePaginationProps<TData> {
   dataTablePage: DataTablePageResult<TData>;
   pageSizeOptions?: number[];
-  documentsKey?: string;
 }
 
 const DEFAULT_PAGE_SIZE_OPTIONS = [10, 20, 30, 50, 100];
@@ -31,24 +30,19 @@ function getPageNumbers(
   currentPage: number,
   totalPages: number
 ): (number | 'ellipsis')[] {
-  const effectiveTotalPages = Math.max(1, totalPages);
-  const pages: (number | 'ellipsis')[] = [];
-  if (effectiveTotalPages <= 7) {
-    return Array.from({ length: effectiveTotalPages }, (_, index) => index + 1);
+  const total = Math.max(1, totalPages);
+  if (total <= 7) {
+    return Array.from({ length: total }, (_, index) => index + 1);
   }
-  pages.push(1);
+  const pages: (number | 'ellipsis')[] = [1];
   if (currentPage <= 3) {
-    pages.push(2, 3);
-    pages.push('ellipsis');
-  } else if (currentPage >= effectiveTotalPages - 2) {
-    pages.push('ellipsis');
-    pages.push(effectiveTotalPages - 2, effectiveTotalPages - 1);
+    pages.push(2, 3, 'ellipsis');
+  } else if (currentPage >= total - 2) {
+    pages.push('ellipsis', total - 2, total - 1);
   } else {
-    pages.push('ellipsis');
-    pages.push(currentPage - 1, currentPage, currentPage + 1);
-    pages.push('ellipsis');
+    pages.push('ellipsis', currentPage - 1, currentPage, currentPage + 1, 'ellipsis');
   }
-  pages.push(effectiveTotalPages);
+  pages.push(total);
 
   return pages;
 }
@@ -57,11 +51,12 @@ function DataTablePaginationComponent<TData>(
   props: DataTablePaginationProps<TData>
 ) {
   const { t } = useTranslation();
-  const direction = useDirection();
-  const isRtl = direction === 'rtl';
+  const isRtl = useDirection() === 'rtl';
   const triggerRef = useRef<HTMLButtonElement>(null);
   const { dataTable, labels, isLoading } = props.dataTablePage;
   const pageSizeOptions = props.pageSizeOptions ?? DEFAULT_PAGE_SIZE_OPTIONS;
+  const documentsKey =
+    labels?.documentsKey ?? 'common.dataTable.documents';
 
   const togglePageSize = useCallback(() => {
     triggerRef.current?.focus();
@@ -77,72 +72,29 @@ function DataTablePaginationComponent<TData>(
     };
   }, [togglePageSize]);
 
-  const documentsKey =
-    labels?.documentsKey ?? props.documentsKey ?? 'common.dataTable.documents';
-
-  const PreviousIcon = isRtl ? CaretRightIcon : CaretLeftIcon;
-  const NextIcon = isRtl ? CaretLeftIcon : CaretRightIcon;
-  const [stableEntries, setStableEntries] = useState(() => ({
+  const displayedEntriesRef = useRef({
     totalRows: dataTable.totalRows,
     startEntry: dataTable.startEntry,
     endEntry: dataTable.endEntry
-  }));
-
-  useEffect(() => {
-    if (isLoading) {
-      return;
-    }
-
-    setStableEntries((prev) => {
-      const nextEntries = {
-        totalRows: dataTable.totalRows,
-        startEntry: dataTable.startEntry,
-        endEntry: dataTable.endEntry
-      };
-
-      if (
-        prev.totalRows === nextEntries.totalRows &&
-        prev.startEntry === nextEntries.startEntry &&
-        prev.endEntry === nextEntries.endEntry
-      ) {
-        return prev;
-      }
-
-      return nextEntries;
-    });
-  }, [
-    dataTable.endEntry,
-    dataTable.startEntry,
-    dataTable.totalRows,
-    isLoading
-  ]);
+  });
+  if (!isLoading || dataTable.totalRows > 0) {
+    displayedEntriesRef.current = {
+      totalRows: dataTable.totalRows,
+      startEntry: dataTable.startEntry,
+      endEntry: dataTable.endEntry
+    };
+  }
+  const displayedEntries = displayedEntriesRef.current;
 
   const pageNumbers = getPageNumbers(
     dataTable.currentPage,
     dataTable.pageCount
   );
-  const displayedEntries = useMemo(
-    () =>
-      isLoading && dataTable.totalRows === 0
-        ? stableEntries
-        : {
-            totalRows: dataTable.totalRows,
-            startEntry: dataTable.startEntry,
-            endEntry: dataTable.endEntry
-          },
-    [
-      dataTable.endEntry,
-      dataTable.startEntry,
-      dataTable.totalRows,
-      isLoading,
-      stableEntries
-    ]
-  );
   const mouseImmediatePress = useMouseImmediatePress();
-  const previousPress = mouseImmediatePress.bindPress((_event) =>
+  const previousPress = mouseImmediatePress.bindPress(() =>
     dataTable.goToPreviousPage()
   );
-  const nextPress = mouseImmediatePress.bindPress((_event) =>
+  const nextPress = mouseImmediatePress.bindPress(() =>
     dataTable.goToNextPage()
   );
   const displayedEntriesLabel =
@@ -167,8 +119,8 @@ function DataTablePaginationComponent<TData>(
           <IconButton
             variant="pagination"
             size="iconMdResponsive"
-            icon={PreviousIcon}
-            iconProps={{ className: 'size-4 md:size-4', weight: 'bold' }}
+            icon={isRtl ? CaretRightIcon : CaretLeftIcon}
+            iconProps={{ className: 'size-4', weight: 'bold' }}
             tooltip={t('common.tooltips.previousPage')}
             disabled={!dataTable.canGoPrevious}
             onPointerDown={previousPress.onPointerDown}
@@ -182,14 +134,14 @@ function DataTablePaginationComponent<TData>(
                 return (
                   <span
                     key={`ellipsis-${index}`}
-                    className="px-1.5 md:px-2 text-text-secondary text-sm md:text-sm"
+                    className="px-1.5 md:px-2 text-text-secondary text-sm"
                   >
                     ...
                   </span>
                 );
               }
               const isActive = page === dataTable.currentPage;
-              const pageNumberPress = mouseImmediatePress.bindPress((_event) =>
+              const pageNumberPress = mouseImmediatePress.bindPress(() =>
                 dataTable.goToPage(page)
               );
 
@@ -214,8 +166,8 @@ function DataTablePaginationComponent<TData>(
           <IconButton
             variant="pagination"
             size="iconMdResponsive"
-            icon={NextIcon}
-            iconProps={{ className: 'size-4 md:size-4', weight: 'bold' }}
+            icon={isRtl ? CaretLeftIcon : CaretRightIcon}
+            iconProps={{ className: 'size-4', weight: 'bold' }}
             tooltip={t('common.tooltips.nextPage')}
             disabled={!dataTable.canGoNext}
             onPointerDown={nextPress.onPointerDown}
@@ -231,7 +183,7 @@ function DataTablePaginationComponent<TData>(
       >
         <SelectTrigger
           ref={triggerRef}
-          className="w-auto h-9 md:h-10 text-sm md:text-sm ps-2.5 md:ps-3 pe-2 min-w-[130px]"
+          className="w-auto h-9 md:h-10 text-sm ps-2.5 md:ps-3 pe-2 min-w-[130px]"
         >
           <SelectValue>
             <TruncateText as="span" className="sm:hidden tabular-nums">
@@ -258,16 +210,18 @@ function areDataTablePaginationPropsEqual<TData>(
   previous: DataTablePaginationProps<TData>,
   next: DataTablePaginationProps<TData>
 ): boolean {
-  const previousPage = previous.dataTablePage;
-  const nextPage = next.dataTablePage;
-  const previousDataTable = previousPage.dataTable;
-  const nextDataTable = nextPage.dataTable;
+  if (
+    previous.pageSizeOptions !== next.pageSizeOptions ||
+    previous.dataTablePage.labels !== next.dataTablePage.labels ||
+    previous.dataTablePage.isLoading !== next.dataTablePage.isLoading
+  ) {
+    return false;
+  }
+
+  const previousDataTable = previous.dataTablePage.dataTable;
+  const nextDataTable = next.dataTablePage.dataTable;
 
   return (
-    previous.pageSizeOptions === next.pageSizeOptions &&
-    previous.documentsKey === next.documentsKey &&
-    previousPage.labels === nextPage.labels &&
-    previousPage.isLoading === nextPage.isLoading &&
     previousDataTable.totalRows === nextDataTable.totalRows &&
     previousDataTable.startEntry === nextDataTable.startEntry &&
     previousDataTable.endEntry === nextDataTable.endEntry &&
@@ -275,11 +229,7 @@ function areDataTablePaginationPropsEqual<TData>(
     previousDataTable.pageCount === nextDataTable.pageCount &&
     previousDataTable.pageSize === nextDataTable.pageSize &&
     previousDataTable.canGoPrevious === nextDataTable.canGoPrevious &&
-    previousDataTable.canGoNext === nextDataTable.canGoNext &&
-    previousDataTable.goToPreviousPage === nextDataTable.goToPreviousPage &&
-    previousDataTable.goToNextPage === nextDataTable.goToNextPage &&
-    previousDataTable.goToPage === nextDataTable.goToPage &&
-    previousDataTable.setPageSize === nextDataTable.setPageSize
+    previousDataTable.canGoNext === nextDataTable.canGoNext
   );
 }
 

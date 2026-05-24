@@ -1,14 +1,21 @@
+import {
+  DISPLAY_NAME_MAX_LENGTH,
+  DISPLAY_NAME_MIN_LENGTH
+} from '@naab/shared/validation';
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
 export function createClinicFormSchema(t: TFunction) {
   return z.object({
     clinicName: z
-      .string({ message: t('createClinic.validation.clinicNameRequired') })
+      .string()
       .trim()
-      .min(1, { message: t('createClinic.validation.clinicNameRequired') })
-      .min(3, { message: t('createClinic.validation.clinicNameMin') })
-      .max(50, { message: t('createClinic.validation.clinicNameMax') })
+      .min(DISPLAY_NAME_MIN_LENGTH, {
+        message: t('createClinic.validation.clinicNameMin')
+      })
+      .max(DISPLAY_NAME_MAX_LENGTH, {
+        message: t('createClinic.validation.clinicNameMax')
+      })
   });
 }
 

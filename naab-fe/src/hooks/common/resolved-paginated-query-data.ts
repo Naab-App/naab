@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useRef } from 'react';
 
 interface PaginationMeta {
   total: number;
@@ -34,17 +34,15 @@ export function useResolvedPaginatedQueryData<TItem>(
 ): PaginatedListResponse<TItem> {
   const lastRef = useRef<PaginatedListResponse<TItem> | undefined>(undefined);
 
-  return useMemo(() => {
-    if (!enabled) {
-      lastRef.current = undefined;
-    } else if (data != null) {
-      lastRef.current = data;
+  if (!enabled) {
+    lastRef.current = undefined;
+  } else if (data != null) {
+    lastRef.current = data;
 
-      return data;
-    } else if ((isLoading || isError) && lastRef.current) {
-      return lastRef.current;
-    }
+    return data;
+  } else if ((isLoading || isError) && lastRef.current) {
+    return lastRef.current;
+  }
 
-    return emptyPaginated<TItem>();
-  }, [data, enabled, isError, isLoading]);
+  return emptyPaginated<TItem>();
 }

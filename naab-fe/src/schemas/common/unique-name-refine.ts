@@ -1,15 +1,12 @@
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-interface NamedEntity {
-  id: string;
-  name: string;
-}
-
 export type UniqueNameDuplicateContext = () => {
-  existing: NamedEntity[];
+  existing: { id: string; name: string }[];
   editingId: string | null;
 };
+
+const normalizeName = (value: string) => value.trim().toLowerCase();
 
 export function superRefineUniqueName(
   getContext: UniqueNameDuplicateContext | undefined,
@@ -18,20 +15,14 @@ export function superRefineUniqueName(
 ) {
   return (data: { name: string }, ctx: z.RefinementCtx) => {
     if (!getContext) return;
-
     const { existing, editingId } = getContext();
-    const normalized = data.name.trim().toLowerCase();
-    const duplicate = existing.some(
-      (item) =>
-        item.id !== editingId && item.name.trim().toLowerCase() === normalized
-    );
-
-    if (duplicate) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: t(messageKey),
-        path: ['name']
-      });
+    const name = normalizeName(data.name);
+    if (
+      existing.some(
+        (item) => item.id !== editingId && normalizeName(item.name) === name
+      )
+    ) {
+      ctx.addIssue({ code: 'custom', message: t(messageKey), path: ['name'] });
     }
   };
 }

@@ -17,8 +17,13 @@ const VIEW_ICONS: Record<CalendarView, Icon> = {
   doctor: UsersThreeIcon
 };
 
+const VIEW_LABEL_KEYS = {
+  range: 'bigCalendar.viewByDays',
+  month: 'bigCalendar.viewByMonth',
+  doctor: 'bigCalendar.viewByDoctor'
+} as const satisfies Record<CalendarView, string>;
+
 const VIEW_ORDER: readonly CalendarView[] = ['range', 'month', 'doctor'];
-const MOBILE_VIEW_ORDER = VIEW_ORDER.filter((view) => view !== 'month');
 
 export interface ViewSwitcherProps {
   view: BigCalendarResultHook['view'];
@@ -29,42 +34,30 @@ export interface ViewSwitcherProps {
 export function ViewSwitcher(props: ViewSwitcherProps) {
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
-  const availableViews = props.availableViews ?? VIEW_ORDER;
-  const visibleViews = (isMobile ? MOBILE_VIEW_ORDER : VIEW_ORDER).filter(
-    (view) => availableViews.includes(view)
-  );
+  const allowed = props.availableViews ?? VIEW_ORDER;
+  const visibleViews = (isMobile
+    ? VIEW_ORDER.filter((view) => view !== 'month')
+    : VIEW_ORDER
+  ).filter((view) => allowed.includes(view));
 
   if (visibleViews.length <= 1) {
     return null;
   }
 
   return (
-    <div className="inline-flex first:rounded-e-none last:rounded-s-none [&:not(:first-child):not(:last-child)]:rounded-none xl:gap-1">
+    <div className="inline-flex xl:gap-1">
       {visibleViews.map((viewOption, index) => {
         const isFirst = index === 0;
         const isLast = index === visibleViews.length - 1;
-
-        let roundedClass: string;
-        if (isFirst) roundedClass = 'rounded-e-none xl:rounded-e-lg';
-        else if (isLast)
-          roundedClass = '-ms-px xl:ms-0 rounded-s-none xl:rounded-s-lg';
-        else roundedClass = '-ms-px xl:ms-0 rounded-none xl:rounded-lg';
-
-        const Icon = VIEW_ICONS[viewOption];
+        const ViewIcon = VIEW_ICONS[viewOption];
         const isSelected = viewOption === props.view;
-        const viewLabel =
-          viewOption === 'range'
-            ? t('bigCalendar.viewByDays')
-            : viewOption === 'month'
-              ? t('bigCalendar.viewByMonth')
-              : t('bigCalendar.viewByDoctor');
 
         return (
           <IconButton
             key={viewOption}
             size="equal"
             variant="outline"
-            icon={Icon}
+            icon={ViewIcon}
             iconProps={{
               weight: 'regular',
               className: cn(
@@ -72,11 +65,12 @@ export function ViewSwitcher(props: ViewSwitcherProps) {
                 isSelected ? 'text-secondary-foreground' : 'text-text-secondary'
               )
             }}
-            tooltip={viewLabel}
+            tooltip={t(VIEW_LABEL_KEYS[viewOption])}
             className={cn(
-              'size-10',
-              roundedClass,
-              'duration-100',
+              'size-10 duration-100',
+              isFirst && 'rounded-e-none xl:rounded-e-lg',
+              !isFirst && !isLast && '-ms-px xl:ms-0 rounded-none xl:rounded-lg',
+              isLast && '-ms-px xl:ms-0 rounded-s-none xl:rounded-s-lg',
               'xl:border-transparent xl:bg-transparent xl:hover:bg-secondary xl:active:bg-secondary-active',
               isSelected &&
                 'bg-primary/10 hover:bg-primary/13 z-10 border-primary/20 xl:border-transparent xl:bg-secondary xl:hover:bg-secondary-hover'

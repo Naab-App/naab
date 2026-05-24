@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import type { FileRouteTypes } from '@/routeTree.gen';
 import { useRouter } from '@tanstack/react-router';
 
 export type EntityActionType =
@@ -9,6 +10,17 @@ export type EntityActionType =
   | 'stock'
   | 'allergies';
 
+type ListEntityActionType = Exclude<EntityActionType, 'stock'>;
+
+type EntityListRoute = Extract<
+  FileRouteTypes['fullPaths'],
+  | '/branches'
+  | '/treatments'
+  | '/allergies'
+  | '/medicines'
+  | '/reports'
+>;
+
 interface EntityActionItem {
   id: string;
   name: string;
@@ -18,43 +30,50 @@ interface EntityActions {
   click: (item: EntityActionItem) => void;
 }
 
-const ENTITY_LIST_ROUTE = {
+const ENTITY_LIST_ROUTE: Record<ListEntityActionType, EntityListRoute> = {
   branches: '/branches',
   treatments: '/treatments',
   allergies: '/allergies',
   medicines: '/medicines',
-  reports: '/reports',
-  stock: '/stock'
-} as const;
+  reports: '/reports'
+};
 
 const CLEARED_LIST_SEARCH = {
   tab: undefined,
   filters: undefined
 } as const;
 
-const HIGHLIGHT_ON_CLICK = new Set<EntityActionType>(['medicines', 'reports']);
+const ENTITY_CLICK_MODE = {
+  branches: 'list-edit',
+  treatments: 'list-edit',
+  allergies: 'list-edit',
+  medicines: 'list-highlight',
+  reports: 'list-highlight'
+} as const satisfies Record<ListEntityActionType, 'list-edit' | 'list-highlight'>;
+
+function listSearchForClick(entityType: ListEntityActionType, itemId: string) {
+  if (ENTITY_CLICK_MODE[entityType] === 'list-highlight') {
+    return entityType === 'reports'
+      ? { ...CLEARED_LIST_SEARCH, highlightId: itemId }
+      : {
+          ...CLEARED_LIST_SEARCH,
+          editId: undefined,
+          highlightId: itemId
+        };
+  }
+
+  return {
+    ...CLEARED_LIST_SEARCH,
+    editId: itemId,
+    highlightId: undefined
+  };
+}
 
 export function useEntityActions(entityType: EntityActionType): EntityActions {
   const router = useRouter();
 
   const click = useCallback(
     (item: EntityActionItem) => {
-      if (HIGHLIGHT_ON_CLICK.has(entityType)) {
-        void router.navigate({
-          to: ENTITY_LIST_ROUTE[entityType],
-          search:
-            entityType === 'reports'
-              ? { ...CLEARED_LIST_SEARCH, highlightId: item.id }
-              : {
-                  ...CLEARED_LIST_SEARCH,
-                  editId: undefined,
-                  highlightId: item.id
-                }
-        });
-
-        return;
-      }
-
       if (entityType === 'stock') {
         void router.navigate({
           to: '/stock/$stockId/edit',
@@ -66,11 +85,7 @@ export function useEntityActions(entityType: EntityActionType): EntityActions {
 
       void router.navigate({
         to: ENTITY_LIST_ROUTE[entityType],
-        search: {
-          ...CLEARED_LIST_SEARCH,
-          editId: item.id,
-          highlightId: undefined
-        }
+        search: listSearchForClick(entityType, item.id)
       });
     },
     [entityType, router]

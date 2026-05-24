@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
+import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import type {
   GetTreatmentsQueryParams,
   TreatmentListResponse,
@@ -15,6 +17,7 @@ import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
 import {
   buildTreatmentsColumns,
+  type TreatmentRow,
   useTreatments
 } from '@/hooks/pages/_app/treatments';
 
@@ -90,16 +93,73 @@ export function useTreatmentsPage() {
 
   const highlight = useUrlHighlight({ to: '/treatments', highlightId });
 
+  const isTreatmentRowClickable = useCallback(
+    () => treatments.canUpdateTreatments,
+    [treatments.canUpdateTreatments]
+  );
+
+  const dataTablePageProps = useMemo(
+    (): DataTablePageProps<TreatmentRow, unknown, TreatmentTabFilter> => ({
+      tableId: 'treatments',
+      columns: treatments.columns,
+      data: treatments.data,
+      isLoading: treatments.isLoading,
+      isFetching: treatments.isFetching,
+      tabs: treatments.tabs,
+      action: treatments.action,
+      actionPermission: { permission: PERMISSIONS.TREATMENTS_CREATE },
+      rowActions: treatments.rowActions,
+      labels: treatments.labels,
+      isSourceEmpty: tablePage.isSourceEmpty,
+      isError: tablePage.isError,
+      onRetry: tablePage.refetch,
+      advancedFilters: tablePage.advancedFilters,
+      onSearchChange: tablePage.onSearchChange,
+      tabFilter: treatments.tabFilter,
+      onTabFilterChange: treatments.handleTabFilterChange,
+      onRowClick: treatments.handleRowClick,
+      isRowClickable: isTreatmentRowClickable,
+      highlightedRowId: highlight.highlightedRowId,
+      onHighlightHandled: highlight.onHighlightHandled,
+      searchResetToken: highlight.highlightedRowId,
+      getRowId: (row) => row.id,
+      columnSortMapping: tablePage.tableSort.columnSortMapping,
+      onSortingChange: tablePage.tableSort.onSortingChange,
+      serverPagination: tablePage.serverPagination,
+      manualTabFilter: true,
+      minVisibleRows: 2,
+      rowHeight: 45
+    }),
+    [
+      highlight.highlightedRowId,
+      highlight.onHighlightHandled,
+      isTreatmentRowClickable,
+      tablePage.advancedFilters,
+      tablePage.isError,
+      tablePage.isSourceEmpty,
+      tablePage.onSearchChange,
+      tablePage.refetch,
+      tablePage.serverPagination,
+      tablePage.tableSort.columnSortMapping,
+      tablePage.tableSort.onSortingChange,
+      treatments.action,
+      treatments.columns,
+      treatments.data,
+      treatments.handleRowClick,
+      treatments.handleTabFilterChange,
+      treatments.isFetching,
+      treatments.isLoading,
+      treatments.labels,
+      treatments.rowActions,
+      treatments.tabFilter,
+      treatments.tabs
+    ]
+  );
+
   return {
     treatments,
-    advancedFilters: tablePage.advancedFilters,
-    onSearchChange: tablePage.onSearchChange,
-    isSourceEmpty: tablePage.isSourceEmpty,
-    isError: tablePage.isError,
-    onRetry: tablePage.refetch,
-    highlightedRowId: highlight.highlightedRowId,
-    onHighlightHandled: highlight.onHighlightHandled,
-    tableSort: tablePage.tableSort,
-    serverPagination: tablePage.serverPagination
+    dataTablePageProps
   };
 }
+
+export type TreatmentsPageHook = ReturnType<typeof useTreatmentsPage>;

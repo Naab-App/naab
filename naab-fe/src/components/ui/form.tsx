@@ -24,20 +24,21 @@ const Slot = SlotPrimitive.Root;
 
 export type RetainedSubmitErrors = Readonly<Record<string, FieldError>>;
 
-interface FormFieldContextValue<
+interface FormFieldScopeValue<
   TFieldValues extends FieldValues = FieldValues,
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>
 > {
   name: TName;
+  id?: string;
 }
 
-const FormFieldContext = React.createContext<FormFieldContextValue>(
-  {} as FormFieldContextValue
+const FormFieldScopeContext = React.createContext<FormFieldScopeValue | null>(
+  null
 );
 const RetainedSubmitErrorsContext =
   React.createContext<RetainedSubmitErrors | null>(null);
 
-function FormErrorHaptics() {
+function FormProviderEffects() {
   useFormErrorHaptics();
 
   return null;
@@ -52,8 +53,8 @@ function Form<
 
   return (
     <FormProvider {...formProviderProps}>
+      <FormProviderEffects />
       {children}
-      <FormErrorHaptics />
     </FormProvider>
   );
 }
@@ -63,51 +64,36 @@ const FormField = <
   TName extends FieldPath<TFieldValues> = FieldPath<TFieldValues>
 >(
   props: ControllerProps<TFieldValues, TName>
-) => {
-  const { ...controllerProps } = props;
+) => (
+  <FormFieldScopeContext.Provider value={{ name: props.name }}>
+    <Controller {...props} />
+  </FormFieldScopeContext.Provider>
+);
 
-  return (
-    <FormFieldContext.Provider value={{ name: controllerProps.name }}>
-      <Controller {...controllerProps} />
-    </FormFieldContext.Provider>
-  );
-};
-
-const useFormField = () => {
-  const fieldContext = React.useContext(FormFieldContext);
-  const itemContext = React.useContext(FormItemContext);
+function useFormField() {
+  const scope = React.useContext(FormFieldScopeContext);
   const retainedSubmitErrors = React.useContext(RetainedSubmitErrorsContext);
-  const { getFieldState } = useFormContext();
-  const formState = useFormState({ name: fieldContext.name });
-  const fieldState = getFieldState(fieldContext.name, formState);
-  const retainedError = retainedSubmitErrors?.[String(fieldContext.name)];
-  const visibleError = fieldState.error ?? retainedError;
-
-  if (!fieldContext) {
+  if (!scope?.name) {
     throw new Error('useFormField should be used within <FormField>');
   }
 
-  const { id } = itemContext;
+  const { getFieldState } = useFormContext();
+  const formState = useFormState({ name: scope.name });
+  const fieldState = getFieldState(scope.name, formState);
+  const retainedError = retainedSubmitErrors?.[String(scope.name)];
+  const visibleError = fieldState.error ?? retainedError;
+  const id = scope.id ?? '';
 
   return {
     id,
-    name: fieldContext.name,
+    name: scope.name,
     formItemId: `${id}-form-item`,
-    formDescriptionId: `${id}-form-item-description`,
     formMessageId: `${id}-form-item-message`,
     ...fieldState,
     error: visibleError,
     invalid: fieldState.invalid || !!visibleError
   };
-};
-
-interface FormItemContextValue {
-  id: string;
 }
-
-const FormItemContext = React.createContext<FormItemContextValue>(
-  {} as FormItemContextValue
-);
 
 interface ErrorTranslationMetadata {
   key: string | null;
@@ -153,19 +139,27 @@ function getErrorTranslationMetadata(
 
 function FormItem(props: React.ComponentProps<'div'>) {
   const { className, ...itemProps } = props;
+  const parentScope = React.useContext(FormFieldScopeContext);
   const id = React.useId();
+  const content = (
+    <div
+      data-slot="form-item"
+      className={cn(
+        'grid gap-1.5 text-start flex flex-col overflow-hidden',
+        className
+      )}
+      {...itemProps}
+    />
+  );
+
+  if (!parentScope) {
+    return content;
+  }
 
   return (
-    <FormItemContext.Provider value={{ id }}>
-      <div
-        data-slot="form-item"
-        className={cn(
-          'grid gap-1.5 text-start flex flex-col overflow-hidden',
-          className
-        )}
-        {...itemProps}
-      />
-    </FormItemContext.Provider>
+    <FormFieldScopeContext.Provider value={{ ...parentScope, id }}>
+      {content}
+    </FormFieldScopeContext.Provider>
   );
 }
 
@@ -192,7 +186,6 @@ function FormLabel(
 }
 
 function FormControl(props: React.ComponentProps<typeof Slot>) {
-  const { ...controlProps } = props;
   const { error, formItemId, name } = useFormField();
 
   return (
@@ -201,7 +194,7 @@ function FormControl(props: React.ComponentProps<typeof Slot>) {
       id={formItemId}
       data-field-name={String(name)}
       data-invalid={!!error}
-      {...controlProps}
+      {...props}
     />
   );
 }

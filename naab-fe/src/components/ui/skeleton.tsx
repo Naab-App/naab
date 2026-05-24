@@ -1,3 +1,4 @@
+import type * as React from 'react';
 import { cn } from '@/utils/common/cn';
 
 function Skeleton(props: React.ComponentProps<'div'>) {

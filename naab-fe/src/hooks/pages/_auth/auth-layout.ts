@@ -3,11 +3,11 @@ import {
   isSignInSubmitInProgressActive,
   performConvexAuthLogout
 } from '@/lib/convex/auth-session';
-import { auth as authHooks } from '@/lib/convex/data/auth';
 import { useRouterState } from '@tanstack/react-router';
 import { getRouteType } from '@/constants/core/route-config';
-import { useAuthStore } from '@/stores/auth';
 import { normalizePathname } from '@/utils/core/pathname';
+import { auth as authHooks } from '@/lib/convex/data/auth';
+import { useAuthStore } from '@/stores/auth';
 
 function isConvexAuthSetupSurface(pathname: string): boolean {
   return (
@@ -54,4 +54,16 @@ export function useAuthLayout() {
     handleSignOut,
     isLoggingOut
   };
+}
+
+export function useAuthLayoutInner() {
+  const pathname = useRouterState({
+    select: (state) => state.location.pathname
+  });
+  const normalizedPathname = normalizePathname(pathname);
+  const useGuestShell =
+    isSignInSubmitInProgressActive() ||
+    getRouteType(normalizedPathname) === 'guest';
+
+  return { useGuestShell };
 }

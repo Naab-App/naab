@@ -11,17 +11,7 @@ interface SensitiveSectionProps {
   hideNumbers: HideNumbersState;
 }
 
-const OVERLAY_VARIANTS = {
-  hidden: { opacity: 0, backdropFilter: 'blur(0px)' },
-  visible: { opacity: 1, backdropFilter: 'blur(12px)' }
-};
-
-const ICON_VARIANTS = {
-  hidden: { opacity: 0 },
-  visible: { opacity: 1 }
-};
-
-const SPRING_TRANSITION = {
+const OVERLAY_TRANSITION = {
   type: 'spring' as const,
   stiffness: 400,
   damping: 30,
@@ -30,7 +20,6 @@ const SPRING_TRANSITION = {
 
 export function SensitiveSection(props: SensitiveSectionProps) {
   const { t } = useTranslation();
-  const iconTransition = { ...SPRING_TRANSITION, delay: 0.1 };
 
   if (!props.hideNumbers.hideByDefault) {
     return <div className={props.className}>{props.children}</div>;
@@ -42,32 +31,21 @@ export function SensitiveSection(props: SensitiveSectionProps) {
       <AnimatePresence>
         {props.hideNumbers.isHidden && (
           <motion.div
-            className="absolute inset-0 z-10 flex items-center justify-center cursor-pointer rounded-xl bg-background-base/30"
-            variants={OVERLAY_VARIANTS}
-            initial="visible"
-            animate="visible"
-            exit="hidden"
-            transition={SPRING_TRANSITION}
+            className="absolute inset-0 z-10 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl bg-background-base/30 backdrop-blur-md"
+            initial={false}
+            exit={{ opacity: 0 }}
+            transition={OVERLAY_TRANSITION}
             onClick={props.hideNumbers.show}
           >
-            <motion.div
-              className="relative z-20 flex flex-col items-center gap-2"
-              variants={ICON_VARIANTS}
-              initial="visible"
-              animate="visible"
-              exit="hidden"
-              transition={iconTransition}
-            >
-              <div className="flex items-center justify-center size-10 rounded-full bg-background-surface/80 shadow-sm">
-                <EyeIcon
-                  className="size-5 text-text-secondary"
-                  weight="duotone"
-                />
-              </div>
-              <span className="text-xs font-medium text-text-secondary">
-                {t('common.clickToReveal')}
-              </span>
-            </motion.div>
+            <div className="flex size-10 items-center justify-center rounded-full bg-background-surface/80 shadow-sm">
+              <EyeIcon
+                className="size-5 text-text-secondary"
+                weight="duotone"
+              />
+            </div>
+            <span className="text-xs font-medium text-text-secondary">
+              {t('common.clickToReveal')}
+            </span>
           </motion.div>
         )}
       </AnimatePresence>

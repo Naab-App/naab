@@ -1,56 +1,53 @@
-const HEX_CHANNELS = [1, 3, 5] as const;
-const LIGHT_HEX_TARGET = [255, 255, 255] as const;
+import type { CSSProperties } from 'react';
+import type { Rgb } from '@/@types/common/utils/accessible-accent-text';
+import {
+  mixSrgb,
+  parseHexColor,
+  rgbToHex
+} from '@/utils/common/accessible-accent-text';
 
-function mixHex(
-  hex: string,
-  target: readonly [number, number, number],
-  amount: number
-): string {
-  const channels = HEX_CHANNELS.map((start, index) => {
-    const value = parseInt(hex.slice(start, start + 2), 16);
-    const mixed = Math.round(value + (target[index] - value) * amount);
+const WHITE: Rgb = { r: 255, g: 255, b: 255 };
 
-    return mixed.toString(16).padStart(2, '0');
-  });
-
-  return `#${channels.join('')}`;
+function lighten(hex: string, amount: number): string {
+  const base = parseHexColor(hex);
+  return base ? rgbToHex(mixSrgb(base, WHITE, amount)) : hex;
 }
 
-function lightenHex(hex: string, amount: number): string {
-  return mixHex(hex, LIGHT_HEX_TARGET, amount);
+function doctorStyles(
+  doctorColor: string | null,
+  isLate: boolean,
+  pick: (hex: string) => CSSProperties
+): CSSProperties | undefined {
+  if (isLate || !doctorColor) return undefined;
+
+  return pick(doctorColor);
 }
 
 export function getDoctorColorStyles(
   doctorColor: string | null,
   isLate: boolean
-): React.CSSProperties | undefined {
-  if (isLate || !doctorColor) return undefined;
-
-  return {
-    color: doctorColor,
-    backgroundColor: lightenHex(doctorColor, 0.88),
-    borderColor: lightenHex(doctorColor, 0.7)
-  };
+): CSSProperties | undefined {
+  return doctorStyles(doctorColor, isLate, (hex) => ({
+    color: hex,
+    backgroundColor: lighten(hex, 0.88),
+    borderColor: lighten(hex, 0.7)
+  }));
 }
 
 export function getIconContainerStyle(
   doctorColor: string | null,
   isLate: boolean
-): React.CSSProperties | undefined {
-  if (isLate || !doctorColor) return undefined;
-
-  return {
-    backgroundColor: lightenHex(doctorColor, 0.2)
-  };
+): CSSProperties | undefined {
+  return doctorStyles(doctorColor, isLate, (hex) => ({
+    backgroundColor: lighten(hex, 0.2)
+  }));
 }
 
 export function getDragIndicatorStyle(
   doctorColor: string | null,
   isLate: boolean
-): React.CSSProperties | undefined {
-  if (isLate || !doctorColor) return undefined;
-
-  return {
-    borderColor: lightenHex(doctorColor, 0.5)
-  };
+): CSSProperties | undefined {
+  return doctorStyles(doctorColor, isLate, (hex) => ({
+    borderColor: lighten(hex, 0.5)
+  }));
 }

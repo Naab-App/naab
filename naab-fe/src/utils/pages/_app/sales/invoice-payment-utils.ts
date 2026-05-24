@@ -5,62 +5,21 @@ import type {
 } from '@/lib/convex/data/invoices';
 import type { TFunction } from 'i18next';
 import { parseNumeric } from '@/utils/common/currency';
+import type { InvoicePrintSource } from '@/utils/pages/_app/sales/invoice-print-types';
+
+const AMOUNT_MATCH_EPSILON = 0.001;
 
 type InvoicePaymentWithTimestamp = Pick<InvoicePayment, 'receivedAt'>;
-type InvoiceStatusTranslator = (key: string) => string;
-type InvoicePaymentMethodTranslator = TFunction;
+type PaymentHintMatchMode = 'full' | 'totals';
 
-export function getInvoiceStatusLabel(
-  status: InvoiceListItem['status'],
-  t: InvoiceStatusTranslator
+function translateSalesKey(
+  t: TFunction,
+  key: string,
+  fallback: string
 ): string {
-  const key = `sales.table.tabs.${status}`;
   const label = t(key);
 
-  return label === key ? status : label;
-}
-
-export function getInvoicePaymentTimestamp(
-  payment: InvoicePaymentWithTimestamp
-): number {
-  return new Date(payment.receivedAt).getTime();
-}
-
-export function getLatestInvoicePayment<
-  TPayment extends InvoicePaymentWithTimestamp
->(payments: TPayment[]): TPayment | null {
-  return payments.reduce<TPayment | null>((latest, current) => {
-    if (!latest) {
-      return current;
-    }
-
-    return getInvoicePaymentTimestamp(current) >
-      getInvoicePaymentTimestamp(latest)
-      ? current
-      : latest;
-  }, null);
-}
-
-export function getInvoicePaymentReceiptNumber(
-  payment: InvoicePayment | null
-): string {
-  if (!payment) {
-    return '-';
-  }
-
-  const paymentWithNumber = payment as InvoicePayment & {
-    paymentNumber?: number;
-  };
-
-  if (paymentWithNumber.paymentNumber) {
-    return `PAYMENT-${paymentWithNumber.paymentNumber}`;
-  }
-
-  return payment.reference ?? payment.id;
-}
-
-export function isPrintableInvoicePayment(payment: InvoicePayment): boolean {
-  return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
+  return label === key ? fallback : label;
 }
 
 function normalizePaymentMethod(
@@ -86,19 +45,40 @@ function normalizePaymentMethod(
   return null;
 }
 
+function findPaymentMatchingHint(
+  payments: InvoicePayment[],
+  paymentHint: PaymentPreviewHint
+): InvoicePayment | undefined {
+  return (
+    payments.find((payment) =>
+      matchesPaymentHint(payment, paymentHint, 'full')
+    ) ??
+    payments.find((payment) =>
+      matchesPaymentHint(payment, paymentHint, 'totals')
+    )
+  );
+}
+
 function matchesPaymentHint(
   payment: InvoicePayment,
-  paymentHint: PaymentPreviewHint
+  paymentHint: PaymentPreviewHint,
+  mode: PaymentHintMatchMode
 ): boolean {
+  if (mode === 'totals' && typeof paymentHint.amountPaid !== 'number') {
+    return false;
+  }
+
+  const paidAtMatches =
+    mode === 'totals' ||
+    !paymentHint.paidAt ||
+    getInvoicePaymentTimestamp(payment) === paymentHint.paidAt.getTime();
+  const amountMatches =
+    typeof paymentHint.amountPaid !== 'number' ||
+    Math.abs(parseNumeric(payment.amount) - paymentHint.amountPaid) <
+      AMOUNT_MATCH_EPSILON;
   const normalizedHintMethod = normalizePaymentMethod(
     paymentHint.paymentMethod
   );
-  const paidAtMatches = paymentHint.paidAt
-    ? getInvoicePaymentTimestamp(payment) === paymentHint.paidAt.getTime()
-    : true;
-  const amountMatches =
-    typeof paymentHint.amountPaid !== 'number' ||
-    Math.abs(parseNumeric(payment.amount) - paymentHint.amountPaid) < 0.001;
   const methodMatches =
     !normalizedHintMethod ||
     normalizePaymentMethod(payment.paymentMethod) === normalizedHintMethod;
@@ -106,29 +86,135 @@ function matchesPaymentHint(
   return paidAtMatches && amountMatches && methodMatches;
 }
 
+export function getInvoiceStatusLabel(
+  status: InvoiceListItem['status'],
+  t: TFunction
+): string {
+  return translateSalesKey(t, `sales.table.tabs.${status}`, status);
+}
+
+export function getInvoicePaymentTimestamp(
+  payment: InvoicePaymentWithTimestamp
+): number {
+  return new Date(payment.receivedAt).getTime();
+}
+
+export function getLatestInvoicePayment<
+  TPayment extends InvoicePaymentWithTimestamp
+>(payments: TPayment[]): TPayment | null {
+  if (payments.length === 0) {
+    return null;
+  }
+
+  return payments.reduce((latest, current) =>
+    getInvoicePaymentTimestamp(current) > getInvoicePaymentTimestamp(latest)
+      ? current
+      : latest
+  );
+}
+
+function getInvoicePaymentMinuteKey(receivedAt: string): string | null {
+  const timestamp = Date.parse(receivedAt);
+  if (!Number.isFinite(timestamp)) {
+    return null;
+  }
+
+  const date = new Date(timestamp);
+
+  return [
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+    date.getHours(),
+    date.getMinutes()
+  ].join(':');
+}
+
+export function shouldShowInvoicePaymentTime(
+  payments: InvoicePaymentWithTimestamp[]
+): boolean {
+  if (payments.length === 0) {
+    return false;
+  }
+
+  if (payments.length === 1) {
+    return true;
+  }
+
+  const firstPaymentMinuteKey = getInvoicePaymentMinuteKey(
+    payments[0].receivedAt
+  );
+  if (!firstPaymentMinuteKey) {
+    return false;
+  }
+
+  return payments.every(
+    (payment) =>
+      getInvoicePaymentMinuteKey(payment.receivedAt) === firstPaymentMinuteKey
+  );
+}
+
+export function resolveInvoicePaidAtDisplay(
+  invoice: InvoicePrintSource | null | undefined
+): { paidAt: Date; showPaidAtTime: boolean } {
+  if (!invoice) {
+    return { paidAt: new Date(), showPaidAtTime: false };
+  }
+
+  const payments = (invoice.payments ?? []).filter(isPrintableInvoicePayment);
+  const latestPayment = getLatestInvoicePayment(payments);
+
+  return {
+    paidAt: resolvePaymentReceiptDate({
+      invoice: invoice as InvoiceListItem,
+      selectedPayment: latestPayment
+    }),
+    showPaidAtTime: shouldShowInvoicePaymentTime(payments)
+  };
+}
+
+export function getInvoicePaymentReceiptNumber(
+  payment: InvoicePayment | null
+): string {
+  if (!payment) {
+    return '-';
+  }
+
+  if ('paymentNumber' in payment && payment.paymentNumber) {
+    return `PAYMENT-${payment.paymentNumber}`;
+  }
+
+  return payment.reference ?? payment.id;
+}
+
+export function isPrintableInvoicePayment(payment: InvoicePayment): boolean {
+  return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
+}
+
 export function resolveInvoicePaymentMethodLabel(
   paymentMethod: string | null | undefined,
-  t: InvoicePaymentMethodTranslator
+  t: TFunction
 ): string {
   const trimmed = paymentMethod?.trim();
   if (!trimmed) {
     return '-';
   }
 
-  const key = `sales.table.paymentHistory.methods.${trimmed}`;
-  const label = t(key);
-
-  return label === key ? trimmed : label;
+  return translateSalesKey(
+    t,
+    `sales.table.paymentHistory.methods.${trimmed}`,
+    trimmed
+  );
 }
 
 export function resolvePaymentReceiptHint(
   invoice: InvoiceListItem,
   paymentHint: PaymentPreviewHint
 ): PaymentPreviewHint {
-  const payments = invoice.payments ?? [];
-  const matchingPayment =
-    payments.find((payment) => matchesPaymentHint(payment, paymentHint)) ??
-    payments.find((payment) => matchesPaymentHintTotals(payment, paymentHint));
+  const matchingPayment = findPaymentMatchingHint(
+    invoice.payments ?? [],
+    paymentHint
+  );
 
   if (!matchingPayment) {
     return paymentHint;
@@ -160,51 +246,17 @@ export function selectInvoicePaymentForReceipt(
     }
   }
 
-  const paymentByHint = paymentHint
-    ? printablePayments.find((payment) =>
-        matchesPaymentHint(payment, paymentHint)
-      )
-    : null;
+  if (paymentHint) {
+    const paymentByHint = printablePayments.find((payment) =>
+      matchesPaymentHint(payment, paymentHint, 'full')
+    );
 
-  if (paymentByHint) {
-    return paymentByHint;
+    if (paymentByHint) {
+      return paymentByHint;
+    }
   }
 
   return getLatestInvoicePayment(printablePayments);
-}
-
-function matchesPaymentHintTotals(
-  payment: InvoicePayment,
-  paymentHint: PaymentPreviewHint
-): boolean {
-  const hintAmount = paymentHint.amountPaid;
-  if (typeof hintAmount !== 'number') {
-    return false;
-  }
-
-  const amountMatches =
-    Math.abs(parseNumeric(payment.amount) - hintAmount) < 0.001;
-  const normalizedHintMethod = normalizePaymentMethod(
-    paymentHint.paymentMethod
-  );
-  const methodMatches =
-    !normalizedHintMethod ||
-    normalizePaymentMethod(payment.paymentMethod) === normalizedHintMethod;
-
-  return amountMatches && methodMatches;
-}
-
-function invoiceAlreadyReflectsPaymentHint(
-  invoice: InvoiceListItem,
-  paymentHint: PaymentPreviewHint
-): boolean {
-  const payments = invoice.payments ?? [];
-
-  return payments.some(
-    (payment) =>
-      matchesPaymentHint(payment, paymentHint) ||
-      matchesPaymentHintTotals(payment, paymentHint)
-  );
 }
 
 export function resolveReceiptAmounts(params: {
@@ -221,12 +273,14 @@ export function resolveReceiptAmounts(params: {
     selectedPaymentAmount ?? params.paymentHint?.amountPaid ?? totalPaid,
     0
   );
+  const paymentHint = params.paymentHint;
   const invoiceAlreadyIncludesHint =
-    Boolean(params.paymentHint) &&
+    Boolean(paymentHint) &&
     !params.selectedPayment &&
-    invoiceAlreadyReflectsPaymentHint(params.invoice, params.paymentHint!);
+    findPaymentMatchingHint(params.invoice.payments ?? [], paymentHint!) !==
+      undefined;
   const totalPaidAfterPayment =
-    params.paymentHint && !params.selectedPayment && !invoiceAlreadyIncludesHint
+    paymentHint && !params.selectedPayment && !invoiceAlreadyIncludesHint
       ? totalPaid + amountApplied
       : totalPaid;
   const invoiceBalance =

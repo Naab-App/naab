@@ -1,15 +1,17 @@
 const DASHBOARD_PATH_ALIASES = new Set(['/', '/dashboard']);
 
-const RELATED_ACTIVE_PATHS: Record<string, string[]> = {
+const RELATED_ACTIVE_PATHS: Record<string, readonly string[]> = {
   '/patients': ['/visits']
 };
 
-export function normalizePathname(pathname: string): string {
-  if (pathname === '/') {
-    return '/';
-  }
+function matchesPathPrefix(path: string, prefix: string): boolean {
+  return path === prefix || path.startsWith(`${prefix}/`);
+}
 
-  return pathname.replace(/\/+$/, '') || '/';
+export function normalizePathname(pathname: string): string {
+  const withoutTrailingSlashes = pathname.replace(/\/+$/, '');
+
+  return withoutTrailingSlashes.length === 0 ? '/' : withoutTrailingSlashes;
 }
 
 export function isDashboardPath(pathname: string): boolean {
@@ -27,14 +29,16 @@ export function isRoutePathActive(
     return isDashboardPath(current);
   }
 
-  if (current === target || current.startsWith(`${target}/`)) {
+  if (matchesPathPrefix(current, target)) {
     return true;
   }
 
-  return (
-    RELATED_ACTIVE_PATHS[target]?.some(
-      (relatedPathname) =>
-        current === relatedPathname || current.startsWith(`${relatedPathname}/`)
-    ) ?? false
+  const relatedPaths = RELATED_ACTIVE_PATHS[target];
+  if (!relatedPaths) {
+    return false;
+  }
+
+  return relatedPaths.some((relatedPath) =>
+    matchesPathPrefix(current, relatedPath)
   );
 }

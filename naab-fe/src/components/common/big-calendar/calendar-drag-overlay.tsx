@@ -11,33 +11,32 @@ import {
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 
 export function CalendarDragOverlay() {
-  const { dragOverlay } = useCalendarContext();
+  const calendar = useCalendarContext();
   const touchScreen = useTouchScreen();
-  const touchHoldRotate = touchScreen.hasTouchCapability
+  const overlay = calendar.dragOverlay;
+  const width = overlay?.previewWidth ?? overlay?.baseWidth ?? 0;
+  const height = Math.max(
+    overlay?.previewHeight ?? overlay?.baseHeight ?? 0,
+    MIN_BADGE_HEIGHT_PX
+  );
+  const rotate = touchScreen.hasTouchCapability
     ? CALENDAR_TOUCH_HOLD_ROTATE_DEG
     : 0;
 
   return (
     <DragOverlay dropAnimation={null} zIndex={DRAG_OVERLAY_Z_INDEX}>
-      {dragOverlay ? (
+      {overlay ? (
         <motion.div
           className="origin-center rounded-md"
           style={{
-            width:
-              (dragOverlay.previewWidth ?? dragOverlay.baseWidth) > 0
-                ? (dragOverlay.previewWidth ?? dragOverlay.baseWidth)
-                : undefined,
-            height: Math.max(
-              dragOverlay.previewHeight ?? dragOverlay.baseHeight,
-              MIN_BADGE_HEIGHT_PX
-            ),
-            minHeight: MIN_BADGE_HEIGHT_PX
+            width: width > 0 ? width : undefined,
+            height
           }}
           initial={{ rotate: 0 }}
-          animate={{ rotate: touchHoldRotate }}
+          animate={{ rotate }}
           transition={CALENDAR_TOUCH_HOLD_MOTION_TRANSITION}
         >
-          <MonthEventBadge event={dragOverlay.event} />
+          <MonthEventBadge event={overlay.event} />
         </motion.div>
       ) : null}
     </DragOverlay>

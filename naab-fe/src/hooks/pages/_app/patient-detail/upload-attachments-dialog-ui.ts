@@ -5,7 +5,6 @@ import {
   useRef,
   useState
 } from 'react';
-import { usePermissions } from '@/hooks/common/permissions';
 import type { UploadAttachmentsDialogHook } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { getPatientAttachmentDropPayload } from '@/utils/common/patient-attachment-upload';
 
@@ -22,8 +21,7 @@ export type UploadAttachmentsDialogUiHook = ReturnType<
 export function useUploadAttachmentsDialogUi(
   props: UploadAttachmentsDialogUiPropsHook
 ) {
-  const { isPermissionsReady } = usePermissions();
-  const canUploadByPermission = isPermissionsReady;
+  const dialog = props.uploadAttachmentsDialog;
   const [isDragging, setIsDragging] = useState(false);
   const [isGlobalDragging, setIsGlobalDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -32,22 +30,10 @@ export function useUploadAttachmentsDialogUi(
   const filePickerFocusCleanupRef = useRef<(() => void) | null>(null);
   const isStorageFull = false;
 
-  const {
-    isOpen,
-    handleOpenChange,
-    handleFilesSelect,
-    removePendingFile,
-    pendingUploads,
-    isUploading,
-    acceptedFileTypes,
-    maxFileSize,
-    attachedCount
-  } = props.uploadAttachmentsDialog;
-
-  const hasFiles = pendingUploads.length > 0;
+  const hasFiles = dialog.pendingUploads.length > 0;
+  const canUploadByPermission = dialog.canUpload;
   const canUpload = !isStorageFull && canUploadByPermission;
   const isDragActive = isDragging || isGlobalDragging;
-  const showGlow = isDragActive && canUpload;
 
   const resetGlobalDrag = useCallback(() => {
     if (dragTimeoutRef.current) {
@@ -62,6 +48,19 @@ export function useUploadAttachmentsDialogUi(
     filePickerFocusCleanupRef.current = null;
   }, []);
 
+  const applyDropPayload = useCallback(
+    (dataTransfer: DataTransfer | null) => {
+      if (!canUpload) return;
+      const dropPayload = getPatientAttachmentDropPayload(dataTransfer);
+      if (dropPayload.files.length > 0 || dropPayload.hasDirectories) {
+        dialog.handleFilesSelect(dropPayload.files, {
+          hasDirectories: dropPayload.hasDirectories
+        });
+      }
+    },
+    [canUpload, dialog.handleFilesSelect]
+  );
+
   useEffect(() => {
     return () => {
       clearPendingFilePickerFocusReset();
@@ -69,7 +68,7 @@ export function useUploadAttachmentsDialogUi(
   }, [clearPendingFilePickerFocusReset]);
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!dialog.isOpen) {
       resetGlobalDrag();
 
       return;
@@ -88,13 +87,7 @@ export function useUploadAttachmentsDialogUi(
     const onDrop = (e: globalThis.DragEvent) => {
       e.preventDefault();
       resetGlobalDrag();
-      if (!canUpload) return;
-      const dropPayload = getPatientAttachmentDropPayload(e.dataTransfer);
-      if (dropPayload.files.length > 0 || dropPayload.hasDirectories) {
-        handleFilesSelect(dropPayload.files, {
-          hasDirectories: dropPayload.hasDirectories
-        });
-      }
+      applyDropPayload(e.dataTransfer);
     };
 
     const onDragEnd = () => {
@@ -111,7 +104,7 @@ export function useUploadAttachmentsDialogUi(
       window.removeEventListener('dragend', onDragEnd);
       if (dragTimeoutRef.current) clearTimeout(dragTimeoutRef.current);
     };
-  }, [isOpen, canUpload, handleFilesSelect, resetGlobalDrag]);
+  }, [applyDropPayload, dialog.isOpen, resetGlobalDrag]);
 
   const handleDragOver = useCallback(
     (e: DragEvent<HTMLDivElement>) => {
@@ -133,15 +126,9 @@ export function useUploadAttachmentsDialogUi(
       e.stopPropagation();
       setIsDragging(false);
       resetGlobalDrag();
-      if (!canUpload) return;
-      const dropPayload = getPatientAttachmentDropPayload(e.dataTransfer);
-      if (dropPayload.files.length > 0 || dropPayload.hasDirectories) {
-        handleFilesSelect(dropPayload.files, {
-          hasDirectories: dropPayload.hasDirectories
-        });
-      }
+      applyDropPayload(e.dataTransfer);
     },
-    [handleFilesSelect, canUpload, resetGlobalDrag]
+    [applyDropPayload, resetGlobalDrag]
   );
 
   const handleFileInputChange = useCallback(
@@ -153,11 +140,11 @@ export function useUploadAttachmentsDialogUi(
       }
       const selectedFiles = e.target.files;
       if (selectedFiles && selectedFiles.length > 0) {
-        handleFilesSelect(selectedFiles);
+        dialog.handleFilesSelect(selectedFiles);
       }
       if (e.target) e.target.value = '';
     },
-    [canUpload, handleFilesSelect]
+    [canUpload, dialog.handleFilesSelect]
   );
 
   const triggerFileInput = useCallback(() => {
@@ -183,20 +170,19 @@ export function useUploadAttachmentsDialogUi(
   }, [canUpload, clearPendingFilePickerFocusReset]);
 
   return {
-    isOpen,
-    handleOpenChange,
-    removePendingFile,
-    pendingUploads,
-    isUploading,
-    acceptedFileTypes,
-    maxFileSize,
-    attachedCount,
+    isOpen: dialog.isOpen,
+    handleOpenChange: dialog.handleOpenChange,
+    removePendingFile: dialog.removePendingFile,
+    pendingUploads: dialog.pendingUploads,
+    isUploading: dialog.isUploading,
+    acceptedFileTypes: dialog.acceptedFileTypes,
+    maxFileSize: dialog.maxFileSize,
+    attachedCount: dialog.attachedCount,
     canUploadByPermission,
     isStorageFull,
     hasFiles,
     canUpload,
     isDragActive,
-    showGlow,
     fileInputRef,
     fileTriggerRef,
     handleDragOver,

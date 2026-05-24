@@ -1,7 +1,6 @@
-import { FastForwardIcon, ShieldCheckIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
-import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
-import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
+import { AppearanceOptionPicker } from '@/components/pages/_app/settings/tab-appearance/appearance-option-picker';
+import { SettingsDescriptionRow } from '@/components/pages/_app/settings/settings-row';
+import { useUnsavedChangesSection } from '@/hooks/pages/_app/settings/tab-appearance/unsaved-changes-section';
 import type { UnsavedChangesBehaviour } from '@/stores/user-preferences';
 
 interface UnsavedChangesSectionProps {
@@ -9,46 +8,26 @@ interface UnsavedChangesSectionProps {
   onChange: (behaviour: UnsavedChangesBehaviour) => void;
 }
 
-const UNSAVED_CHANGES_OPTIONS = [
-  {
-    value: 'ask',
-    labelKey: 'settings.appearance.unsavedChangesBehaviour.ask',
-    Icon: ShieldCheckIcon
-  },
-  {
-    value: 'discard',
-    labelKey: 'settings.appearance.unsavedChangesBehaviour.discard',
-    Icon: FastForwardIcon
-  }
-] as const;
-
 export function UnsavedChangesSection(props: UnsavedChangesSectionProps) {
-  const { t } = useTranslation();
-
-  const handleValueChange = (value: string | number | null) => {
-    if (value) {
-      props.onChange(value as UnsavedChangesBehaviour);
-    }
-  };
+  const unsavedChangesSection = useUnsavedChangesSection(props);
 
   return (
-    <AppearanceSection
-      title={t('settings.appearance.unsavedChangesBehaviour.title')}
-      description={t('settings.appearance.unsavedChangesBehaviour.description')}
-      descriptionMobile={t(
+    <SettingsDescriptionRow
+      title={unsavedChangesSection.t(
+        'settings.appearance.unsavedChangesBehaviour.title'
+      )}
+      description={unsavedChangesSection.t(
+        'settings.appearance.unsavedChangesBehaviour.description'
+      )}
+      descriptionMobile={unsavedChangesSection.t(
         'settings.appearance.unsavedChangesBehaviour.descriptionMobile'
       )}
     >
-      <Tabs value={props.value} onValueChange={handleValueChange}>
-        <TabsList>
-          {UNSAVED_CHANGES_OPTIONS.map((option) => (
-            <TabsTab key={option.value} value={option.value}>
-              <option.Icon className="size-4" weight="duotone" />
-              <span>{t(option.labelKey)}</span>
-            </TabsTab>
-          ))}
-        </TabsList>
-      </Tabs>
-    </AppearanceSection>
+      <AppearanceOptionPicker
+        value={props.value}
+        onValueChange={unsavedChangesSection.handleValueChange}
+        options={unsavedChangesSection.options}
+      />
+    </SettingsDescriptionRow>
   );
 }

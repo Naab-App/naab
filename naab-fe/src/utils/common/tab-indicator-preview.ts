@@ -21,24 +21,17 @@ export function getPressPreviewIndicatorPosition(
     return params.activePosition;
   }
 
+  const centerDelta = Math.abs(targetCenter - activeCenter);
   const extension = Math.min(
     params.maxStretchPx ?? DEFAULT_MAX_STRETCH_PX,
     Math.max(
       params.minStretchPx ?? DEFAULT_MIN_STRETCH_PX,
-      Math.abs(targetCenter - activeCenter) *
-        (params.stretchRatio ?? DEFAULT_STRETCH_RATIO)
+      centerDelta * (params.stretchRatio ?? DEFAULT_STRETCH_RATIO)
     )
   );
 
-  if (direction > 0) {
-    return {
-      left: params.activePosition.left,
-      width: params.activePosition.width + extension
-    };
-  }
-
   return {
-    left: params.activePosition.left - extension,
+    left: params.activePosition.left - (direction < 0 ? extension : 0),
     width: params.activePosition.width + extension
   };
 }

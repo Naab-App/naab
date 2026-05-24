@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
+import type { UpdateDentistRequest } from '@/lib/convex/data/dentists/types';
 import { handleError } from '@/lib/errors';
 import {
   type EditDentistDialogFormSchema,
@@ -40,65 +41,60 @@ export function useEditDentistDialog() {
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
-  const { reset } = form;
   const updateDentist = dentistsHooks.useUpdateDentist();
-
-  useEffect(() => {
-    if (selectedDentist) {
-      reset({
-        commissionRate: selectedDentist.commissionRate ?? 0,
-        color: selectedDentist.color
-      });
-    }
-  }, [selectedDentist, reset]);
 
   const openDialog = useCallback(
     (dentist: EditDentistData) => {
       setSelectedDentist(dentist);
+      form.reset({
+        commissionRate: dentist.commissionRate ?? 0,
+        color: dentist.color
+      });
       dialogOpenState.openDialog();
     },
-    [dialogOpenState.openDialog]
+    [dialogOpenState.openDialog, form]
   );
 
-  const handleSubmitValues = useCallback(
-    async (values: EditDentistDialogFormSchema) => {
-      if (!selectedDentist) return;
-      const commissionRate = values.commissionRate ?? 0;
-      const color = values.color;
-      const hasCommissionChange =
-        commissionRate !== selectedDentist.commissionRate;
-      const hasColorChange = color !== selectedDentist.color;
+  const onSubmit = form.handleSubmit((values) => {
+    if (!selectedDentist) {
+      return;
+    }
 
-      if (hasCommissionChange || hasColorChange) {
-        dialogOpenState.closeDialog();
-        try {
-          await updateDentist.mutateAsync({
-            dentistId: selectedDentist.dentistId,
-            body: {
-              ...(hasCommissionChange ? { commissionRate } : {}),
-              ...(hasColorChange ? { color } : {})
-            }
-          });
+    const commissionRate = values.commissionRate ?? 0;
+    const body: UpdateDentistRequest = {};
+
+    if (commissionRate !== selectedDentist.commissionRate) {
+      body.commissionRate = commissionRate;
+    }
+    if (values.color !== selectedDentist.color) {
+      body.color = values.color;
+    }
+
+    dialogOpenState.closeDialog();
+
+    if (Object.keys(body).length === 0) {
+      return;
+    }
+
+    updateDentist.mutate(
+      {
+        dentistId: selectedDentist.dentistId,
+        body
+      },
+      {
+        onSuccess: () => {
           toast.success(t('dentists.editDentistDialog.updateSuccess'));
-        } catch (error) {
+        },
+        onError: (error) => {
           handleError(error);
         }
-
-        return;
       }
-
-      dialogOpenState.closeDialog();
-    },
-    [dialogOpenState.closeDialog, selectedDentist, t, updateDentist]
-  );
-
-  const onSubmit = form.handleSubmit(handleSubmitValues);
+    );
+  });
 
   return {
-    isOpen: dialogOpenState.isOpen,
-    canUpdateDentist: true,
+    ...dialogOpenState,
     openDialog,
-    closeDialog: dialogOpenState.closeDialog,
     form,
     onSubmit,
     selectedDentist

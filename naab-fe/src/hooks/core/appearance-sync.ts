@@ -17,15 +17,25 @@ interface AppearanceSyncOptions {
 
 export function useAppearanceSync(options: AppearanceSyncOptions = {}) {
   const disableTransitions = options.disableTransitions ?? false;
-  const stored = useUserPreferencesStore((store) => store.appearance);
-  const { primaryColor, foregroundOverride, fontSize } =
-    options.useDefaultAppearance ? DEFAULT_APPEARANCE : stored;
+  const useDefaultAppearance = options.useDefaultAppearance ?? false;
+  const primaryColor = useUserPreferencesStore((store) =>
+    useDefaultAppearance
+      ? DEFAULT_APPEARANCE.primaryColor
+      : store.appearance.primaryColor
+  );
+  const foregroundOverride = useUserPreferencesStore((store) =>
+    useDefaultAppearance
+      ? DEFAULT_APPEARANCE.foregroundOverride
+      : store.appearance.foregroundOverride
+  );
+  const fontSize = useUserPreferencesStore((store) =>
+    useDefaultAppearance
+      ? DEFAULT_APPEARANCE.fontSize
+      : store.appearance.fontSize
+  );
 
   useLayoutEffect(() => {
     ensureLightAppearance();
-  }, []);
-
-  useLayoutEffect(() => {
     if (disableTransitions) {
       applyPrimaryColorWithoutTransitions(primaryColor, foregroundOverride);
     } else {

@@ -1,34 +1,19 @@
-import { v } from "convex/values";
-import { authedQuery, type AuthedQueryCtx } from "./functions";
+import { authedQuery } from "./functions";
 import { findDentistByMember } from "./model/authz/dentist";
 import { isActiveMember } from "./model/authz/membership";
 import { formatUserDisplayName } from "./model/users";
-import type { Id } from "./_generated/dataModel";
-
-async function listOwnedClinicsByCurrentUser(ctx: AuthedQueryCtx) {
-  const clinics = await ctx.db
-    .query("clinics")
-    .withIndex("by_owner", (q) => q.eq("ownerId", ctx.userId))
-    .collect();
-
-  return clinics.sort((left, right) => left.name.localeCompare(right.name));
-}
 
 export const getEligibleOwners = authedQuery({
   args: {},
   handler: async (ctx) => {
-    const clinics = await listOwnedClinicsByCurrentUser(ctx);
-    const owners: Array<{
-      id: Id<"clinicMembers">;
-      userId: Id<"users">;
-      name: string;
-      email: string;
-      image: string | null;
-      color: string | null;
-      organizationId: Id<"clinics">;
-      organizationName: string;
-      role: string;
-    }> = [];
+    const clinics = (
+      await ctx.db
+        .query("clinics")
+        .withIndex("by_owner", (q) => q.eq("ownerId", ctx.userId))
+        .collect()
+    ).sort((left, right) => left.name.localeCompare(right.name));
+
+    const owners = [];
 
     for (const clinic of clinics) {
       const memberships = await ctx.db
@@ -37,7 +22,11 @@ export const getEligibleOwners = authedQuery({
         .collect();
 
       for (const membership of memberships) {
-        if (!isActiveMember(membership) || membership.userId === ctx.userId) {
+        if (
+          membership.deletedAt !== undefined ||
+          !isActiveMember(membership) ||
+          membership.userId === ctx.userId
+        ) {
           continue;
         }
 
@@ -64,4 +53,3 @@ export const getEligibleOwners = authedQuery({
     return { owners };
   },
 });
-

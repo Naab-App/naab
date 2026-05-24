@@ -31,71 +31,61 @@ const Table = React.forwardRef<HTMLDivElement, TableProps>((props, ref) => {
 Table.displayName = 'Table';
 
 function TableHeader(props: React.ComponentProps<'thead'>) {
-  const { className, ...headerProps } = props;
-
   return (
     <thead
       data-slot="table-header"
-      className={cn('[&_tr]:border-b', className)}
-      {...headerProps}
+      className={cn('[&_tr]:border-b', props.className)}
+      {...props}
     />
   );
 }
 
 function TableBody(props: React.ComponentProps<'tbody'>) {
-  const { className, ...bodyProps } = props;
-
   return (
     <tbody
       data-slot="table-body"
-      className={cn('[&_tr:last-child]:border-0', className)}
-      {...bodyProps}
+      className={cn('[&_tr:last-child]:border-0', props.className)}
+      {...props}
     />
   );
 }
 
 function TableRow(props: React.ComponentProps<'tr'>) {
-  const { className, ...rowProps } = props;
-
   return (
     <tr
       data-slot="table-row"
       className={cn(
         'border-b transition-colors [&:hover>td]:bg-secondary-hover/30',
         'data-[state=selected]:shadow-[inset_3px_0_0_0_var(--accent-primary)] [&[data-state=selected]>td]:bg-secondary-hover/30',
-        className
+        props.className
       )}
-      {...rowProps}
+      {...props}
     />
   );
 }
 
 function TableHead(props: React.ComponentProps<'th'>) {
-  const { className, ...headProps } = props;
-
   return (
     <th
       data-slot="table-head"
       className={cn(
         'text-foreground h-10 px-2 align-middle font-medium whitespace-nowrap max-w-xs [&:has([role=checkbox])]:pe-0 text-start',
-        className
+        props.className
       )}
-      {...headProps}
+      {...props}
     />
   );
 }
 
 function TableCell(props: React.ComponentProps<'td'>) {
-  const { className, ...cellProps } = props;
-
   return (
     <td
       data-slot="table-cell"
       className={cn(
         'p-2 align-middle whitespace-nowrap max-w-xs transition-colors [&:has([role=checkbox])]:pe-0',
-        className
+        props.className
       )}
-      {...cellProps}
+      {...props}
     />
   );
 }

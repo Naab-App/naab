@@ -23,62 +23,49 @@ export const CURRENT_APP_VERSION = import.meta.env.VITE_BUILD_HASH || 'dev';
 let isReloading = false;
 
 function getAssetRecoveryState(): AssetRecoveryState {
-  const recoveryWindow = window as AssetRecoveryWindow;
+  const win = window as AssetRecoveryWindow;
+  win.__naabAssetRecovery ??= {};
 
-  recoveryWindow.__naabAssetRecovery ??= {};
-
-  return recoveryWindow.__naabAssetRecovery;
+  return win.__naabAssetRecovery;
 }
 
 function isHashedBuildAssetUrl(url: string): boolean {
   try {
-    const parsedUrl = new URL(url, window.location.href);
+    const parsed = new URL(url, window.location.href);
 
     return (
-      parsedUrl.pathname.startsWith('/assets/') &&
-      /-[A-Za-z0-9_-]+\.(?:js|css)$/i.test(parsedUrl.pathname)
+      parsed.pathname.startsWith('/assets/') &&
+      /-[A-Za-z0-9_-]+\.(?:js|css)$/i.test(parsed.pathname)
     );
   } catch {
     return false;
   }
 }
 
-function getErrorMessage(error: unknown): string {
+function getErrorText(error: unknown): string {
   if (error instanceof Error) {
-    return error.message;
+    return `${error.message}\n${error.stack ?? ''}`;
   }
 
   return String(error ?? '');
 }
 
-function getErrorStack(error: unknown): string {
-  if (error instanceof Error) {
-    return error.stack ?? '';
+function getFailedAssetUrl(target: EventTarget | null): string | null {
+  if (target instanceof HTMLScriptElement) {
+    return target.src || null;
   }
 
-  return '';
-}
+  if (target instanceof HTMLLinkElement) {
+    return target.href || null;
+  }
 
-function buildAppUpdateReloadUrl(currentUrl: string): string {
-  const nextUrl = new URL(currentUrl);
-
-  nextUrl.searchParams.set(APP_UPDATE_RELOAD_PARAM_KEY, Date.now().toString());
-
-  return nextUrl.toString();
+  return null;
 }
 
 function reloadWithCacheBypass(): void {
-  window.location.replace(buildAppUpdateReloadUrl(window.location.href));
-}
-
-async function ignoreCacheResetError(
-  operation: () => Promise<void>
-): Promise<void> {
-  try {
-    await operation();
-  } catch {
-    void 0;
-  }
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.set(APP_UPDATE_RELOAD_PARAM_KEY, Date.now().toString());
+  window.location.replace(nextUrl.toString());
 }
 
 async function clearRouterCache(): Promise<void> {
@@ -94,34 +81,30 @@ async function clearWorkboxCacheStorage(): Promise<void> {
     return;
   }
 
-  await Promise.allSettled(
-    (await caches.keys()).map((cacheKey) => caches.delete(cacheKey))
-  );
+  const keys = await caches.keys();
+  await Promise.allSettled(keys.map((key) => caches.delete(key)));
 }
 
 async function clearRuntimeCachesBeforeReload(): Promise<void> {
-  await ignoreCacheResetError(clearRouterCache);
-  await ignoreCacheResetError(clearWorkboxCacheStorage);
+  try {
+    await clearRouterCache();
+  } catch {
+    void 0;
+  }
+
+  try {
+    await clearWorkboxCacheStorage();
+  } catch {
+    void 0;
+  }
 }
 
 export function isRecoverableAssetLoadError(error: unknown): boolean {
-  const message = getErrorMessage(error);
-
-  if (dynamicImportFailurePattern.test(message)) {
-    return true;
-  }
-
-  const stack = getErrorStack(error);
-
-  return dynamicImportFailurePattern.test(stack);
+  return dynamicImportFailurePattern.test(getErrorText(error));
 }
 
 async function reloadAppToLatestVersion(): Promise<void> {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  if (isReloading) {
+  if (typeof window === 'undefined' || isReloading) {
     return;
   }
 
@@ -129,10 +112,10 @@ async function reloadAppToLatestVersion(): Promise<void> {
 
   await clearRuntimeCachesBeforeReload();
 
-  const applyServiceWorkerUpdate = getApplyServiceWorkerUpdate();
+  const applyUpdate = getApplyServiceWorkerUpdate();
 
-  if (applyServiceWorkerUpdate) {
-    await applyServiceWorkerUpdate(true);
+  if (applyUpdate) {
+    await applyUpdate(true);
 
     return;
   }
@@ -161,23 +144,11 @@ function registerAssetPreloadRecovery(): void {
     window.addEventListener(
       'error',
       (event) => {
-        const target = event.target;
+        const url = getFailedAssetUrl(event.target);
 
-        if (
-          !(target instanceof HTMLScriptElement) &&
-          !(target instanceof HTMLLinkElement)
-        ) {
-          return;
+        if (url && isHashedBuildAssetUrl(url)) {
+          void recoverStaleBuild();
         }
-
-        const targetUrl =
-          target instanceof HTMLScriptElement ? target.src : target.href;
-
-        if (!targetUrl || !isHashedBuildAssetUrl(targetUrl)) {
-          return;
-        }
-
-        void recoverStaleBuild();
       },
       true
     );
@@ -188,6 +159,7 @@ function registerAssetPreloadRecovery(): void {
   }
 
   state.moduleListenersRegistered = true;
+
   window.addEventListener('vite:preloadError', (event) => {
     event.preventDefault();
     void recoverStaleBuild();

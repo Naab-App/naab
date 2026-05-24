@@ -3,20 +3,11 @@ import type {
   ToothSvgStyle
 } from '@/utils/common/tooth-schema/types';
 
-type ToothSvgFill = 'accent' | 'fill';
-
 export interface ToothSvgSpec {
   viewBox: string;
-  paths: readonly (readonly [d: string, fill: ToothSvgFill])[];
+  paths: readonly (readonly [d: string, fill: 'accent' | 'fill'])[];
   style?: ToothSvgStyle;
 }
-
-export const EVENODD_TOOTH_SVG_STYLE = {
-  fillRule: 'evenodd',
-  clipRule: 'evenodd',
-  strokeLinejoin: 'round',
-  strokeMiterlimit: 2
-} as const satisfies ToothSvgStyle;
 
 export function renderToothSvgSpec(
   params: RenderToothSvgParams,
@@ -24,22 +15,18 @@ export function renderToothSvgSpec(
 ) {
   if (!spec) return null;
 
-  const { size, colors, svgStyle } = params;
-
   return (
     <svg
-      width={size}
-      height={size}
+      width={params.size}
+      height={params.size}
       viewBox={spec.viewBox}
       version="1.1"
       xmlns="http://www.w3.org/2000/svg"
-      style={spec.style ?? svgStyle}
+      style={spec.style ?? params.svgStyle}
     >
-      <g>
-        {spec.paths.map(([d, fill], index) => (
-          <path key={index} d={d} style={{ fill: colors[fill] }} />
-        ))}
-      </g>
+      {spec.paths.map(([d, fill]) => (
+        <path key={d} d={d} fill={params.colors[fill]} />
+      ))}
     </svg>
   );
 }

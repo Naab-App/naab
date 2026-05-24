@@ -4,15 +4,9 @@ import {
   normalizeSearchText,
   searchTextIncludes
 } from '@naab/shared/search-text';
-import type {
-  ColumnDef,
-  ColumnFiltersState,
-  PaginationState,
-  SortingState
-} from '@tanstack/react-table';
+import type { ColumnDef, PaginationState, SortingState } from '@tanstack/react-table';
 import {
   getCoreRowModel,
-  getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
   useReactTable
@@ -52,7 +46,6 @@ interface DataTablePropsHook<TData, TValue> {
   initialSorting?: SortingState;
   sortDescFirst?: boolean;
   onSortingChange?: (sorting: SortingState) => void;
-  manualSorting?: boolean;
   serverPagination?: ServerPaginationConfig;
   manualTabFilter?: boolean;
   serverSideSearch?: boolean;
@@ -151,7 +144,6 @@ export function useDataTable<TData, TValue = unknown>(
   } = props;
 
   const isServerPaginated = !!serverPagination;
-  const isTableSortMapped = !!columnSortMapping;
   const skipClientTabFilter = isServerPaginated || manualTabFilter;
   const skipClientSearch = isServerPaginated || serverSideSearch;
 
@@ -166,19 +158,18 @@ export function useDataTable<TData, TValue = unknown>(
   );
 
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
-  const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
   const [pagination, setPagination] = useState<PaginationState>({
     pageIndex: serverPagination ? serverPagination.page - 1 : 0,
     pageSize: serverPagination?.pageSize ?? defaultPageSize
   });
   const [tabFilter, setTabFilter] = useState(initialTabFilter);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQueryState] = useState('');
   const [stableServerTotal, setStableServerTotal] = useState(
     serverPagination?.total ?? 0
   );
 
-  const serverTotal = isServerPaginated ? stableServerTotal : 0;
   const serverHasNextPage = serverPagination?.hasNextPage;
+  const serverTotal = isServerPaginated ? stableServerTotal : 0;
   const hasCompleteServerData =
     isServerPaginated &&
     serverHasNextPage === false &&
@@ -193,7 +184,7 @@ export function useDataTable<TData, TValue = unknown>(
         ? prev
         : { pageIndex, pageSize }
     );
-  }, [serverPagination?.page, serverPagination?.pageSize, serverPagination]);
+  }, [serverPagination?.page, serverPagination?.pageSize]);
 
   useEffect(() => {
     if (typeof serverPagination?.total === 'number') {
@@ -268,19 +259,21 @@ export function useDataTable<TData, TValue = unknown>(
   }, [isServerPaginated]);
 
   const serverPageCount = isServerPaginated
-    ? serverHasNextPage !== undefined
-      ? Math.max(pagination.pageIndex + 1 + (serverHasNextPage ? 1 : 0), 1)
-      : Math.ceil(serverTotal / pagination.pageSize)
+    ? getServerPageCount(
+        pagination.pageIndex,
+        pagination.pageSize,
+        serverTotal,
+        serverHasNextPage
+      )
     : undefined;
   const shouldSortManually =
-    (isServerPaginated || isTableSortMapped) && !hasCompleteServerData;
+    (isServerPaginated || !!columnSortMapping) && !hasCompleteServerData;
 
   const table = useReactTable({
     data: filteredData,
     columns: effectiveColumns,
-    state: { sorting, columnFilters, pagination, columnOrder },
+    state: { sorting, pagination, columnOrder },
     onSortingChange: handleSortingChange,
-    onColumnFiltersChange: setColumnFilters,
     onPaginationChange: handlePaginationChange,
     autoResetPageIndex: isServerPaginated ? false : autoResetPageIndex,
     sortDescFirst,
@@ -289,7 +282,6 @@ export function useDataTable<TData, TValue = unknown>(
     pageCount: serverPageCount,
     getCoreRowModel: getCoreRowModel(),
     getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
     ...(isServerPaginated
       ? {}
       : { getPaginationRowModel: getPaginationRowModel() })
@@ -307,9 +299,9 @@ export function useDataTable<TData, TValue = unknown>(
     totalRows
   );
 
-  const setSearchQuery_ = useCallback(
+  const setSearchQuery = useCallback(
     (value: string) => {
-      setSearchQuery(value);
+      setSearchQueryState(value);
       resetClientPageIndex();
     },
     [resetClientPageIndex]
@@ -324,7 +316,7 @@ export function useDataTable<TData, TValue = unknown>(
   );
 
   const goToNextPage = useCallback(() => {
-    if (isServerPaginated && serverPagination) {
+    if (isServerPaginated) {
       const nextPage =
         serverHasNextPage !== undefined
           ? currentPage + 1
@@ -343,7 +335,7 @@ export function useDataTable<TData, TValue = unknown>(
   ]);
 
   const goToPreviousPage = useCallback(() => {
-    if (isServerPaginated && serverPagination) {
+    if (isServerPaginated) {
       serverPagination.onPageChange(Math.max(currentPage - 1, 1));
     } else {
       table.previousPage();
@@ -352,7 +344,7 @@ export function useDataTable<TData, TValue = unknown>(
 
   const goToPage = useCallback(
     (page: number) => {
-      if (isServerPaginated && serverPagination) {
+      if (isServerPaginated) {
         serverPagination.onPageChange(Math.max(1, Math.min(page, pageCount)));
       } else {
         setPagination((prev) => ({
@@ -366,7 +358,7 @@ export function useDataTable<TData, TValue = unknown>(
 
   const setPageSize = useCallback(
     (size: number) => {
-      if (isServerPaginated && serverPagination?.onPageSizeChange) {
+      if (isServerPaginated && serverPagination.onPageSizeChange) {
         serverPagination.onPageSizeChange(size);
       } else {
         setPagination({ pageIndex: 0, pageSize: size });
@@ -420,23 +412,23 @@ export function useDataTable<TData, TValue = unknown>(
     hasCompleteServerData
   ]);
 
-  const tableRenderState = useMemo(
-    () => ({}),
-    [
-      filteredData,
-      effectiveColumns,
-      sorting,
-      columnFilters,
-      pagination,
-      columnOrder,
-      serverPageCount,
-      isServerPaginated,
-      isTableSortMapped,
-      hasCompleteServerData,
-      shouldSortManually,
-      sortDescFirst
-    ]
-  );
+  const tableRenderStateRef = useRef(0);
+  const tableRenderState = useMemo(() => {
+    tableRenderStateRef.current += 1;
+
+    return tableRenderStateRef.current;
+  }, [
+    filteredData,
+    effectiveColumns,
+    sorting,
+    pagination,
+    columnOrder,
+    serverPageCount,
+    isServerPaginated,
+    hasCompleteServerData,
+    shouldSortManually,
+    sortDescFirst
+  ]);
 
   return {
     table,
@@ -444,7 +436,7 @@ export function useDataTable<TData, TValue = unknown>(
     tabFilter,
     handleTabChange,
     searchQuery,
-    setSearchQuery: setSearchQuery_,
+    setSearchQuery,
     totalRows,
     pageCount,
     currentPage,

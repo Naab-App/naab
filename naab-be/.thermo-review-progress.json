@@ -1,0 +1,16 @@
+{
+  "target": "naab-be/convex",
+  "totalFiles": 157,
+  "status": "in_progress",
+  "note": "135+ files touched; 8 large files in final background batch; tsc passing",
+  "finalBatch": [
+    "model/notifications.ts",
+    "model/readModels.ts",
+    "model/billing/recompute.ts",
+    "model/warmup/handlers.ts",
+    "model/authz/patientAccess.ts",
+    "model/inventory/stock.ts",
+    "model/billing/refunds.ts",
+    "model/authz/memberContext.ts"
+  ]
+}

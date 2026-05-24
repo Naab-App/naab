@@ -5,6 +5,24 @@ export interface UserDisplayNameFields {
   email?: string | null;
 }
 
+export function splitDisplayName(value: string): {
+  firstName: string;
+  lastName?: string;
+} {
+  const parts = value.split(/\s+/).filter((part) => part.length > 0);
+  if (parts.length <= 1) {
+    return {
+      firstName: value,
+      lastName: undefined
+    };
+  }
+
+  return {
+    firstName: parts.slice(0, -1).join(' '),
+    lastName: parts.at(-1)
+  };
+}
+
 export function formatUserDisplayName(
   user: UserDisplayNameFields | null | undefined,
   fallback = 'Someone'

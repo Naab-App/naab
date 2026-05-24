@@ -11,10 +11,6 @@ interface StaffListPanelProps {
 
 export function StaffListPanel(props: StaffListPanelProps) {
   const { t } = useTranslation();
-  const staffDetail = props.staffDetail;
-  const hasEditableMembers = staffDetail.allMembers.some(
-    (member) => member.role !== 'owner'
-  );
 
   return (
     <div className="flex flex-col h-full border-e border-border-default bg-background-base">
@@ -22,8 +18,10 @@ export function StaffListPanel(props: StaffListPanelProps) {
         <Input
           type="text"
           placeholder={t('staffPermissions.searchPlaceholder')}
-          value={staffDetail.searchQuery}
-          onChange={(e) => staffDetail.setSearchQuery(e.target.value)}
+          value={props.staffDetail.searchQuery}
+          onChange={(event) =>
+            props.staffDetail.setSearchQuery(event.target.value)
+          }
           prefixIcon={
             <MagnifyingGlassIcon className="size-4" weight="regular" />
           }
@@ -31,7 +29,7 @@ export function StaffListPanel(props: StaffListPanelProps) {
       </div>
       <ScrollArea className="flex-1">
         <div className="p-2 flex flex-col gap-0.5">
-          {staffDetail.filteredMembers.map((member) => {
+          {props.staffDetail.filteredMembers.map((member) => {
             const memberId = member.id;
 
             return (
@@ -39,17 +37,15 @@ export function StaffListPanel(props: StaffListPanelProps) {
                 key={memberId}
                 staffListItem={{
                   member,
-                  isSelected: memberId === staffDetail.selectedMemberId,
-                  onClick: () => staffDetail.selectMember(memberId)
+                  isSelected: memberId === props.staffDetail.selectedMemberId,
+                  onClick: () => props.staffDetail.selectMember(memberId)
                 }}
               />
             );
           })}
-          {staffDetail.filteredMembers.length === 0 && (
+          {props.staffDetail.staffListEmptyMessageKey !== null && (
             <div className="py-8 text-center text-text-tertiary text-sm">
-              {staffDetail.searchQuery.trim() && hasEditableMembers
-                ? t('common.dataTable.criteriaEmptyDescription')
-                : t('staffPermissions.noMembers')}
+              {t(props.staffDetail.staffListEmptyMessageKey)}
             </div>
           )}
         </div>

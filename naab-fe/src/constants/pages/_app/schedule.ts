@@ -1,0 +1,2 @@
+export const SCHEDULE_VISITS_PAST_DAYS = 7;
+export const SCHEDULE_VISITS_FUTURE_DAYS = 30;

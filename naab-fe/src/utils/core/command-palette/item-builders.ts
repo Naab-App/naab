@@ -30,7 +30,7 @@ import {
   isArabicLocale,
   parseDateOnlyStringToLocalDate
 } from '@/utils/common/date-format';
-import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
+import { formatInvoiceDisplayId } from '@naab/shared/invoice-display';
 import type { CommandPaletteTranslate } from '@/utils/core/command-palette/filter';
 
 export type {
@@ -38,61 +38,77 @@ export type {
   CommandPaletteStaffMemberSummary
 } from '@/@types/core/utils/command-palette-item-builders';
 
-function applyItemLimit<T>(items: T[], limit?: number): T[] {
-  return typeof limit === 'number' ? items.slice(0, limit) : items;
-}
-
-function createOptionalSubLevelHandler<T>(
-  item: T,
-  onOpenSubLevel?: (value: T) => void
-): (() => void) | undefined {
-  return onOpenSubLevel ? () => onOpenSubLevel(item) : undefined;
-}
-
 type ReportExportEntityType = (typeof EXPORT_JOB_ENTITY_TYPES)[number];
 type ReportExportFileFormat = (typeof EXPORT_JOB_FORMATS)[number];
 
-const REPORT_EXPORT_ENTITY_TYPES = new Set<ReportExportEntityType>(
-  EXPORT_JOB_ENTITY_TYPES
-);
-const REPORT_EXPORT_FILE_FORMATS = new Set<ReportExportFileFormat>(
-  EXPORT_JOB_FORMATS
-);
 const REPORT_EXPORT_FILE_NAME_PATTERN =
   /^(payments|invoices|expenses)-(\d{4}-\d{2}-\d{2})T\d{2}-\d{2}-\d{2}Z\.(csv|xlsx)$/i;
 const REPORT_EXPORT_FALLBACK_LABEL_PATTERN =
   /^(payments|invoices|expenses)\s*-\s*(csv|xlsx)$/i;
 
-interface ParsedReportExportLabel {
-  entityType: ReportExportEntityType;
-  format: ReportExportFileFormat;
-  date?: Date;
+const PATIENT_DETAIL_TABS: Array<{
+  tab: PatientDetailTab;
+  labelKey: string;
+  icon: CommandPaletteItem['icon'];
+}> = [
+  {
+    tab: 'patient-information',
+    labelKey: 'patientDetail.tabs.patientInformation',
+    icon: UserIcon
+  },
+  {
+    tab: 'teeth-diagram',
+    labelKey: 'patientDetail.tabs.teethDiagram',
+    icon: CalendarCheckIcon
+  },
+  {
+    tab: 'visit-history',
+    labelKey: 'patientDetail.tabs.visitHistory',
+    icon: CalendarIcon
+  },
+  {
+    tab: 'invoices',
+    labelKey: 'patientDetail.tabs.invoices',
+    icon: ChartLineUpIcon
+  }
+];
+
+const CLINICAL_PATIENT_TABS = new Set<PatientDetailTab>([
+  'teeth-diagram',
+  'visit-history'
+]);
+
+function applyItemLimit<T>(items: T[], limit?: number): T[] {
+  return typeof limit === 'number' ? items.slice(0, limit) : items;
 }
 
 function isReportExportEntityType(
   value: string
 ): value is ReportExportEntityType {
-  return REPORT_EXPORT_ENTITY_TYPES.has(value as ReportExportEntityType);
+  return EXPORT_JOB_ENTITY_TYPES.includes(value as ReportExportEntityType);
 }
 
 function isReportExportFileFormat(
   value: string
 ): value is ReportExportFileFormat {
-  return REPORT_EXPORT_FILE_FORMATS.has(value as ReportExportFileFormat);
+  return EXPORT_JOB_FORMATS.includes(value as ReportExportFileFormat);
 }
 
-function parseReportExportLabel(value: string): ParsedReportExportLabel | null {
+function parseReportExportLabel(value: string): {
+  entityType: ReportExportEntityType;
+  format: ReportExportFileFormat;
+  date?: Date;
+} | null {
   const trimmed = value.trim();
   const fileNameMatch = REPORT_EXPORT_FILE_NAME_PATTERN.exec(trimmed);
-  const fallbackMatch =
+  const match =
     fileNameMatch ?? REPORT_EXPORT_FALLBACK_LABEL_PATTERN.exec(trimmed);
-
-  if (!fallbackMatch) {
+  if (!match) {
     return null;
   }
 
-  const entityType = fallbackMatch[1].toLowerCase();
-  const format = fallbackMatch[fileNameMatch ? 3 : 2].toLowerCase();
+  const entityType = match[1].toLowerCase();
+  const format = (fileNameMatch ? match[3] : match[2]).toLowerCase();
   if (
     !isReportExportEntityType(entityType) ||
     !isReportExportFileFormat(format)
@@ -101,13 +117,11 @@ function parseReportExportLabel(value: string): ParsedReportExportLabel | null {
   }
 
   const dateOnly = fileNameMatch?.[2];
-  const date = dateOnly ? parseDateOnlyStringToLocalDate(dateOnly) : null;
+  const date = dateOnly
+    ? parseDateOnlyStringToLocalDate(dateOnly) ?? undefined
+    : undefined;
 
-  return {
-    entityType,
-    format,
-    ...(date ? { date } : {})
-  };
+  return date ? { entityType, format, date } : { entityType, format };
 }
 
 function buildReportExportTitle(params: {
@@ -134,10 +148,7 @@ export function formatReportExportCommandPaletteItem(params: {
 }): { label: string; keywords: string[] } {
   const parsed = parseReportExportLabel(params.name);
   if (!parsed) {
-    return {
-      label: params.name,
-      keywords: [params.name]
-    };
+    return { label: params.name, keywords: [params.name] };
   }
 
   const entityLabel = String(
@@ -180,7 +191,28 @@ function buildEntityItems<T>(
     onSelect: () => {
       params.onSelect(item);
     },
-    onOpenSubLevel: createOptionalSubLevelHandler(item, params.onOpenSubLevel)
+    onOpenSubLevel: params.onOpenSubLevel
+      ? () => params.onOpenSubLevel!(item)
+      : undefined
+  }));
+}
+
+function buildTabCommandPaletteItems<TTab extends string>(
+  config: TabCommandPaletteConfig<TTab> & {
+    tabs: Array<
+      TabCommandPaletteConfig<TTab>['tabs'][number] & {
+        icon?: CommandPaletteItem['icon'];
+      }
+    >;
+  }
+): CommandPaletteItem[] {
+  return config.tabs.map((tabItem) => ({
+    id: `${config.idPrefix}.${tabItem.tab}`,
+    labelKey: tabItem.labelKey,
+    icon: tabItem.icon ?? config.icon,
+    onSelect: () => {
+      config.onSelectTab(tabItem.tab);
+    }
   }));
 }
 
@@ -203,11 +235,8 @@ export function getCommandPaletteBreadcrumb(
       const navItem = ENTITY_LIST_NAV_ITEMS.find(
         (item) => item.entityType === currentLevel.entityType
       );
-      if (navItem) {
-        return [t(navItem.labelKey)];
-      }
 
-      return null;
+      return navItem ? [t(navItem.labelKey)] : null;
     }
     default:
       return null;
@@ -245,30 +274,16 @@ export function buildStaffItems(
   });
 }
 
-function buildTabCommandPaletteItems<TTab extends string>(
-  config: TabCommandPaletteConfig<TTab>
-): CommandPaletteItem[] {
-  return config.tabs.map((tabItem) => ({
-    id: `${config.idPrefix}.${tabItem.tab}`,
-    labelKey: tabItem.labelKey,
-    icon: config.icon,
-    onSelect: () => {
-      config.onSelectTab(tabItem.tab);
-    }
-  }));
-}
-
 export function buildSettingsItems(
   onSelectTab: (tab: SettingsTab) => void,
   options: { canAccessBilling?: boolean } = {}
 ): CommandPaletteItem[] {
-  const canAccessBilling = options.canAccessBilling ?? true;
   const tabs: Array<{ tab: SettingsTab; labelKey: string }> = [
     { tab: 'profile', labelKey: 'settings.tabs.profile' },
     { tab: 'appearance', labelKey: 'settings.tabs.appearance' },
     { tab: 'notifications', labelKey: 'settings.tabs.notifications' },
     { tab: 'security', labelKey: 'settings.tabs.security' },
-    ...(canAccessBilling
+    ...(options.canAccessBilling !== false
       ? [{ tab: 'billing' as const, labelKey: 'settings.tabs.billing' }]
       : [])
   ];
@@ -297,16 +312,12 @@ export function buildInvoiceItems(params: {
     const rawInvoiceNumber = String(invoice.invoiceNumber);
     const displayInvoiceNumber = formatInvoiceDisplayId(rawInvoiceNumber);
     const amount = formatCurrency(invoice.totalAmount);
-    const labelParts = [
-      displayInvoiceNumber,
-      patientName,
-      amount,
-      statusLabel
-    ].filter(Boolean);
 
     return {
       id: `${params.idPrefix}.${invoice.id}`,
-      labelKey: labelParts.join(' · '),
+      labelKey: [displayInvoiceNumber, patientName, amount, statusLabel]
+        .filter(Boolean)
+        .join(' · '),
       icon: ReceiptIcon,
       keywords: [
         rawInvoiceNumber,
@@ -331,46 +342,15 @@ export function buildPatientTabsItems(params: {
   onSelectTab: (tab: PatientDetailTab) => void;
   clinicalTabsAllowed?: boolean;
 }): CommandPaletteItem[] {
-  const tabs: Array<{
-    tab: PatientDetailTab;
-    labelKey: string;
-    icon: CommandPaletteItem['icon'];
-  }> = [
-    {
-      tab: 'patient-information',
-      labelKey: 'patientDetail.tabs.patientInformation',
-      icon: UserIcon
-    },
-    {
-      tab: 'teeth-diagram',
-      labelKey: 'patientDetail.tabs.teethDiagram',
-      icon: CalendarCheckIcon
-    },
-    {
-      tab: 'visit-history',
-      labelKey: 'patientDetail.tabs.visitHistory',
-      icon: CalendarIcon
-    },
-    {
-      tab: 'invoices',
-      labelKey: 'patientDetail.tabs.invoices',
-      icon: ChartLineUpIcon
-    }
-  ];
-
-  const visibleTabs =
+  const tabs =
     params.clinicalTabsAllowed === false
-      ? tabs.filter(
-          (row) => row.tab !== 'teeth-diagram' && row.tab !== 'visit-history'
-        )
-      : tabs;
+      ? PATIENT_DETAIL_TABS.filter((row) => !CLINICAL_PATIENT_TABS.has(row.tab))
+      : PATIENT_DETAIL_TABS;
 
-  return visibleTabs.map((tabItem) => ({
-    id: `patientTabs.${params.patientId}.${tabItem.tab}`,
-    labelKey: tabItem.labelKey,
-    icon: tabItem.icon,
-    onSelect: () => {
-      params.onSelectTab(tabItem.tab);
-    }
-  }));
+  return buildTabCommandPaletteItems({
+    idPrefix: `patientTabs.${params.patientId}`,
+    tabs,
+    icon: UserIcon,
+    onSelectTab: params.onSelectTab
+  });
 }

@@ -1,4 +1,4 @@
-import { type CSSProperties, memo, useMemo } from 'react';
+import { type CSSProperties, memo } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import type { MonthEventBadgeVariant } from '@/@types/common/components/big-calendar/shared/month-event-badge';
 import { addMinutes, parseISO } from 'date-fns';
@@ -22,9 +22,24 @@ interface MonthEventBadgeProps {
   displayTitle?: string | null;
   displayStartDate?: string;
   displayEndDate?: string;
-  previewDeltaMinutes?: number;
   previewResizeDeltaMinutes?: number;
   previewResizeTopDeltaMinutes?: number;
+}
+
+function applyResizePreview(
+  start: Date,
+  end: Date,
+  resizeTopDeltaMinutes: number,
+  resizeDeltaMinutes: number
+) {
+  return {
+    start:
+      resizeTopDeltaMinutes !== 0
+        ? addMinutes(start, resizeTopDeltaMinutes)
+        : start,
+    end:
+      resizeDeltaMinutes !== 0 ? addMinutes(end, resizeDeltaMinutes) : end
+  };
 }
 
 export const MonthEventBadge = memo(function MonthEventBadge(
@@ -32,98 +47,42 @@ export const MonthEventBadge = memo(function MonthEventBadge(
 ) {
   const { t, i18n } = useTranslation();
   const calendar = useCalendarContext();
+  const calendarUiNow = useCalendarUiNow();
   const variant = props.variant ?? 'default';
   const showFocusRing = props.showFocusRing ?? true;
   const enableHoverState = props.enableHoverState ?? true;
   const locale = i18n.language === 'ar' ? 'ar-EG' : 'en-US';
-  const originalStart = parseISO(
-    props.displayStartDate ?? props.event.startDate
+  const baseStart = parseISO(props.displayStartDate ?? props.event.startDate);
+  const baseEnd = parseISO(props.displayEndDate ?? props.event.endDate);
+  const resizeTopDelta = props.previewResizeTopDeltaMinutes ?? 0;
+  const resizeDelta = props.previewResizeDeltaMinutes ?? 0;
+  const { start, end } = applyResizePreview(
+    baseStart,
+    baseEnd,
+    resizeTopDelta,
+    resizeDelta
   );
-  const originalEnd = parseISO(props.displayEndDate ?? props.event.endDate);
-
-  const previewDelta = props.previewDeltaMinutes ?? 0;
-  const previewResizeDelta = props.previewResizeDeltaMinutes ?? 0;
-  const previewResizeTopDelta = props.previewResizeTopDeltaMinutes ?? 0;
-
-  const start =
-    previewDelta !== 0
-      ? addMinutes(originalStart, previewDelta)
-      : previewResizeTopDelta !== 0
-        ? addMinutes(originalStart, previewResizeTopDelta)
-        : originalStart;
-  const end =
-    previewDelta !== 0
-      ? addMinutes(originalEnd, previewDelta)
-      : previewResizeDelta !== 0
-        ? addMinutes(originalEnd, previewResizeDelta)
-        : originalEnd;
-
-  const calendarUiNow = useCalendarUiNow();
   const patientArrived = calendar.getEffectivePatientArrived(props.event);
-  const derivedLate = useMemo(() => {
-    const baseStart = parseISO(props.displayStartDate ?? props.event.startDate);
-    const baseEnd = parseISO(props.displayEndDate ?? props.event.endDate);
-    const effectiveScheduledAt =
-      previewDelta !== 0
-        ? addMinutes(baseStart, previewDelta)
-        : previewResizeTopDelta !== 0
-          ? addMinutes(baseStart, previewResizeTopDelta)
-          : baseStart;
-    const effectiveEndAt =
-      previewDelta !== 0
-        ? addMinutes(baseEnd, previewDelta)
-        : previewResizeDelta !== 0
-          ? addMinutes(baseEnd, previewResizeDelta)
-          : baseEnd;
-
-    return deriveCalendarEventLateAndColor({
-      status: props.event.status,
-      effectiveScheduledAt,
-      effectiveEndAt,
-      patientArrived,
-      now: calendarUiNow
-    });
-  }, [
-    props.event.startDate,
-    props.event.endDate,
-    props.displayStartDate,
-    props.displayEndDate,
-    previewDelta,
-    previewResizeDelta,
-    previewResizeTopDelta,
-    props.event.status,
+  const { isLate } = deriveCalendarEventLateAndColor({
+    status: props.event.status,
+    effectiveScheduledAt: start,
+    effectiveEndAt: end,
     patientArrived,
-    calendarUiNow
-  ]);
-  const isLate = derivedLate.isLate;
+    now: calendarUiNow
+  });
   const isSelected = calendar.isEventSelected(props.event.id);
   const isHighlighted = calendar.isEventHighlighted(props.event.id);
   const isReadOnly = props.event.isReadOnly ?? false;
-
-  const doctorColor = useMemo(() => {
-    if (calendar.view !== 'doctor' || isLate || !props.event.dentistId)
-      return null;
-    const doctor = calendar.doctors.find((d) => d.id === props.event.dentistId);
-
-    return doctor?.color ?? null;
-  }, [calendar.view, calendar.doctors, props.event.dentistId, isLate]);
-
-  const personBadgeName = useMemo(() => {
-    const dentistName =
-      calendar.doctors.find((doctor) => doctor.id === props.event.dentistId)
-        ?.name ?? props.event.user.name;
-
-    return dentistName || t('bigCalendar.unknownDentist');
-  }, [calendar.doctors, props.event.dentistId, props.event.user.name, t]);
-
-  const timeLabel = `${formatTimeInTimeZone(start, calendar.timeZone, locale)} - ${formatTimeInTimeZone(end, calendar.timeZone, locale)}`;
-  const compactTimeLabel = `${formatTimeInTimeZone(start, calendar.timeZone, locale)}-${formatTimeInTimeZone(end, calendar.timeZone, locale)}`;
-
+  const doctorColor =
+    calendar.view !== 'doctor' || isLate || !props.event.dentistId
+      ? null
+      : (calendar.doctors.find((d) => d.id === props.event.dentistId)?.color ??
+        null);
   const displayTitle =
     props.displayTitle?.trim() ||
     props.event.title?.trim() ||
     t('bigCalendar.untitledVisit');
-
+  const timeLabel = `${formatTimeInTimeZone(start, calendar.timeZone, locale)} - ${formatTimeInTimeZone(end, calendar.timeZone, locale)}`;
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
@@ -131,64 +90,48 @@ export const MonthEventBadge = memo(function MonthEventBadge(
       calendar.onEventPress?.(props.event);
     }
   };
-
   const handleClick = (event: React.MouseEvent<HTMLDivElement>) => {
     event.stopPropagation();
     if (event.ctrlKey) {
       if (props.event.isReadOnly) return;
       event.preventDefault();
       calendar.toggleEventSelection(props.event);
-
       return;
     }
     calendar.clearSelectedEvents();
     calendar.onEventPress?.(props.event);
   };
-
+  const sharedBadgeProps = {
+    event: props.event,
+    displayTitle,
+    timeLabel,
+    doctorColor,
+    isLate,
+    isReadOnly,
+    isSelected,
+    isHighlighted,
+    showFocusRing,
+    enableHoverState,
+    className: props.className,
+    style: props.style,
+    onKeyDown: handleKeyDown,
+    onClick: handleClick
+  };
   if (variant === 'month-cell') {
-    return (
-      <MonthCellBadge
-        event={props.event}
-        displayTitle={displayTitle}
-        timeLabel={timeLabel}
-        doctorColor={doctorColor}
-        isLate={isLate}
-        isReadOnly={isReadOnly}
-        isSelected={isSelected}
-        isHighlighted={isHighlighted}
-        showFocusRing={showFocusRing}
-        enableHoverState={enableHoverState}
-        className={props.className}
-        style={props.style}
-        onKeyDown={handleKeyDown}
-        onClick={handleClick}
-      />
-    );
+    return <MonthCellBadge {...sharedBadgeProps} />;
   }
-
-  const showPersonBadge = props.showPersonBadge ?? calendar.view !== 'doctor';
-  const showDragHoverIndicator = props.showDragHoverIndicator ?? true;
-
+  const compactTimeLabel = `${formatTimeInTimeZone(start, calendar.timeZone, locale)}-${formatTimeInTimeZone(end, calendar.timeZone, locale)}`;
+  const dentistName =
+    calendar.doctors.find((doctor) => doctor.id === props.event.dentistId)
+      ?.name ?? props.event.user.name;
+  const personBadgeName = dentistName || t('bigCalendar.unknownDentist');
   return (
     <DefaultEventBadge
-      event={props.event}
-      displayTitle={displayTitle}
-      timeLabel={timeLabel}
+      {...sharedBadgeProps}
       compactTimeLabel={compactTimeLabel}
       personBadgeName={personBadgeName}
-      doctorColor={doctorColor}
-      isLate={isLate}
-      isReadOnly={isReadOnly}
-      isSelected={isSelected}
-      isHighlighted={isHighlighted}
-      showFocusRing={showFocusRing}
-      enableHoverState={enableHoverState}
-      showPersonBadge={showPersonBadge}
-      showDragHoverIndicator={showDragHoverIndicator}
-      className={props.className}
-      style={props.style}
-      onKeyDown={handleKeyDown}
-      onClick={handleClick}
+      showPersonBadge={props.showPersonBadge ?? calendar.view !== 'doctor'}
+      showDragHoverIndicator={props.showDragHoverIndicator ?? true}
     />
   );
 });

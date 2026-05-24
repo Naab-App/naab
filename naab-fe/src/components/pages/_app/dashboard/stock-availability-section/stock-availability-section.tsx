@@ -10,22 +10,10 @@ interface StockAvailabilitySectionProps {
 
 export function StockAvailabilitySection(props: StockAvailabilitySectionProps) {
   const { t } = useTranslation();
-  const {
-    containerRef,
-    showQuantity,
-    stockOverviewQuery,
-    criticalItems,
-    branches,
-    isSingleBranchMode,
-    segments,
-    handleRestock
-  } = props.stockAvailabilitySection;
-
-  const isLoading = stockOverviewQuery.isLoading;
 
   return (
     <Card
-      ref={containerRef}
+      ref={props.stockAvailabilitySection.containerRef}
       gap="dashboard"
       className="flex-1 w-full min-h-0 max-h-97 overflow-hidden flex flex-col"
     >
@@ -41,15 +29,20 @@ export function StockAvailabilitySection(props: StockAvailabilitySectionProps) {
       </CardHeader>
       <CardContent className="flex flex-col gap-y-5 p-0 md:p-0 flex-1 min-h-0 overflow-hidden">
         <div className="shrink-0">
-          <StockProgressWithLegend segments={segments} isLoading={isLoading} />
+          <StockProgressWithLegend
+            segments={props.stockAvailabilitySection.segments}
+            isLoading={props.stockAvailabilitySection.isLoading}
+          />
         </div>
-        {!isLoading && (
+        {!props.stockAvailabilitySection.isLoading && (
           <LowStockList
-            items={criticalItems}
-            onRestock={handleRestock}
-            showQuantity={showQuantity}
-            isSingleBranchMode={isSingleBranchMode}
-            branches={branches}
+            items={props.stockAvailabilitySection.criticalItems}
+            onRestock={props.stockAvailabilitySection.handleRestock}
+            showQuantity={props.stockAvailabilitySection.showQuantity}
+            isSingleBranchMode={
+              props.stockAvailabilitySection.isSingleBranchMode
+            }
+            branches={props.stockAvailabilitySection.branches}
           />
         )}
       </CardContent>

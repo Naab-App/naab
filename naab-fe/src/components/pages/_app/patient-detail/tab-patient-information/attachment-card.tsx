@@ -1,24 +1,14 @@
 import { TrashIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
-import { getAttachmentAppearance } from './attachment-file-appearance';
-import { getAttachmentPreviewSrc } from './attachment-preview-src';
 import { CachedImage } from '@/components/common/cached-image';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { IconButton } from '@/components/ui/icon-button';
 import type {
-  AttachmentType,
   PatientAttachment,
   PatientAttachmentsHook
 } from '@/hooks/pages/_app/patient-detail/patient-attachments';
-import { useDialogsStore } from '@/stores/dialogs/store';
+import { useAttachmentCard } from '@/hooks/pages/_app/patient-detail/tab-patient-information/attachment-card';
 import { cn } from '@/utils/common/cn';
-import { formatDate } from '@/utils/common/date-format';
-import { isPdfFile } from '@/utils/common/pdf-preview';
-
-function isImageType(type: AttachmentType): boolean {
-  return type === 'image' || type === 'xray';
-}
 
 interface AttachmentCardProps {
   attachment: PatientAttachment;
@@ -33,66 +23,18 @@ interface AttachmentCardProps {
 }
 
 export function AttachmentCard(props: AttachmentCardProps) {
-  const { t } = useTranslation();
-  const appearance = getAttachmentAppearance({
-    type: props.attachment.type,
-    contentType: props.attachment.contentType,
-    fileName: props.attachment.name
-  });
-  const isImage = isImageType(props.attachment.type);
-  const isPdf = isPdfFile(props.attachment.name, props.attachment.contentType);
-  const isPreviewable = isImage || isPdf;
-  const previewImageSrc = getAttachmentPreviewSrc(props.attachment);
-  const handleActivate = () => {
-    if (isPreviewable) {
-      props.onAttachmentClick(props.attachment, { shiftKey: false });
-    }
-  };
+  const attachmentCard = useAttachmentCard(props);
 
   return (
     <div
-      className={cn(
-        'group relative flex items-center gap-3 p-3 rounded-xl border border-border-default bg-background-card hover:bg-background-surface/50 transition-colors duration-200',
-        isPreviewable && 'cursor-pointer',
-        props.isSelected &&
-          'ring-2 ring-primary border-primary/40 bg-background-surface/80'
-      )}
-      onClick={(event) => {
-        if (event.shiftKey && isImage) {
-          props.onAttachmentClick(props.attachment, { shiftKey: true });
-
-          return;
-        }
-
-        handleActivate();
-      }}
-      role={isPreviewable ? 'button' : undefined}
-      tabIndex={isPreviewable ? 0 : undefined}
-      onKeyDown={(event) => {
-        if (!isPreviewable || (event.key !== 'Enter' && event.key !== ' ')) {
-          return;
-        }
-        if (useDialogsStore.getState().getTopSubmitHandler() !== undefined) {
-          return;
-        }
-        if (event.target !== event.currentTarget) {
-          return;
-        }
-        event.preventDefault();
-        if (event.shiftKey && isImage) {
-          props.onAttachmentClick(props.attachment, { shiftKey: true });
-
-          return;
-        }
-
-        handleActivate();
-      }}
+      className={attachmentCard.rootClassName}
+      onClick={attachmentCard.handleRootClick}
     >
-      {isImage ? (
+      {attachmentCard.isImage ? (
         <div className="size-14 shrink-0 overflow-hidden rounded-full bg-background-muted border border-border-dark">
           <CachedImage
-            src={previewImageSrc}
-            alt={props.attachment.name}
+            src={attachmentCard.previewImageSrc}
+            alt={attachmentCard.attachmentName}
             className="aspect-square size-full min-w-0 min-h-0 object-cover"
           />
         </div>
@@ -100,10 +42,10 @@ export function AttachmentCard(props: AttachmentCardProps) {
         <div
           className={cn(
             'size-14 rounded-lg flex items-center justify-center ring-1 shrink-0',
-            appearance.iconClassName
+            attachmentCard.appearance.iconClassName
           )}
         >
-          {appearance.icon}
+          {attachmentCard.appearance.icon}
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1 overflow-hidden">
@@ -111,39 +53,39 @@ export function AttachmentCard(props: AttachmentCardProps) {
           as="p"
           className="w-fit min-w-0 max-w-fit text-sm font-medium text-text-primary"
         >
-          {props.attachment.name}
+          {attachmentCard.attachmentName}
         </TruncateText>
         <div className="flex items-center gap-2 flex-wrap">
           <Badge
             variant="outline"
-            className={cn('text-[10px] py-0 h-5', appearance.badgeClassName)}
+            className={cn(
+              'text-[10px] py-0 h-5',
+              attachmentCard.appearance.badgeClassName
+            )}
           >
-            {props.patientAttachments.typeLabels[props.attachment.type]}
+            {attachmentCard.typeLabel}
           </Badge>
           <span className="text-xs text-text-tertiary">
-            {props.patientAttachments.formatFileSize(props.attachment.size)}
+            {attachmentCard.fileSize}
           </span>
           <span className="text-xs text-text-tertiary hidden sm:inline">
-            {formatDate(props.language, props.attachment.uploadedAt)}
+            {attachmentCard.formattedDate}
           </span>
         </div>
       </div>
       <div className="flex shrink-0 items-center gap-1 opacity-100 2xl:opacity-0 2xl:pointer-events-none 2xl:group-hover:opacity-100 2xl:group-hover:pointer-events-auto transition-opacity">
-        {props.canDelete && (
+        {attachmentCard.canDelete ? (
           <IconButton
             variant="emptyDestructive"
             size="equal"
             icon={TrashIcon}
             iconProps={{ className: 'size-4.5' }}
-            tooltip={t('common.delete')}
+            tooltip={attachmentCard.deleteTooltip}
             tooltipContentProps={{ side: 'top' }}
             className="size-9 p-0"
-            onClick={(event) => {
-              event.stopPropagation();
-              props.patientAttachments.requestDelete(props.attachment);
-            }}
+            onClick={attachmentCard.handleDeleteClick}
           />
-        )}
+        ) : null}
       </div>
     </div>
   );

@@ -1,4 +1,8 @@
-import { type HTMLAttributes, type ReactNode, forwardRef } from 'react';
+import {
+  type HTMLAttributes,
+  type ReactNode,
+  useCallback
+} from 'react';
 import type { SidebarVisitsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits';
 import { cn } from '@/utils/common/cn';
 
@@ -12,10 +16,10 @@ interface VisitCardShellProps {
   children: ReactNode;
 }
 
-export const VisitCardShell = forwardRef<
-  HTMLDivElement,
-  VisitCardShellProps & Omit<HTMLAttributes<HTMLDivElement>, 'ref'>
->(function VisitCardShell(props, forwardedRef) {
+export function VisitCardShell(
+  props: VisitCardShellProps &
+    Omit<HTMLAttributes<HTMLDivElement>, 'children'>
+) {
   const {
     children,
     visitId,
@@ -27,19 +31,16 @@ export const VisitCardShell = forwardRef<
     ...restProps
   } = props;
 
-  const setVisitRef = (el: HTMLDivElement | null) => {
-    if (typeof forwardedRef === 'function') {
-      forwardedRef(el);
-    } else if (forwardedRef) {
-      forwardedRef.current = el;
-    }
-
-    if (el) {
-      visitRefs.current.set(visitId, el);
-    } else {
-      visitRefs.current.delete(visitId);
-    }
-  };
+  const setVisitRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      if (el) {
+        visitRefs.current.set(visitId, el);
+      } else {
+        visitRefs.current.delete(visitId);
+      }
+    },
+    [visitId, visitRefs]
+  );
 
   const isNested = variant === 'nested';
 
@@ -60,8 +61,8 @@ export const VisitCardShell = forwardRef<
           <div className="flex min-h-full flex-col justify-end">{children}</div>
         </div>
       ) : (
-        <div>{children}</div>
+        children
       )}
     </div>
   );
-});
+}

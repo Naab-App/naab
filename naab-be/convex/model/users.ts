@@ -60,5 +60,33 @@ export function assertEmailVerified(user: {
   }
 }
 
+export async function getVerifiedUserOrThrow(
+  ctx: Pick<MutationCtx, 'db'>,
+  userId: Id<'users'>,
+): Promise<Doc<'users'>> {
+  const user = await ctx.db.get(userId);
+  if (!user || user.emailVerificationTime === undefined) {
+    throw new AppError(ERROR_CODES.USER_NOT_FOUND);
+  }
+
+  return user;
+}
+
 
 export { formatUserDisplayName } from '@naab/shared/display-name';
+
+export function toCurrentUserSnapshot(user: Doc<'users'>) {
+  return {
+    _id: user._id,
+    _creationTime: user._creationTime,
+    name: user.name,
+    image: user.image,
+    email: user.email,
+    emailVerificationTime: user.emailVerificationTime,
+    phone: user.phone,
+    phoneVerificationTime: user.phoneVerificationTime,
+    isAnonymous: user.isAnonymous,
+    firstName: user.firstName,
+    lastName: user.lastName
+  };
+}

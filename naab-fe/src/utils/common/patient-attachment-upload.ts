@@ -10,7 +10,11 @@ export type {
   PatientAttachmentDragClass,
   PatientAttachmentDropPayload
 } from '@/@types/common/utils/patient-attachment-upload';
+
+export { PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES } from '@/constants/common/patient-attachment-upload';
+
 const PDF_MIME_TYPE = 'application/pdf';
+const PATH_SNIFF_MIME_TYPES = new Set(['text/uri-list', 'text/plain']);
 
 const IMAGE_EXTENSIONS = new Set([
   'apng',
@@ -35,13 +39,21 @@ const IMAGE_EXTENSIONS = new Set([
   'webp'
 ]);
 
-export { PATIENT_ATTACHMENT_ACCEPTED_FILE_TYPES } from '@/constants/common/patient-attachment-upload';
-
 function getFileExtension(fileName: string): string {
   const normalizedFileName = fileName.trim().toLowerCase();
   const lastDotIndex = normalizedFileName.lastIndexOf('.');
 
   return lastDotIndex < 0 ? '' : normalizedFileName.slice(lastDotIndex + 1);
+}
+
+function isAllowedMime(mimeType: string): boolean {
+  const normalized = mimeType.trim().toLowerCase();
+
+  return normalized.startsWith('image/') || normalized === PDF_MIME_TYPE;
+}
+
+function isAllowedExtension(extension: string): boolean {
+  return extension === 'pdf' || IMAGE_EXTENSIONS.has(extension);
 }
 
 function isDirectoryItem(item: DataTransferItem): boolean {
@@ -51,15 +63,20 @@ function isDirectoryItem(item: DataTransferItem): boolean {
 }
 
 export function isPatientAttachmentFile(file: File): boolean {
-  const mimeType = file.type.trim().toLowerCase();
-  const extension = getFileExtension(file.name);
+  if (isAllowedMime(file.type)) {
+    return true;
+  }
 
-  return (
-    mimeType.startsWith('image/') ||
-    mimeType === PDF_MIME_TYPE ||
-    extension === 'pdf' ||
-    IMAGE_EXTENSIONS.has(extension)
-  );
+  return isAllowedExtension(getFileExtension(file.name));
+}
+
+export function isPatientAttachmentImageFile(file: File): boolean {
+  const normalizedMime = file.type.trim().toLowerCase();
+  if (normalizedMime.startsWith('image/')) {
+    return true;
+  }
+
+  return IMAGE_EXTENSIONS.has(getFileExtension(file.name));
 }
 
 export function getPatientAttachmentDropPayload(
@@ -73,16 +90,16 @@ export function getPatientAttachmentDropPayload(
   };
 }
 
-function extensionToHint(ext: string): FileItemHint {
-  if (!ext) {
+function extensionToHint(extension: string): FileItemHint {
+  if (!extension) {
     return 'unknown';
   }
 
-  return ext === 'pdf' || IMAGE_EXTENSIONS.has(ext) ? 'allowed' : 'disallowed';
+  return isAllowedExtension(extension) ? 'allowed' : 'disallowed';
 }
 
-function fileNameToHint(name: string): FileItemHint {
-  const extension = getFileExtension(name);
+function fileNameToHint(fileName: string): FileItemHint {
+  const extension = getFileExtension(fileName);
 
   return extension ? extensionToHint(extension) : 'disallowed';
 }
@@ -91,46 +108,64 @@ function fileToHint(file: File): FileItemHint {
   return isPatientAttachmentFile(file) ? 'allowed' : 'disallowed';
 }
 
+function extensionsFromPathData(raw: string): string[] {
+  const extensions: string[] = [];
+
+  for (const line of raw.split(/\r?\n/)) {
+    const trimmedLine = line.trim();
+    if (!trimmedLine || trimmedLine.startsWith('#')) {
+      continue;
+    }
+    const fileName =
+      decodeURIComponent(trimmedLine.replace(/^file:\/\//i, ''))
+        .split(/[/\\]/)
+        .pop() ?? '';
+    const extension = getFileExtension(fileName);
+    if (extension) {
+      extensions.push(extension);
+    }
+  }
+
+  return extensions;
+}
+
 function collectExtensionsFromDataTransferSniff(
   dataTransfer: DataTransfer | null | undefined
 ): string[] {
-  const dt = dataTransfer;
-  if (!dt?.types?.length) {
+  if (!dataTransfer?.types?.length) {
     return [];
   }
 
-  const exts: string[] = [];
-  const types = Array.from(dt.types);
+  const extensions: string[] = [];
 
-  for (const mimeType of types) {
-    if (mimeType !== 'text/uri-list' && mimeType !== 'text/plain') {
+  for (const mimeType of dataTransfer.types) {
+    if (!PATH_SNIFF_MIME_TYPES.has(mimeType)) {
       continue;
     }
     try {
-      const raw = dt.getData(mimeType);
-      if (!raw?.trim()) {
-        continue;
-      }
-      for (const line of raw.split(/\r?\n/)) {
-        const t = line.trim();
-        if (!t || t.startsWith('#')) {
-          continue;
-        }
-        const name =
-          decodeURIComponent(t.replace(/^file:\/\//i, ''))
-            .split(/[/\\]/)
-            .pop() ?? '';
-        const ext = getFileExtension(name);
-        if (ext) {
-          exts.push(ext);
-        }
+      const raw = dataTransfer.getData(mimeType);
+      if (raw?.trim()) {
+        extensions.push(...extensionsFromPathData(raw));
       }
     } catch {
-      void 0;
+      // getData may throw during drag in some browsers.
     }
   }
 
-  return exts;
+  return extensions;
+}
+
+function getFileItemFromDataTransferItem(
+  item: DataTransferItem
+): File | null {
+  const asFile = item.getAsFile();
+  if (asFile) {
+    return asFile;
+  }
+
+  const mozItem = item as { mozGetAsFile?: (name: string) => File | null };
+
+  return mozItem.mozGetAsFile?.('file') ?? null;
 }
 
 function classifyDataTransferFileItem(item: DataTransferItem): FileItemHint {
@@ -140,22 +175,12 @@ function classifyDataTransferFileItem(item: DataTransferItem): FileItemHint {
 
   const mime = item.type.trim().toLowerCase();
   if (mime && mime !== 'application/octet-stream') {
-    if (mime === PDF_MIME_TYPE || mime.startsWith('image/')) {
-      return 'allowed';
-    }
-
-    return 'disallowed';
+    return isAllowedMime(mime) ? 'allowed' : 'disallowed';
   }
 
-  const asFile = item.getAsFile();
+  const asFile = getFileItemFromDataTransferItem(item);
   if (asFile) {
     return fileToHint(asFile);
-  }
-
-  const mozItem = item as { mozGetAsFile?: (name: string) => File | null };
-  const mozFile = mozItem.mozGetAsFile?.('file');
-  if (mozFile) {
-    return fileToHint(mozFile);
   }
 
   const entry = item.webkitGetAsEntry();
@@ -189,39 +214,37 @@ export function classifyPatientAttachmentDrag(
     return 'indeterminate';
   }
 
-  const hints =
-    collectExtensionsFromDataTransferSniff(dataTransfer).map(extensionToHint);
-
+  const hints = collectExtensionsFromDataTransferSniff(dataTransfer).map(
+    extensionToHint
+  );
   const files = Array.from(dataTransfer.files ?? []);
+
   if (files.length > 0) {
     hints.push(...files.map(fileToHint));
   } else {
-    hints.push(
-      ...Array.from(dataTransfer.items ?? [])
-        .filter((item) => item.kind === 'file')
-        .map(classifyDataTransferFileItem)
-    );
+    for (const item of dataTransfer.items ?? []) {
+      if (item.kind === 'file') {
+        hints.push(classifyDataTransferFileItem(item));
+      }
+    }
   }
 
   return aggregateHints(hints);
 }
 
-async function nextAnimationFrame(): Promise<void> {
-  return new Promise<void>((resolve) => requestAnimationFrame(() => resolve()));
+function nextAnimationFrame(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => resolve());
+  });
 }
 
 async function hintsFromFileSystemHandles(
   dataTransfer: DataTransfer
 ): Promise<FileItemHint[]> {
   const hints: FileItemHint[] = [];
-  const items = dataTransfer.items;
-  if (!items?.length) {
-    return hints;
-  }
 
-  for (let i = 0; i < items.length; i++) {
-    const item = items[i];
-    if (item?.kind !== 'file') {
+  for (const item of dataTransfer.items ?? []) {
+    if (item.kind !== 'file') {
       continue;
     }
     const extended = item as DataTransferItemWithFsHandle;
@@ -235,12 +258,11 @@ async function hintsFromFileSystemHandles(
       }
       const fileHandle = handle as FileSystemFileHandle;
       const name = fileHandle.name?.trim();
-      if (!name) {
-        continue;
+      if (name) {
+        hints.push(fileNameToHint(name));
       }
-      hints.push(fileNameToHint(name));
     } catch {
-      void 0;
+      // File System Access API may be unavailable or blocked.
     }
   }
 
@@ -255,15 +277,14 @@ export async function classifyPatientAttachmentDragAsync(
   }
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    if (attempt > 0) await nextAnimationFrame();
-
+    if (attempt > 0) {
+      await nextAnimationFrame();
+    }
     const dragClass = classifyPatientAttachmentDrag(dataTransfer);
     if (dragClass !== 'indeterminate') {
       return dragClass;
     }
   }
 
-  const handleHints = await hintsFromFileSystemHandles(dataTransfer);
-
-  return aggregateHints(handleHints);
+  return aggregateHints(await hintsFromFileSystemHandles(dataTransfer));
 }

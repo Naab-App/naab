@@ -1,16 +1,9 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo } from 'react';
 import { NavigationLink } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/navigation-link';
 import { Separator } from '@/components/ui/separator';
-import type {
-  NavigationLinkConfig,
-  NavigationLinksHook
-} from '@/hooks/pages/_app/side-bar/navigation-links';
-import {
-  getLinkKey,
-  getVisiblePatientLinks
-} from '@/hooks/pages/_app/side-bar/navigation-links';
+import type { NavigationLinksHook } from '@/hooks/pages/_app/side-bar/navigation-links';
+import { useNavigationLinksView } from '@/hooks/pages/_app/side-bar/navigation-links-view';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
-import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 export {
   ADMIN_LINKS,
@@ -26,61 +19,39 @@ interface NavigationLinksProps {
 }
 
 function NavigationLinksComponent(props: NavigationLinksProps) {
-  const { t, filterLinks } = props.navigationLinks;
-  const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
-
-  const visiblePatientLinks = useMemo(
-    () => getVisiblePatientLinks(filterLinks.patient, useVisits),
-    [filterLinks.patient, useVisits]
-  );
-
-  const renderLinks = useCallback(
-    (links: NavigationLinkConfig[]) =>
-      links.map((navigationLink) => {
-        const linkKey = getLinkKey(navigationLink);
-        const nestedLinks = navigationLink.children?.map((child) => ({
-          icon: child.icon,
-          label: t(child.labelKey),
-          href: child.href
-        }));
-
-        return (
-          <NavigationLink
-            key={linkKey}
-            navigationLink={{
-              icon: navigationLink.icon,
-              label: t(navigationLink.labelKey),
-              href: navigationLink.href,
-              nestedLinks
-            }}
-            linkKey={linkKey}
-            sidebar={props.sidebar}
-            onNavigate={props.onNavigate}
-          />
-        );
-      }),
-    [props.onNavigate, props.sidebar, t]
-  );
-  const patientLinkItems = useMemo(
-    () => renderLinks(visiblePatientLinks),
-    [renderLinks, visiblePatientLinks]
-  );
-  const clinicLinkItems = useMemo(
-    () => renderLinks(filterLinks.clinic),
-    [filterLinks.clinic, renderLinks]
-  );
-  const settingsLinkItems = useMemo(
-    () => renderLinks(filterLinks.settings),
-    [filterLinks.settings, renderLinks]
-  );
+  const navigationLinksView = useNavigationLinksView(props);
 
   return (
     <div className="flex flex-col gap-y-2 mt-1.5 xl:mt-4">
-      {patientLinkItems}
-      {filterLinks.clinic.length > 0 && <Separator />}
-      {clinicLinkItems}
-      {filterLinks.settings.length > 0 && <Separator />}
-      {settingsLinkItems}
+      {navigationLinksView.patientLinkItems.map((item) => (
+        <NavigationLink
+          key={item.linkKey}
+          navigationLink={item.navigationLink}
+          linkKey={item.linkKey}
+          sidebar={navigationLinksView.sidebar}
+          onNavigate={navigationLinksView.onNavigate}
+        />
+      ))}
+      {navigationLinksView.showClinicSeparator ? <Separator /> : null}
+      {navigationLinksView.clinicLinkItems.map((item) => (
+        <NavigationLink
+          key={item.linkKey}
+          navigationLink={item.navigationLink}
+          linkKey={item.linkKey}
+          sidebar={navigationLinksView.sidebar}
+          onNavigate={navigationLinksView.onNavigate}
+        />
+      ))}
+      {navigationLinksView.showSettingsSeparator ? <Separator /> : null}
+      {navigationLinksView.settingsLinkItems.map((item) => (
+        <NavigationLink
+          key={item.linkKey}
+          navigationLink={item.navigationLink}
+          linkKey={item.linkKey}
+          sidebar={navigationLinksView.sidebar}
+          onNavigate={navigationLinksView.onNavigate}
+        />
+      ))}
     </div>
   );
 }

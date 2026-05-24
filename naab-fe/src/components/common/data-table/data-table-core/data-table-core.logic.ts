@@ -1,5 +1,5 @@
 import type { MouseEvent, PointerEvent, RefObject } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import type {
   DataTableCoreLabels,
   DataTableEmptyStateKind,
@@ -15,7 +15,7 @@ import type {
   SortState
 } from '@/@types/common/components/data-table/data-table-core.logic';
 import type { DataTableRowActionsConfig } from '@/@types/common/data-table';
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
+import type { DragEndEvent } from '@dnd-kit/core';
 import { MouseSensor, TouchSensor, useSensor, useSensors } from '@dnd-kit/core';
 import type { Cell, Column, Header, Row } from '@tanstack/react-table';
 import {
@@ -27,6 +27,7 @@ import type { PermissionData } from '@/utils/core/permissions/permission-evaluat
 
 const ICON_ACTIONS_WIDTH = 70;
 const ACTIONS_WIDTH = 140;
+const DEFAULT_DATA_COLUMN_MIN_WIDTH = 120;
 const ALIGN_CLASSES = { text: 'text-start', justify: 'justify-start' } as const;
 const OPEN_ROW_MENU_POPUP_SELECTOR = '[data-slot="menu-popup"][data-open]';
 const INTERACTIVE_SELECTOR =
@@ -53,61 +54,51 @@ function getActionsColumnWidth<TData>(
   sharedActionsWidth?: number
 ): number {
   const metaWidth = column.columnDef.meta?.actionsWidth;
-  if (isPositiveFiniteNumber(metaWidth)) {
-    return metaWidth;
-  }
-  if (isPositiveFiniteNumber(sharedActionsWidth)) {
-    return sharedActionsWidth;
-  }
-
+  if (isPositiveFiniteNumber(metaWidth)) return metaWidth;
+  if (isPositiveFiniteNumber(sharedActionsWidth)) return sharedActionsWidth;
   return isIconActionsColumn(column) ? ICON_ACTIONS_WIDTH : ACTIONS_WIDTH;
+}
+
+function getExplicitColumnWidth<TData>(column: Column<TData, unknown>) {
+  const size = column.columnDef.size;
+  return isPositiveFiniteNumber(size) ? size : null;
 }
 
 function getDataColumnMinWidth<TData>(column: Column<TData, unknown>): number {
   const metaMinWidth = column.columnDef.meta?.minWidth;
-  if (isPositiveFiniteNumber(metaMinWidth)) {
-    return metaMinWidth;
-  }
-
-  const explicitSize = (column.columnDef as { size?: number }).size;
-  if (isPositiveFiniteNumber(explicitSize)) {
-    return explicitSize;
-  }
-
-  const align = getColumnAlign(column.columnDef.meta);
-
-  return align === 'start' ? 120 : 100;
-}
-
-function getExplicitDataColumnWidth<TData>(column: Column<TData, unknown>) {
-  const explicitSize = (column.columnDef as { size?: number }).size;
-  if (isPositiveFiniteNumber(explicitSize)) {
-    return explicitSize;
-  }
-
-  return null;
+  if (isPositiveFiniteNumber(metaMinWidth)) return metaMinWidth;
+  const explicitWidth = getExplicitColumnWidth(column);
+  return explicitWidth ?? DEFAULT_DATA_COLUMN_MIN_WIDTH;
 }
 
 function buildColumnSizing<TData>(
   columns: Column<TData, unknown>[],
   sharedActionsWidth?: number
 ): ColumnSizingResult {
-  if (columns.length === 0) {
-    return { widths: {}, minWidths: {} };
-  }
-
-  const actionColumns = columns.filter((column) => isActionsColumn(column));
-  const dataColumns = columns.filter((column) => !isActionsColumn(column));
-  const explicitWidthColumns = dataColumns.filter(
-    (column) => getExplicitDataColumnWidth(column) !== null
-  );
-  const flexibleColumns = dataColumns.filter(
-    (column) => getExplicitDataColumnWidth(column) === null
-  );
-
   const widths: Record<string, string> = {};
   const minWidths: Record<string, string> = {};
+  if (columns.length === 0) return { widths, minWidths };
+
+  const actionColumns: Column<TData, unknown>[] = [];
+  const explicitWidthColumns: Array<{
+    column: Column<TData, unknown>;
+    width: number;
+  }> = [];
+  const flexibleColumns: Column<TData, unknown>[] = [];
   let totalFixedWidth = 0;
+
+  for (const column of columns) {
+    if (isActionsColumn(column)) {
+      actionColumns.push(column);
+      continue;
+    }
+    const explicitWidth = getExplicitColumnWidth(column);
+    if (explicitWidth !== null) {
+      explicitWidthColumns.push({ column, width: explicitWidth });
+    } else {
+      flexibleColumns.push(column);
+    }
+  }
 
   for (const column of actionColumns) {
     const fixedWidth = getActionsColumnWidth(column, sharedActionsWidth);
@@ -116,14 +107,9 @@ function buildColumnSizing<TData>(
     totalFixedWidth += fixedWidth;
   }
 
-  for (const column of explicitWidthColumns) {
-    const explicitWidth = getExplicitDataColumnWidth(column);
-    if (explicitWidth === null) {
-      continue;
-    }
-
-    widths[column.id] = `${explicitWidth}px`;
-    totalFixedWidth += explicitWidth;
+  for (const { column, width } of explicitWidthColumns) {
+    widths[column.id] = `${width}px`;
+    totalFixedWidth += width;
     minWidths[column.id] = `${getDataColumnMinWidth(column)}px`;
   }
 
@@ -135,10 +121,7 @@ function buildColumnSizing<TData>(
         : `${(100 / flexibleColumns.length).toFixed(3)}%`;
 
   for (const column of flexibleColumns) {
-    if (flexibleWidth) {
-      widths[column.id] = flexibleWidth;
-    }
-
+    if (flexibleWidth) widths[column.id] = flexibleWidth;
     minWidths[column.id] = `${getDataColumnMinWidth(column)}px`;
   }
 
@@ -157,25 +140,16 @@ function getColumnSort(
   canSort: boolean,
   sortState: SortState
 ): ColumnSortValue {
-  if (!canSort) {
-    return undefined;
-  }
-  if (sortState === 'asc') {
-    return 'ascending';
-  }
-  if (sortState === 'desc') {
-    return 'descending';
-  }
-
-  return 'none';
+  if (!canSort) return undefined;
+  if (sortState === false) return 'none';
+  return sortState === 'asc' ? 'ascending' : 'descending';
 }
 
 function hasOpenRowActionsMenuPopup(): boolean {
-  if (typeof document === 'undefined') {
-    return false;
-  }
-
-  return document.querySelector(OPEN_ROW_MENU_POPUP_SELECTOR) !== null;
+  return (
+    typeof document !== 'undefined' &&
+    document.querySelector(OPEN_ROW_MENU_POPUP_SELECTOR) !== null
+  );
 }
 
 function isInteractiveTarget(event: {
@@ -185,7 +159,6 @@ function isInteractiveTarget(event: {
   const interactive = (event.target as HTMLElement).closest?.(
     INTERACTIVE_SELECTOR
   );
-
   return !!(interactive && event.currentTarget.contains(interactive));
 }
 
@@ -199,37 +172,34 @@ export function resolveDataTableEmptyState(
   const emptyStateKind =
     options?.emptyStateKind ??
     ((options?.isSourceEmpty ?? true) ? 'source-empty' : 'criteria-empty');
-  const title =
-    emptyStateKind === 'error'
-      ? labels?.errorTitle
-      : emptyStateKind === 'source-empty'
-        ? labels?.emptyTitle
-        : (labels?.criteriaEmptyTitle ?? labels?.emptyTitle);
-  const description =
-    emptyStateKind === 'error'
-      ? labels?.errorDescription
-      : emptyStateKind === 'source-empty'
-        ? labels?.emptyDescription
-        : (labels?.criteriaEmptyDescription ?? labels?.emptyDescription);
 
-  return {
-    title:
-      title ??
-      (emptyStateKind === 'error'
-        ? 'Data could not be loaded'
-        : emptyStateKind === 'source-empty'
-          ? 'No results found'
-          : 'No matching results'),
-    description:
-      description ??
-      (emptyStateKind === 'error'
-        ? 'Please try again in a moment.'
-        : emptyStateKind === 'source-empty'
-          ? undefined
-          : "Your criteria doesn't match what's currently in here."),
-    retryLabel: emptyStateKind === 'error' ? labels?.retryLabel : undefined,
-    icon: labels?.emptyIcon
-  };
+  let title: string | undefined;
+  let description: string | undefined;
+  let retryLabel: string | undefined;
+
+  if (emptyStateKind === 'error') {
+    title = labels?.errorTitle;
+    description = labels?.errorDescription;
+    retryLabel = labels?.retryLabel;
+  } else if (emptyStateKind === 'source-empty') {
+    title = labels?.emptyTitle;
+    description = labels?.emptyDescription;
+  } else {
+    title = labels?.criteriaEmptyTitle ?? labels?.emptyTitle;
+    description = labels?.criteriaEmptyDescription ?? labels?.emptyDescription;
+  }
+
+  if (emptyStateKind === 'error') {
+    title ??= 'Data could not be loaded';
+    description ??= 'Please try again in a moment.';
+  } else if (emptyStateKind === 'source-empty') {
+    title ??= 'No results found';
+  } else {
+    title ??= 'No matching results';
+    description ??= "Your criteria doesn't match what's currently in here.";
+  }
+
+  return { title, description, retryLabel, icon: labels?.emptyIcon };
 }
 
 export function buildHeaderRenderModel<TData>(
@@ -241,21 +211,21 @@ export function buildHeaderRenderModel<TData>(
     fallbackColumnWidth: string | undefined;
   }
 ): HeaderRenderModel<TData> {
-  const align = getColumnAlign(header.column.columnDef.meta);
   const isPlaceholder = header.isPlaceholder;
-  const isActionsColumn = header.column.id === 'actions';
   const canSort = header.column.getCanSort();
-  const sortState = header.column.getIsSorted();
 
   return {
     header,
-    alignClasses: getAlignClasses(align),
+    alignClasses: ALIGN_CLASSES,
     width: options.widths[header.column.id] ?? options.fallbackColumnWidth,
     minWidth: options.minWidths[header.column.id],
     canSort,
-    canDrag: options.isDndEnabled && !isActionsColumn && !isPlaceholder,
+    canDrag:
+      options.isDndEnabled &&
+      header.column.id !== 'actions' &&
+      !isPlaceholder,
     isPlaceholder,
-    columnSort: getColumnSort(canSort, sortState)
+    columnSort: getColumnSort(canSort, header.column.getIsSorted())
   };
 }
 
@@ -304,31 +274,29 @@ interface DataTableRowActivationOptions<TData> {
   ) => boolean;
 }
 
+function isRowActivationBlocked<TData>(
+  row: TData,
+  event: MouseEvent<HTMLTableRowElement> | PointerEvent<HTMLTableRowElement>,
+  options: DataTableRowActivationOptions<TData>
+): boolean {
+  return (
+    options.suppressRowActivationAfterMenuDismissRef.current ||
+    hasOpenRowActionsMenuPopup() ||
+    isInteractiveTarget(event) ||
+    (options.shouldIgnoreRowClick?.(row, event) ?? false)
+  );
+}
+
 export function shouldActivateDataTableRow<TData>(
   rowModel: RowRenderModel<TData>,
   event: MouseEvent<HTMLTableRowElement> | PointerEvent<HTMLTableRowElement>,
   options: DataTableRowActivationOptions<TData>
 ): boolean {
-  if (!rowModel.isClickable) {
-    return false;
-  }
-  if (event.button !== 0) {
-    return false;
-  }
-  if (options.suppressRowActivationAfterMenuDismissRef.current) {
-    return false;
-  }
-  if (hasOpenRowActionsMenuPopup()) {
-    return false;
-  }
-  if (isInteractiveTarget(event)) {
-    return false;
-  }
-  if (options.shouldIgnoreRowClick?.(rowModel.original, event)) {
-    return false;
-  }
-
-  return true;
+  return (
+    rowModel.isClickable &&
+    event.button === 0 &&
+    !isRowActivationBlocked(rowModel.original, event, options)
+  );
 }
 
 export function shouldPrepareDataTableRowActivation<TData>(
@@ -336,12 +304,7 @@ export function shouldPrepareDataTableRowActivation<TData>(
   event: PointerEvent<HTMLTableRowElement>,
   options: DataTableRowActivationOptions<TData>
 ): boolean {
-  return (
-    !options.suppressRowActivationAfterMenuDismissRef.current &&
-    !hasOpenRowActionsMenuPopup() &&
-    !isInteractiveTarget(event) &&
-    !(options.shouldIgnoreRowClick?.(rowModel.original, event) ?? false)
-  );
+  return !isRowActivationBlocked(rowModel.original, event, options);
 }
 
 export function shouldActivateDataTableRowFromKeyboard<TData>(
@@ -373,88 +336,72 @@ export function useDataTableRowMenuDismissSuppression() {
       });
     };
 
-    const shouldSuppressForOpenMenuOutsideTarget = (
-      target: EventTarget | null
-    ) => {
+    const armSuppress = (target: EventTarget | null) => {
       const popup = document.querySelector(OPEN_ROW_MENU_POPUP_SELECTOR);
-      if (!popup || !(popup instanceof Element)) {
-        return false;
+      if (
+        popup instanceof Element &&
+        target instanceof Node &&
+        !popup.contains(target)
+      ) {
+        suppressRowActivationAfterMenuDismissRef.current = true;
       }
-      if (!(target instanceof Node)) {
-        return false;
-      }
-
-      return !popup.contains(target);
     };
 
     const onPointerDownCapture = (event: Event) => {
-      if (!(event instanceof globalThis.PointerEvent)) {
-        return;
+      if (event instanceof PointerEvent && event.button === 0) {
+        armSuppress(event.target);
       }
-      if (event.button !== 0) {
-        return;
-      }
-      if (!shouldSuppressForOpenMenuOutsideTarget(event.target)) {
-        return;
-      }
-      suppressRowActivationAfterMenuDismissRef.current = true;
     };
 
     const onPointerEndCapture = (event: Event) => {
-      if (!(event instanceof globalThis.PointerEvent)) {
-        return;
+      if (
+        event instanceof PointerEvent &&
+        event.button === 0 &&
+        suppressRowActivationAfterMenuDismissRef.current
+      ) {
+        scheduleClearSuppress();
       }
-      if (!suppressRowActivationAfterMenuDismissRef.current) {
-        return;
-      }
-      if (event.button !== 0) {
-        return;
-      }
-      scheduleClearSuppress();
     };
 
     const onPointerCancelCapture = () => {
-      if (!suppressRowActivationAfterMenuDismissRef.current) {
-        return;
+      if (suppressRowActivationAfterMenuDismissRef.current) {
+        scheduleClearSuppress();
       }
-      scheduleClearSuppress();
     };
 
     const onTouchStartCapture = (event: Event) => {
-      if (!(event instanceof TouchEvent)) {
-        return;
-      }
-      if (!shouldSuppressForOpenMenuOutsideTarget(event.target)) {
-        return;
-      }
-      suppressRowActivationAfterMenuDismissRef.current = true;
+      if (event instanceof TouchEvent) armSuppress(event.target);
     };
 
     const onTouchEndCapture = () => {
-      if (!suppressRowActivationAfterMenuDismissRef.current) {
-        return;
+      if (suppressRowActivationAfterMenuDismissRef.current) {
+        scheduleClearSuppress();
       }
-      scheduleClearSuppress();
     };
 
-    window.addEventListener('pointerdown', onPointerDownCapture, true);
-    window.addEventListener('pointerup', onPointerEndCapture, true);
-    window.addEventListener('pointercancel', onPointerCancelCapture, true);
+    const capture = true;
+    window.addEventListener('pointerdown', onPointerDownCapture, capture);
+    window.addEventListener('pointerup', onPointerEndCapture, capture);
+    window.addEventListener('pointercancel', onPointerCancelCapture, capture);
     window.addEventListener('touchstart', onTouchStartCapture, {
-      capture: true,
+      capture,
       passive: true
     });
     window.addEventListener('touchend', onTouchEndCapture, {
-      capture: true,
+      capture,
       passive: true
     });
 
     return () => {
-      window.removeEventListener('pointerdown', onPointerDownCapture, true);
-      window.removeEventListener('pointerup', onPointerEndCapture, true);
-      window.removeEventListener('pointercancel', onPointerCancelCapture, true);
-      window.removeEventListener('touchstart', onTouchStartCapture, true);
-      window.removeEventListener('touchend', onTouchEndCapture, true);
+      window.removeEventListener('pointerdown', onPointerDownCapture, capture);
+      window.removeEventListener('pointerup', onPointerEndCapture, capture);
+      window.removeEventListener(
+        'pointercancel',
+        onPointerCancelCapture,
+        capture
+      );
+      window.removeEventListener('touchstart', onTouchStartCapture, capture);
+      window.removeEventListener('touchend', onTouchEndCapture, capture);
       if (suppressClearRafRef.current !== null) {
         cancelAnimationFrame(suppressClearRafRef.current);
         suppressClearRafRef.current = null;
@@ -472,40 +419,27 @@ export function useDataTableCoreLogic<TData>(
   const { onColumnReorder, rowActions, table } = props;
   const isDndEnabled = !!onColumnReorder && !isMobile;
 
-  const [activeColumnId, setActiveColumnId] = useState<string | null>(null);
-
   const sensors = useSensors(
-    useSensor(MouseSensor, {
-      activationConstraint: { distance: 8 }
-    }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
     useSensor(TouchSensor, {
       activationConstraint: { delay: 300, tolerance: 5 }
     })
   );
 
   const setDocumentCursor = useCallback((cursor: string) => {
-    if (typeof document === 'undefined') {
-      return;
-    }
+    if (typeof document === 'undefined') return;
     document.body.style.cursor = cursor;
   }, []);
 
-  const handleDragStart = useCallback(
-    (event: DragStartEvent) => {
-      setDocumentCursor('grabbing');
-      setActiveColumnId(String(event.active.id));
-    },
-    [setDocumentCursor]
-  );
+  const handleDragStart = useCallback(() => {
+    setDocumentCursor('grabbing');
+  }, [setDocumentCursor]);
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       setDocumentCursor('');
-      setActiveColumnId(null);
       const { active, over } = event;
-      if (!over || active.id === over.id) {
-        return;
-      }
+      if (!over || active.id === over.id) return;
       onColumnReorder?.(String(active.id), String(over.id));
     },
     [onColumnReorder, setDocumentCursor]
@@ -513,11 +447,9 @@ export function useDataTableCoreLogic<TData>(
 
   const handleDragCancel = useCallback(() => {
     setDocumentCursor('');
-    setActiveColumnId(null);
   }, [setDocumentCursor]);
 
   const renderedLeafColumns = table.getVisibleLeafColumns();
-
   const sortableColumnIds = useMemo(
     () =>
       renderedLeafColumns
@@ -525,38 +457,26 @@ export function useDataTableCoreLogic<TData>(
         .map((column) => column.id),
     [renderedLeafColumns]
   );
-
-  const filterHeaders = useCallback(
-    (headers: Header<TData, unknown>[]) => headers,
-    []
+  const columnSizing = useMemo(
+    () =>
+      buildColumnSizing(renderedLeafColumns, rowActions?.actionsColumnWidth),
+    [renderedLeafColumns, rowActions?.actionsColumnWidth]
   );
-
-  const filterCells = useCallback((cells: Cell<TData, unknown>[]) => cells, []);
-
-  const columnSizing = useMemo(() => {
-    return buildColumnSizing(
-      renderedLeafColumns,
-      rowActions?.actionsColumnWidth
-    );
-  }, [renderedLeafColumns, rowActions?.actionsColumnWidth]);
-
-  const visibleColumnsCount = renderedLeafColumns.length;
-  const fallbackColumnWidth = undefined;
 
   return {
     isMobile,
     isDndEnabled,
-    activeColumnId,
+    activeColumnId: null,
     sensors,
     handleDragStart,
     handleDragEnd,
     handleDragCancel,
     sortableColumnIds,
     renderedLeafColumns,
-    filterHeaders,
-    filterCells,
+    filterHeaders: <TData,>(headers: Header<TData, unknown>[]) => headers,
+    filterCells: <TData,>(cells: Cell<TData, unknown>[]) => cells,
     columnSizing,
-    fallbackColumnWidth,
-    visibleColumnsCount
+    fallbackColumnWidth: undefined,
+    visibleColumnsCount: renderedLeafColumns.length
   };
 }

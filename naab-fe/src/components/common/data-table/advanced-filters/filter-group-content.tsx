@@ -1,5 +1,7 @@
-import type { FilterGroup } from '@/@types/common/advanced-filters';
-import { MAX_NESTING_DEPTH } from '@/@types/common/advanced-filters';
+import {
+  MAX_NESTING_DEPTH,
+  type FilterGroup
+} from '@/@types/common/advanced-filters';
 import { AddFilterButton } from './add-filter-button';
 import { FilterRuleRow } from './filter-rule-row';
 import { NestedGroupItem } from './nested-group-item';
@@ -9,38 +11,38 @@ import { cn } from '@/utils/common/cn';
 interface FilterGroupContentProps {
   advancedFilters: AdvancedFiltersResultHook;
   group: FilterGroup;
-  parentGroupId?: string;
   depth: number;
   autoFocusFirstValue?: boolean;
 }
 
 export function FilterGroupContent(props: FilterGroupContentProps) {
-  const { advancedFilters, group, depth, autoFocusFirstValue } = props;
-  const canAddGroup = depth < MAX_NESTING_DEPTH;
-  const isNested = depth > 0;
+  const canAddGroup = props.depth < MAX_NESTING_DEPTH;
 
   return (
     <div
       className={cn(
         'flex flex-col gap-2.5 min-w-0',
-        isNested &&
+        props.depth > 0 &&
           'border border-border-default rounded-xl p-4 bg-background-elevated/30'
       )}
     >
-      {group.items.map((item, index) => {
-        const focusFirstValue = !!autoFocusFirstValue && index === 0;
+      {props.group.items.map((item, index) => {
+        const focusFirstValue = props.autoFocusFirstValue && index === 0;
+        const childProps = {
+          advancedFilters: props.advancedFilters,
+          parentGroupId: props.group.id,
+          isFirst: index === 0,
+          isConnectorEditable: index === 1,
+          parentConnector: props.group.connector,
+          depth: props.depth
+        };
 
         if (item.type === 'rule') {
           return (
             <FilterRuleRow
               key={item.id}
-              advancedFilters={advancedFilters}
+              {...childProps}
               rule={item}
-              parentGroupId={group.id}
-              isFirst={index === 0}
-              isConnectorEditable={index === 1}
-              parentConnector={group.connector}
-              depth={depth}
               isFirstValueFocusTarget={focusFirstValue}
             />
           );
@@ -49,22 +51,19 @@ export function FilterGroupContent(props: FilterGroupContentProps) {
         return (
           <NestedGroupItem
             key={item.id}
-            advancedFilters={advancedFilters}
+            {...childProps}
             group={item}
-            parentGroupId={group.id}
-            parentConnector={group.connector}
-            isFirst={index === 0}
-            isConnectorEditable={index === 1}
-            depth={depth}
             autoFocusFirstValue={focusFirstValue}
           />
         );
       })}
       <AddFilterButton
         canAddGroup={canAddGroup}
-        onAddRule={() => advancedFilters.addRule(group.id)}
+        onAddRule={() => props.advancedFilters.addRule(props.group.id)}
         onAddGroup={
-          canAddGroup ? () => advancedFilters.addGroup(group.id) : undefined
+          canAddGroup
+            ? () => props.advancedFilters.addGroup(props.group.id)
+            : undefined
         }
       />
     </div>

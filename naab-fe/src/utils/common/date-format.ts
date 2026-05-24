@@ -11,109 +11,10 @@ const SHORT_DATE_OPTIONS: Intl.DateTimeFormatOptions = {
   month: 'short',
   day: 'numeric'
 };
+
 const MAX_FORMATTER_CACHE_SIZE = 64;
-
-const formatterCache = new Map<string, Intl.DateTimeFormat>();
-
-function getDateTimeFormatter(
-  locale: string,
-  options: Intl.DateTimeFormatOptions
-): Intl.DateTimeFormat {
-  const cacheKey = `${locale}|${JSON.stringify(options)}`;
-  const cachedFormatter = formatterCache.get(cacheKey);
-  if (cachedFormatter) {
-    return cachedFormatter;
-  }
-
-  if (formatterCache.size >= MAX_FORMATTER_CACHE_SIZE) {
-    formatterCache.clear();
-  }
-
-  const formatter = new Intl.DateTimeFormat(locale, options);
-  formatterCache.set(cacheKey, formatter);
-
-  return formatter;
-}
-
 const DATE_ONLY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-export function parseDateOnlyStringToLocalDate(
-  iso: string | null | undefined
-): Date | null {
-  if (!iso || typeof iso !== 'string') return null;
-  const match = DATE_ONLY_REGEX.exec(iso.trim());
-  if (!match) return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
-  const date = new Date(year, month - 1, day);
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day
-  ) {
-    return null;
-  }
-
-  return date;
-}
-
-function fallback(input: DateInput): string {
-  return typeof input === 'string' ? input : '';
-}
-
-function getValidDate(input: DateInput): Date | null {
-  const date = input instanceof Date ? input : new Date(input);
-
-  return Number.isNaN(date.getTime()) ? null : date;
-}
-
-function formatWithDateTimeFormat(
-  locale: string,
-  input: DateInput,
-  options: Intl.DateTimeFormatOptions
-): string {
-  const date = getValidDate(input);
-  if (!date) {
-    return fallback(input);
-  }
-
-  return getDateTimeFormatter(toLocaleTag(locale), {
-    ...options,
-    ...withLatinNumeralsIfArabic(locale)
-  }).format(date);
-}
-
-function formatDatePartsDayFirst(
-  locale: string,
-  input: DateInput,
-  options: Intl.DateTimeFormatOptions
-): string {
-  const date = getValidDate(input);
-  if (!date) {
-    return fallback(input);
-  }
-
-  const tag = toLocaleTag(locale);
-  const merged: Intl.DateTimeFormatOptions = {
-    ...options,
-    ...withLatinNumeralsIfArabic(locale)
-  };
-  const formatter = getDateTimeFormatter(tag, merged);
-  const parts = formatter.formatToParts(date);
-  const ordered = [
-    parts.find((part) => part.type === 'day')?.value,
-    parts.find((part) => part.type === 'month')?.value,
-    parts.find((part) => part.type === 'year')?.value
-  ].filter((part): part is string => !!part);
-
-  if (ordered.length === 3) {
-    return ordered.join(' ');
-  }
-
-  return formatter.format(date);
-}
+const formatterCache = new Map<string, Intl.DateTimeFormat>();
 
 function toLocaleTag(language: string): string {
   return language.includes('-')
@@ -127,8 +28,110 @@ export function isArabicLocale(locale: string): boolean {
 
 export function withLatinNumeralsIfArabic(
   locale: string
-): Pick<Intl.DateTimeFormatOptions, 'numberingSystem'> | Record<string, never> {
+): Partial<Pick<Intl.DateTimeFormatOptions, 'numberingSystem'>> {
   return isArabicLocale(locale) ? { numberingSystem: 'latn' } : {};
+}
+
+function getDateTimeFormatter(
+  locale: string,
+  options: Intl.DateTimeFormatOptions
+): Intl.DateTimeFormat {
+  const cacheKey = `${locale}|${JSON.stringify(options)}`;
+  const cached = formatterCache.get(cacheKey);
+  if (cached) return cached;
+
+  if (formatterCache.size >= MAX_FORMATTER_CACHE_SIZE) {
+    formatterCache.clear();
+  }
+
+  const formatter = new Intl.DateTimeFormat(locale, options);
+  formatterCache.set(cacheKey, formatter);
+
+  return formatter;
+}
+
+function fallback(input: DateInput): string {
+  return typeof input === 'string' ? input : '';
+}
+
+function getValidDate(input: DateInput): Date | null {
+  const date = input instanceof Date ? input : new Date(input);
+
+  return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function formatDayFirstFromParts(
+  formatter: Intl.DateTimeFormat,
+  date: Date
+): string {
+  let day: string | undefined;
+  let month: string | undefined;
+  let year: string | undefined;
+
+  for (const part of formatter.formatToParts(date)) {
+    if (part.type === 'day') day = part.value;
+    else if (part.type === 'month') month = part.value;
+    else if (part.type === 'year') year = part.value;
+  }
+
+  return day && month && year
+    ? `${day} ${month} ${year}`
+    : formatter.format(date);
+}
+
+function formatWithDateTimeFormat(
+  locale: string,
+  input: DateInput,
+  options: Intl.DateTimeFormatOptions
+): string {
+  const date = getValidDate(input);
+  if (!date) return fallback(input);
+
+  return getDateTimeFormatter(toLocaleTag(locale), {
+    ...options,
+    ...withLatinNumeralsIfArabic(locale)
+  }).format(date);
+}
+
+function formatDatePartsDayFirst(
+  locale: string,
+  input: DateInput,
+  options: Intl.DateTimeFormatOptions
+): string {
+  const date = getValidDate(input);
+  if (!date) return fallback(input);
+
+  return formatDayFirstFromParts(
+    getDateTimeFormatter(toLocaleTag(locale), {
+      ...options,
+      ...withLatinNumeralsIfArabic(locale)
+    }),
+    date
+  );
+}
+
+export function parseDateOnlyStringToLocalDate(
+  iso: string | null | undefined
+): Date | null {
+  if (!iso || typeof iso !== 'string') return null;
+  const match = DATE_ONLY_REGEX.exec(iso.trim());
+  if (!match) return null;
+
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1 || day > 31) return null;
+
+  const date = new Date(year, month - 1, day);
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day
+  ) {
+    return null;
+  }
+
+  return date;
 }
 
 export function formatDate(locale: string, input: DateInput): string {
@@ -166,9 +169,7 @@ export function formatDateTimeSpaceSeparatedDayFirst(
   input: DateInput
 ): string {
   const date = getValidDate(input);
-  if (!date) {
-    return fallback(input);
-  }
+  if (!date) return fallback(input);
 
   const tag = toLocaleTag(locale);
   const digitOpts = withLatinNumeralsIfArabic(locale);
@@ -204,9 +205,7 @@ export function formatDurationHumanReadable(
   totalMinutes: number,
   t: TFunction
 ): string {
-  if (!totalMinutes || Number.isNaN(totalMinutes)) {
-    return '';
-  }
+  if (!totalMinutes || Number.isNaN(totalMinutes)) return '';
 
   const hours = Math.floor(totalMinutes / 60);
   const minutes = totalMinutes % 60;
@@ -216,15 +215,13 @@ export function formatDurationHumanReadable(
     parts.push(t('common.humanReadableDuration.hours', { count: hours }));
   }
 
-  if (minutes === 30 && hours > 0) {
-    const half = t('common.humanReadableDuration.half');
-    if (half) {
-      parts.push(half);
-    } else {
-      parts.push(t('common.humanReadableDuration.minutes', { count: minutes }));
-    }
-  } else if (minutes > 0) {
-    parts.push(t('common.humanReadableDuration.minutes', { count: minutes }));
+  if (minutes > 0) {
+    const minuteLabel =
+      minutes === 30 && hours > 0
+        ? t('common.humanReadableDuration.half') ||
+          t('common.humanReadableDuration.minutes', { count: minutes })
+        : t('common.humanReadableDuration.minutes', { count: minutes });
+    parts.push(minuteLabel);
   }
 
   return parts.join(t('common.humanReadableDuration.join'));

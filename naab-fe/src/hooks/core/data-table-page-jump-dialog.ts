@@ -9,9 +9,23 @@ import { useTranslation } from 'react-i18next';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 
+function clearNativeInputValidity(input: HTMLInputElement | null | undefined) {
+  input?.setCustomValidity('');
+}
+
+function parsePageJumpValue(raw: string, maxPage: number): number | null {
+  const page = Number(raw);
+  if (!Number.isInteger(page) || page < 1 || page > maxPage) {
+    return null;
+  }
+
+  return page;
+}
+
 export function useDataTablePageJumpDialog() {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
+  const wasOpenRef = useRef(false);
   const [value, setValue] = useState('');
   const isOpen = usePageCapabilitiesStore(
     (s) => s.isDataTablePageJumpDialogOpen
@@ -25,15 +39,22 @@ export function useDataTablePageJumpDialog() {
   const maxPage = Math.max(pageJumpTarget?.pageCount ?? 1, 1);
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      wasOpenRef.current = false;
+
+      return;
+    }
     if (!pageJumpTarget) {
       closeDialog();
 
       return;
     }
+    if (wasOpenRef.current) return;
+
+    wasOpenRef.current = true;
     setValue(String(Math.min(pageJumpTarget.currentPage, maxPage)));
     const frameId = requestAnimationFrame(() => {
-      inputRef.current?.setCustomValidity('');
+      clearNativeInputValidity(inputRef.current);
       focusAutoFocusTarget(inputRef.current, { selection: 'all' });
     });
 
@@ -45,9 +66,9 @@ export function useDataTablePageJumpDialog() {
     const input = inputRef.current;
     if (!input || !pageJumpTarget) return;
 
-    input.setCustomValidity('');
-    const nextPage = Number(value);
-    if (Number.isInteger(nextPage) && nextPage >= 1 && nextPage <= maxPage) {
+    clearNativeInputValidity(input);
+    const nextPage = parsePageJumpValue(input.value, maxPage);
+    if (nextPage !== null) {
       pageJumpTarget.goToPage(nextPage);
       closeDialog();
 
@@ -70,7 +91,7 @@ export function useDataTablePageJumpDialog() {
       if (!open) closeDialog();
     },
     handleInputChange: (event: ChangeEvent<HTMLInputElement>) => {
-      event.currentTarget.setCustomValidity('');
+      clearNativeInputValidity(event.currentTarget);
       setValue(event.currentTarget.value);
     },
     handleSubmit

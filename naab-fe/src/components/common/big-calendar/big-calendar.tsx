@@ -79,6 +79,41 @@ function resolveAvailableViews(
   return orderedViews.length > 0 ? orderedViews : CALENDAR_VIEW_ORDER;
 }
 
+function prepareEventVisitHighlight(event: CalendarEvent) {
+  if (event.patientId && event.visitId) {
+    preparePatientVisitHighlight(event.visitId);
+  }
+}
+
+function prunePendingPatientArrival(
+  prev: Map<string, boolean>,
+  events: CalendarEvent[]
+) {
+  if (prev.size === 0) return prev;
+
+  const eventById = new Map(
+    events.map((event) => [String(event.id), event] as const)
+  );
+  const next = new Map(prev);
+  let changed = false;
+
+  for (const [id, pendingArrived] of next.entries()) {
+    const event = eventById.get(id);
+    if (!event) {
+      next.delete(id);
+      changed = true;
+      continue;
+    }
+    const serverArrived = event.patientArrived ?? !!event.patientArrivedAt;
+    if (pendingArrived === serverArrived) {
+      next.delete(id);
+      changed = true;
+    }
+  }
+
+  return changed ? next : prev;
+}
+
 function BigCalendarComponent(props: BigCalendarProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -99,7 +134,6 @@ function BigCalendarComponent(props: BigCalendarProps) {
   const escapeCancelActionRef = useRef<(() => void) | null>(null);
   const [hasEscapeCancelAction, setHasEscapeCancelAction] = useState(false);
 
-  const { isFullScreen, onFullScreenToggle, onEventPress } = props;
   const isInteractive = props.isInteractive ?? true;
   const effectiveRangeDays = isMobile ? 1 : props.rangeDays;
   const availableViews = useMemo(
@@ -203,10 +237,6 @@ function BigCalendarComponent(props: BigCalendarProps) {
 
   useDragScroll(dragHandlers.isDraggingEvent, rootRef);
 
-  const canAutoScrollElement = useCallback((element: Element) => {
-    return canAutoScrollCalendarElement(element, rootRef.current);
-  }, []);
-
   const eventsWithOverrides = useMemo(() => {
     if (
       dragHandlers.pendingMoves.size === 0 &&
@@ -258,11 +288,11 @@ function BigCalendarComponent(props: BigCalendarProps) {
     eventsWithOverrides,
     onEventsDelete: props.onEventsDelete
   });
-  const highlightedEventIds = props.highlightedEventIds;
+
   const isEventHighlighted = useCallback(
     (eventId: CalendarEvent['id']) =>
-      highlightedEventIds?.has(eventId) ?? false,
-    [highlightedEventIds]
+      props.highlightedEventIds?.has(eventId) ?? false,
+    [props.highlightedEventIds]
   );
 
   const calendarHeaderProps = useMemo<CalendarHeaderProps>(
@@ -332,31 +362,25 @@ function BigCalendarComponent(props: BigCalendarProps) {
     ]
   );
 
-  const prepareEventVisitHighlight = useCallback((event: CalendarEvent) => {
-    if (!event.patientId || !event.visitId) {
-      return;
-    }
-
-    preparePatientVisitHighlight(event.visitId);
-  }, []);
-
   const handleInternalEventPress = useCallback(
     (event: CalendarEvent) => {
       prepareEventVisitHighlight(event);
 
-      if (onEventPress) {
-        onEventPress(event);
+      if (props.onEventPress) {
+        props.onEventPress(event);
 
         return;
       }
-      if (!event.patientId || !event.visitId) return;
+      if (!event.patientId || !event.visitId) {
+        return;
+      }
       navigate({
         to: '/patients/$patientId',
         params: { patientId: event.patientId },
         search: { tab: 'teeth-diagram', visitId: event.visitId }
       });
     },
-    [navigate, onEventPress, prepareEventVisitHighlight]
+    [navigate, props.onEventPress]
   );
 
   const handleInternalShowDetails = useCallback(
@@ -364,7 +388,7 @@ function BigCalendarComponent(props: BigCalendarProps) {
       prepareEventVisitHighlight(event);
       props.onShowDetails?.(event);
     },
-    [prepareEventVisitHighlight, props.onShowDetails]
+    [props.onShowDetails]
   );
 
   const { handleCalendarZoomWheel, isZooming } = useCalendarZoom({
@@ -374,36 +398,34 @@ function BigCalendarComponent(props: BigCalendarProps) {
     rootRef
   });
 
-  const { view: calendarView, setView: setCalendarView } = calendarState;
-
   useEffect(() => {
-    if (!availableViews.includes(calendarView)) {
-      setCalendarView(isMobile ? mobileFallbackView : fallbackView);
+    if (!availableViews.includes(calendarState.view)) {
+      calendarState.setView(isMobile ? mobileFallbackView : fallbackView);
 
       return;
     }
 
     if (
       isMobile &&
-      calendarView === 'month' &&
+      calendarState.view === 'month' &&
       mobileFallbackView !== 'month'
     ) {
-      setCalendarView(mobileFallbackView);
+      calendarState.setView(mobileFallbackView);
     }
   }, [
     availableViews,
-    calendarView,
+    calendarState.view,
+    calendarState.setView,
     fallbackView,
     isMobile,
-    mobileFallbackView,
-    setCalendarView
+    mobileFallbackView
   ]);
 
   const reservedKeys = useCalendarHotkeys({
     enabled: isInteractive,
     view: calendarState.view,
-    isFullScreen,
-    onFullScreenToggle,
+    isFullScreen: props.isFullScreen,
+    onFullScreenToggle: props.onFullScreenToggle,
     isEventInteractionActive: dragHandlers.isEventInteractionActive,
     hasEscapeCancelAction,
     cancelEscapeCancelAction,
@@ -412,26 +434,19 @@ function BigCalendarComponent(props: BigCalendarProps) {
   });
 
   useEffect(() => {
-    if (isFullScreen) {
-      document.body.style.overflow = 'hidden';
+    if (!props.isFullScreen) return;
 
-      return () => {
-        document.body.style.overflow = '';
-      };
-    }
-  }, [isFullScreen]);
-
-  useEffect(() => {
-    if (!isFullScreen) return;
+    document.body.style.overflow = 'hidden';
     const showTimer = setTimeout(() => setHideEscapeHint(false), 0);
     const hideTimer = setTimeout(() => setHideEscapeHint(true), 3000);
 
     return () => {
+      document.body.style.overflow = '';
       clearTimeout(showTimer);
       clearTimeout(hideTimer);
       setHideEscapeHint(true);
     };
-  }, [isFullScreen]);
+  }, [props.isFullScreen]);
 
   const handleRootClick = useCallback(
     (event: React.MouseEvent<HTMLDivElement>) => {
@@ -469,31 +484,9 @@ function BigCalendarComponent(props: BigCalendarProps) {
   );
 
   useEffect(() => {
-    setPendingPatientArrivalByEventId((prev) => {
-      if (prev.size === 0) return prev;
-      const eventById = new Map(
-        eventsWithOverrides.map((event) => [String(event.id), event] as const)
-      );
-      const next = new Map(prev);
-      let changed = false;
-      for (const [id, pendingArrived] of [...next.entries()]) {
-        const ev = eventById.get(id);
-        if (!ev) {
-          next.delete(id);
-          changed = true;
-
-          continue;
-        }
-
-        const serverArrived = ev.patientArrived ?? !!ev.patientArrivedAt;
-        if (pendingArrived === serverArrived) {
-          next.delete(id);
-          changed = true;
-        }
-      }
-
-      return changed ? next : prev;
-    });
+    setPendingPatientArrivalByEventId((prev) =>
+      prunePendingPatientArrival(prev, eventsWithOverrides)
+    );
   }, [eventsWithOverrides]);
 
   const contextValue = useMemo(
@@ -675,7 +668,8 @@ function BigCalendarComponent(props: BigCalendarProps) {
         acceleration: 10,
         interval: 5,
         threshold: { x: 0.15, y: 0.2 },
-        canScroll: canAutoScrollElement
+        canScroll: (element) =>
+          canAutoScrollCalendarElement(element, rootRef.current)
       }}
       onDragStart={dragHandlers.handleDragStart}
       onDragEnd={dragHandlers.handleDragEnd}
@@ -735,8 +729,6 @@ function BigCalendarComponent(props: BigCalendarProps) {
             <AnimatePresence>
               {!hideEscapeHint && (
                 <motion.div
-                  initial={{ opacity: 1, y: 0 }}
-                  animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 10 }}
                   transition={{ duration: 0.5, ease: 'easeOut' }}
                   className="absolute bottom-6 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 flex items-center gap-2 rounded-lg bg-foreground/90 px-4 py-2.5 text-sm text-background shadow-lg backdrop-blur-sm"

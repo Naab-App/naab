@@ -34,39 +34,22 @@ const HOTKEY_DEFAULT_OPTIONS = {
 } as const;
 
 const QueryDevtools = lazy(async () => {
-  const { ReactQueryDevtools } = import.meta.env.DEV
+  const module = import.meta.env.DEV
     ? await import('@tanstack/react-query-devtools')
     : await import('@tanstack/react-query-devtools/production');
 
-  return { default: ReactQueryDevtools };
+  return { default: module.ReactQueryDevtools };
 });
 
 interface RootProvidersProps {
   children: ReactNode;
 }
 
-function GlobalDialogSubmitHotkey() {
+function GlobalRootEffects() {
   useDialogSubmitHotkey();
+  useEffect(() => installGlobalFormErrorFocus(), []);
 
   return null;
-}
-
-function GlobalFormErrorFocus() {
-  useEffect(() => {
-    const uninstall = installGlobalFormErrorFocus();
-
-    return uninstall;
-  }, []);
-
-  return null;
-}
-
-function QueryPersistencePending() {
-  return (
-    <main className="flex h-dvh items-center justify-center overflow-hidden">
-      <div className="h-1 w-32 animate-pulse rounded-full bg-muted" />
-    </main>
-  );
 }
 
 function QueryPersistenceGate(props: RootProvidersProps) {
@@ -75,7 +58,11 @@ function QueryPersistenceGate(props: RootProvidersProps) {
     getCachedConvexAuthSession()?.isAuthenticated === true;
 
   if (isRestoring && !hasCachedAuthenticatedSession) {
-    return <QueryPersistencePending />;
+    return (
+      <main className="flex h-dvh items-center justify-center overflow-hidden">
+        <div className="h-1 w-32 animate-pulse rounded-full bg-muted" />
+      </main>
+    );
   }
 
   return props.children;
@@ -97,42 +84,37 @@ function ReactQueryDevtoolsGate() {
   );
 }
 
-function ConvexAuthProvider(props: RootProvidersProps) {
-  if (!convexClient) {
-    return props.children;
-  }
-
-  return (
-    <ConvexAuthClientProvider client={convexClient}>
-      {props.children}
-    </ConvexAuthClientProvider>
-  );
-}
-
 export function RootProviders(props: RootProvidersProps) {
+  const tree = (
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={queryPersistenceOptions}
+      onSuccess={resumePersistedQueryMutations}
+    >
+      <QueryPersistenceGate>
+        <GlobalRootEffects />
+        <ConvexAuthActionRegistrar />
+        <GlobalInitializer />
+        <Toaster />
+        <DialogLayerToaster />
+        <SignOutConfirmationDialog />
+        <RootErrorBoundary>{props.children}</RootErrorBoundary>
+      </QueryPersistenceGate>
+      <ReactQueryDevtoolsGate />
+    </PersistQueryClientProvider>
+  );
+
   return (
     <HotkeysProvider defaultOptions={HOTKEY_DEFAULT_OPTIONS}>
       <TooltipProvider delay={0}>
         <I18nProvider>
-          <ConvexAuthProvider>
-            <PersistQueryClientProvider
-              client={queryClient}
-              persistOptions={queryPersistenceOptions}
-              onSuccess={resumePersistedQueryMutations}
-            >
-              <QueryPersistenceGate>
-                <GlobalDialogSubmitHotkey />
-                <GlobalFormErrorFocus />
-                <ConvexAuthActionRegistrar />
-                <GlobalInitializer />
-                <Toaster />
-                <DialogLayerToaster />
-                <SignOutConfirmationDialog />
-                <RootErrorBoundary>{props.children}</RootErrorBoundary>
-              </QueryPersistenceGate>
-              <ReactQueryDevtoolsGate />
-            </PersistQueryClientProvider>
-          </ConvexAuthProvider>
+          {convexClient ? (
+            <ConvexAuthClientProvider client={convexClient}>
+              {tree}
+            </ConvexAuthClientProvider>
+          ) : (
+            tree
+          )}
         </I18nProvider>
       </TooltipProvider>
     </HotkeysProvider>

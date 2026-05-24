@@ -13,6 +13,14 @@ import type {
   CalendarEventRenderSegment
 } from '@/utils/common/big-calendar-segments';
 
+const EMPTY_DRAG_SNAPSHOT = {
+  snappedDelta: 0,
+  hasDragConflict: false,
+  dragOverDoctorId: null as string | null
+};
+
+const DEFAULT_OVERLAP_POSITION = { column: 0, totalColumns: 1 } as const;
+
 interface ActiveDropOverlayLayerProps {
   activeEvent: CalendarEvent | null;
   dragType: 'move' | 'resize' | 'resize-top' | null;
@@ -35,21 +43,21 @@ interface ActiveDropOverlayLayerProps {
 }
 
 export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
-  const calendar = useCalendarContext();
-  const pixelsPerHour = calendar.pixelsPerHour;
+  const { pixelsPerHour } = useCalendarContext();
   const [, forceRender] = useReducer((x: number) => x + 1, 0);
-  const lastRenderedRef = useRef({
-    snappedDelta: 0,
-    hasDragConflict: false,
-    dragOverDoctorId: null as string | null
-  });
+  const lastRenderedRef = useRef(EMPTY_DRAG_SNAPSHOT);
+
+  const stopDrag = () => {
+    lastRenderedRef.current = EMPTY_DRAG_SNAPSHOT;
+    forceRender();
+  };
 
   useDndMonitor({
     onDragMove() {
-      const cur = lastRenderedRef.current;
       const nextSnap = props.snappedDeltaMinutesRef.current;
       const nextConflict = props.hasDragConflictRef.current;
       const nextDoctor = props.dragOverDoctorIdRef.current;
+      const cur = lastRenderedRef.current;
       if (
         cur.snappedDelta !== nextSnap ||
         cur.hasDragConflict !== nextConflict ||
@@ -58,31 +66,16 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
         forceRender();
       }
     },
-    onDragStart() {
-      forceRender();
-    },
-    onDragEnd() {
-      lastRenderedRef.current = {
-        snappedDelta: 0,
-        hasDragConflict: false,
-        dragOverDoctorId: null
-      };
-      forceRender();
-    },
-    onDragCancel() {
-      lastRenderedRef.current = {
-        snappedDelta: 0,
-        hasDragConflict: false,
-        dragOverDoctorId: null
-      };
-      forceRender();
-    }
+    onDragStart: forceRender,
+    onDragEnd: stopDrag,
+    onDragCancel: stopDrag
   });
 
   if (!props.activeEvent || props.dragType !== 'move') {
     return null;
   }
 
+  const activeEvent = props.activeEvent;
   const dragOverDoctorId = props.dragOverDoctorIdRef.current;
   const snappedDeltaMinutes = props.snappedDeltaMinutesRef.current;
   const hasDragConflict = props.hasDragConflictRef.current;
@@ -102,28 +95,18 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
     return null;
   }
 
-  const columnOffset =
-    doctorIndex * props.columnWidth * props.columnOffsetMultiplier;
-
-  if (!props.selectedDayWindow) {
-    return null;
-  }
-
   const doctorSegments = props.segmentsByDoctorId.get(dragOverDoctorId) ?? [];
+  const laneSelection = props.activeMoveLaneSelection;
   const overlapLayout = calculateOverlapLayout(doctorSegments, {
     orderOverrides: props.sessionOverlapOrderByEventId,
     forcedLane:
-      props.activeMoveLaneSelection?.targetDoctorId === dragOverDoctorId &&
-      props.activeMoveLaneSelection.laneIndex !== null &&
-      props.activeEvent
-        ? {
-            eventId: props.activeEvent.id,
-            laneIndex: props.activeMoveLaneSelection.laneIndex
-          }
+      laneSelection?.targetDoctorId === dragOverDoctorId &&
+      laneSelection.laneIndex !== null
+        ? { eventId: activeEvent.id, laneIndex: laneSelection.laneIndex }
         : null
   });
   const overlaySegment = doctorSegments.find(
-    (segment) => segment.id === props.activeEvent?.id
+    (segment) => segment.id === activeEvent.id
   );
   if (!overlaySegment) {
     return null;
@@ -132,22 +115,21 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
   const style = getOverlappingEventStyle(
     overlaySegment,
     props.firstHour,
-    overlapLayout.positions.get(overlaySegment.id) ?? {
-      column: 0,
-      totalColumns: 1
-    },
+    overlapLayout.positions.get(overlaySegment.id) ?? DEFAULT_OVERLAP_POSITION,
     props.timeZone,
     pixelsPerHour
   );
 
   const baseTopPx = Number.parseFloat(style.top);
   const baseHeightPx = Number.parseFloat(style.height);
-  const snappedPixelY = (snappedDeltaMinutes / 60) * pixelsPerHour;
-  const previewTopPx = baseTopPx + snappedPixelY;
+  const previewTopPx =
+    baseTopPx + (snappedDeltaMinutes / 60) * pixelsPerHour;
   const previewHeightPx = Math.max(
     MIN_BADGE_HEIGHT_PX,
     Number.isFinite(baseHeightPx) ? baseHeightPx : MIN_BADGE_HEIGHT_PX
   );
+  const columnOffset =
+    doctorIndex * props.columnWidth * props.columnOffsetMultiplier;
 
   return (
     <div
@@ -167,12 +149,7 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
           width: style.width
         }}
       >
-        <EventDropIndicator
-          variant="flush"
-          snappedOffsetY={0}
-          dayOffset={0}
-          hasConflict={hasDragConflict}
-        />
+        <EventDropIndicator variant="flush" hasConflict={hasDragConflict} />
       </div>
     </div>
   );

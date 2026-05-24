@@ -1,5 +1,6 @@
 import type {
   AccentPalette,
+  ColorTransitionCoords,
   ForegroundOverride,
   Rgb
 } from '@/@types/common/utils/apply-preferences';
@@ -12,19 +13,34 @@ import {
   rgbToHex
 } from '@/utils/common/accessible-accent-text';
 
-export type {
-  ColorTransitionCoords,
-  ForegroundOverride
-} from '@/@types/common/utils/apply-preferences';
+export type { ColorTransitionCoords, ForegroundOverride };
 
 const DEFAULT_PRIMARY_COLOR = '#2e6acd';
 const ACCENT_OVERRIDES_STYLE_ID = 'dms-accent-overrides';
 const DISABLE_TRANSITIONS_STYLE_ID = 'dms-disable-transitions';
+const FOREGROUND_LIGHT = '#ffffff';
+const FOREGROUND_DARK = '#000000';
+const MIN_WHITE_CONTRAST_RATIO = 2.0;
+const WHITE_RGB: Rgb = { r: 255, g: 255, b: 255 };
+const BLACK_RGB: Rgb = { r: 0, g: 0, b: 0 };
+
+const ACCENT_CSS_VARS = [
+  ['primaryLight', '--primary-light'],
+  ['primaryLightActive', '--primary-light-active'],
+  ['secondary', '--secondary'],
+  ['secondaryHover', '--secondary-hover'],
+  ['secondaryActive', '--secondary-active'],
+  ['secondaryForeground', '--secondary-foreground'],
+  ['textStatePrimary', '--text-state-primary']
+] as const satisfies readonly (readonly [keyof AccentPalette, string])[];
+
+function getDocumentRoot(): HTMLElement | null {
+  return typeof document === 'undefined' ? null : document.documentElement;
+}
 
 function withoutTransitions(callback: () => void): void {
   if (typeof document === 'undefined') {
     callback();
-
     return;
   }
 
@@ -32,145 +48,38 @@ function withoutTransitions(callback: () => void): void {
   style.id = DISABLE_TRANSITIONS_STYLE_ID;
   style.textContent = '*, *::before, *::after { transition: none !important; }';
   document.head.appendChild(style);
-
   callback();
-
-  if (document.body) {
-    void document.body.offsetHeight;
-  }
-
+  void document.body?.offsetHeight;
   requestAnimationFrame(() => {
-    requestAnimationFrame(() => {
-      style.remove();
-    });
+    requestAnimationFrame(() => style.remove());
   });
 }
 
-function getDocumentRoot(): HTMLElement | null {
-  return typeof document === 'undefined' ? null : document.documentElement;
+function parseHexRgb(input: string): Rgb | null {
+  const trimmed = input.trim();
+  return trimmed.startsWith('#') ? parseHexColor(trimmed) : null;
 }
 
-export function ensureLightAppearance(): void {
-  if (typeof document === 'undefined') {
-    return;
-  }
-
-  const root = document.documentElement;
-  const hasDarkClass = root.classList.contains('dark');
-  const hasLegacyDarkSchemeClass = [...root.classList].some((cls) =>
-    cls.startsWith('dark-scheme-')
-  );
-
-  if (
-    !hasDarkClass &&
-    !hasLegacyDarkSchemeClass &&
-    root.style.colorScheme === 'light'
-  ) {
-    return;
-  }
-
-  withoutTransitions(() => {
-    root.classList.remove('dark');
-    [...root.classList]
-      .filter((cls) => cls.startsWith('dark-scheme-'))
-      .forEach((cls) => root.classList.remove(cls));
-    root.style.colorScheme = 'light';
-  });
-}
-
-export function applyPrimaryColor(
+function resolveForeground(
   color: string,
-  foregroundOverride: ForegroundOverride = 'auto'
-) {
-  const root = getDocumentRoot();
-  if (!root) {
-    return;
-  }
-
-  root.style.setProperty('--primary', color);
-
-  const foreground =
-    foregroundOverride === 'dark'
-      ? FOREGROUND_DARK
-      : foregroundOverride === 'light'
-        ? FOREGROUND_LIGHT
-        : computeContrastForeground(color);
-  root.style.setProperty('--primary-foreground', foreground);
-
-  root.style.setProperty('--primary-hover', adjustBrightness(color, -5));
-  root.style.setProperty('--primary-active', adjustBrightness(color, 10));
-
-  applyAccentPalette(color);
-  syncPwaThemeColor();
-}
-
-export function applyPrimaryColorWithoutTransitions(
-  color: string,
-  foregroundOverride: ForegroundOverride = 'auto'
-): void {
-  withoutTransitions(() => {
-    applyPrimaryColor(color, foregroundOverride);
-  });
-}
-
-export function applyFontSize(size: FontSize) {
-  const root = getDocumentRoot();
-  if (!root) {
-    return;
-  }
-
-  root.dataset.fontSize = size;
-}
-
-const FOREGROUND_LIGHT = '#ffffff';
-const FOREGROUND_DARK = '#000000';
-const MIN_WHITE_CONTRAST_RATIO = 2.0;
-const WHITE_RGB: Rgb = { r: 255, g: 255, b: 255 };
-const BLACK_RGB: Rgb = { r: 0, g: 0, b: 0 };
-
-function computeContrastForeground(hex: string): string {
-  const rgb = parseStrictHexColor(hex);
-
+  override: ForegroundOverride
+): string {
+  if (override === 'dark') return FOREGROUND_DARK;
+  if (override === 'light') return FOREGROUND_LIGHT;
+  const rgb = parseHexRgb(color);
   return !rgb || contrastRatio(WHITE_RGB, rgb) >= MIN_WHITE_CONTRAST_RATIO
     ? FOREGROUND_LIGHT
     : FOREGROUND_DARK;
 }
 
-export function getContrastForeground(hex: string): string {
-  return computeContrastForeground(hex);
-}
-
 function adjustBrightness(hex: string, percent: number): string {
-  const rgb = parseStrictHexColor(hex);
+  const rgb = parseHexRgb(hex);
   if (!rgb) return hex;
-
   const amt = Math.round(2.55 * percent);
-
   return rgbToHex({ r: rgb.r + amt, g: rgb.g + amt, b: rgb.b + amt });
 }
 
-function applyAccentPalette(primary: string) {
-  const normalizedPrimary = normalizeHexColor(primary);
-  if (!normalizedPrimary || normalizedPrimary === DEFAULT_PRIMARY_COLOR) {
-    clearAccentOverrides();
-
-    return;
-  }
-
-  const palette = buildAccentPalette(normalizedPrimary);
-  if (palette) {
-    setAccentOverrides(buildAccentOverridesCss(palette));
-  } else {
-    clearAccentOverrides();
-  }
-}
-
-function buildAccentPalette(primary: string): AccentPalette | null {
-  const primaryRgb = parseStrictHexColor(primary);
-  if (!primaryRgb) {
-    return null;
-  }
-
+function buildAccentPalette(primaryRgb: Rgb): AccentPalette {
   const mixHex = (a: Rgb, b: Rgb, amount: number) =>
     rgbToHex(mixSrgb(a, b, amount));
   const lightSecondaryForeground = mixHex(primaryRgb, BLACK_RGB, 0.25);
@@ -186,75 +95,103 @@ function buildAccentPalette(primary: string): AccentPalette | null {
   };
 }
 
-const ACCENT_CSS_VARS = [
-  ['primaryLight', '--primary-light'],
-  ['primaryLightActive', '--primary-light-active'],
-  ['secondary', '--secondary'],
-  ['secondaryHover', '--secondary-hover'],
-  ['secondaryActive', '--secondary-active'],
-  ['secondaryForeground', '--secondary-foreground'],
-  ['textStatePrimary', '--text-state-primary']
-] as const satisfies readonly (readonly [keyof AccentPalette, string])[];
+function setAccentOverrides(palette: AccentPalette): void {
+  if (typeof document === 'undefined') return;
 
-function buildAccentOverridesCss(palette: AccentPalette) {
-  return `:root {\n${ACCENT_CSS_VARS.map(
+  const cssText = `:root {\n${ACCENT_CSS_VARS.map(
     ([key, property]) => `  ${property}: ${palette[key]};`
   ).join('\n')}\n}`;
-}
-
-function setAccentOverrides(cssText: string) {
-  if (typeof document === 'undefined') {
-    return;
-  }
-
-  const head = document.head;
-  if (!head) {
-    return;
-  }
 
   const existing = document.getElementById(ACCENT_OVERRIDES_STYLE_ID);
-  if (existing && existing instanceof HTMLStyleElement) {
+  if (existing instanceof HTMLStyleElement) {
     existing.textContent = cssText;
-
     return;
   }
 
   const style = document.createElement('style');
   style.id = ACCENT_OVERRIDES_STYLE_ID;
-  style.type = 'text/css';
   style.textContent = cssText;
-  head.appendChild(style);
+  document.head.appendChild(style);
 }
 
-function clearAccentOverrides() {
-  if (typeof document !== 'undefined') {
-    document.getElementById(ACCENT_OVERRIDES_STYLE_ID)?.remove();
+function clearAccentOverrides(): void {
+  document.getElementById(ACCENT_OVERRIDES_STYLE_ID)?.remove();
+}
+
+function applyAccentPalette(primary: string): void {
+  const primaryRgb = parseHexRgb(primary);
+  const normalized = primaryRgb ? rgbToHex(primaryRgb) : null;
+
+  if (!normalized || normalized === DEFAULT_PRIMARY_COLOR) {
+    clearAccentOverrides();
+    return;
   }
-}
 
-function normalizeHexColor(input: string): string | null {
-  const trimmed = input.trim();
-  if (!trimmed.startsWith('#')) return null;
-
-  const rgb = parseHexColor(trimmed);
-
-  return rgb ? rgbToHex(rgb) : null;
-}
-
-function parseStrictHexColor(hex: string): Rgb | null {
-  return hex.trim().startsWith('#') ? parseHexColor(hex) : null;
+  setAccentOverrides(buildAccentPalette(primaryRgb));
 }
 
 function syncPwaThemeColor(): void {
-  if (typeof document === 'undefined') {
-    return;
-  }
+  if (typeof document === 'undefined') return;
 
   const meta =
     document.querySelector<HTMLMetaElement>('meta[name="theme-color"]') ??
     document.head.appendChild(
       Object.assign(document.createElement('meta'), { name: 'theme-color' })
     );
-
   meta.content = PWA_THEME_COLOR;
+}
+
+export function ensureLightAppearance(): void {
+  const root = getDocumentRoot();
+  if (!root) return;
+
+  const legacyDark = [...root.classList].filter((cls) =>
+    cls.startsWith('dark-scheme-')
+  );
+  if (
+    !root.classList.contains('dark') &&
+    legacyDark.length === 0 &&
+    root.style.colorScheme === 'light'
+  ) {
+    return;
+  }
+
+  withoutTransitions(() => {
+    root.classList.remove('dark', ...legacyDark);
+    root.style.colorScheme = 'light';
+  });
+}
+
+export function applyPrimaryColor(
+  color: string,
+  foregroundOverride: ForegroundOverride = 'auto'
+): void {
+  const root = getDocumentRoot();
+  if (!root) return;
+
+  root.style.setProperty('--primary', color);
+  root.style.setProperty(
+    '--primary-foreground',
+    resolveForeground(color, foregroundOverride)
+  );
+  root.style.setProperty('--primary-hover', adjustBrightness(color, -5));
+  root.style.setProperty('--primary-active', adjustBrightness(color, 10));
+  applyAccentPalette(color);
+  syncPwaThemeColor();
+}
+
+export function applyPrimaryColorWithoutTransitions(
+  color: string,
+  foregroundOverride: ForegroundOverride = 'auto'
+): void {
+  withoutTransitions(() => applyPrimaryColor(color, foregroundOverride));
+}
+
+export function applyFontSize(size: FontSize): void {
+  const root = getDocumentRoot();
+  if (root) root.dataset.fontSize = size;
+}
+
+export function getContrastForeground(hex: string): string {
+  return resolveForeground(hex, 'auto');
 }

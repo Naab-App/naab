@@ -22,28 +22,18 @@ function getRangeEventStyle(
   firstHour: number,
   lastHour: number,
   position: { column: number; totalColumns: number }
-): {
-  top: string;
-  height: string;
-  left: string;
-  width: string;
-} {
-  const startMinutes = segment.startMinutes;
-  const duration = segment.endMinutes - segment.startMinutes;
-  const firstHourMinutes = firstHour * 60;
+) {
   const visibleRangeMinutes = (lastHour - firstHour) * 60;
-  const topMinutes = startMinutes - firstHourMinutes;
-
-  const top = (topMinutes / visibleRangeMinutes) * 100;
-  const height = (duration / visibleRangeMinutes) * 100;
-
+  const top =
+    ((segment.startMinutes - firstHour * 60) / visibleRangeMinutes) * 100;
+  const height =
+    ((segment.endMinutes - segment.startMinutes) / visibleRangeMinutes) * 100;
   const width = 100 / position.totalColumns;
-  const left = position.column * width;
 
   return {
     top: `${top}%`,
     height: `${height}%`,
-    left: `${left}%`,
+    left: `${position.column * width}%`,
     width: `${width}%`
   };
 }
@@ -68,11 +58,6 @@ interface RangeDayColumnProps {
   resizeTopDeltaMinutes: number;
   disableDragDrop: boolean;
   pixelsPerHour: number;
-  sessionOverlapOrderByEventId?: ReadonlyMap<CalendarEvent['id'], number>;
-  forcedLaneSelection?: {
-    eventId: CalendarEvent['id'];
-    laneIndex: number | null;
-  } | null;
   onTimeSlotClick: (day: Date, hour: number, minute: number) => void;
   onTimeSlotRangeSelect?: (
     day: Date,
@@ -97,20 +82,14 @@ function areRangeDayColumnPropsEqual(
     previous.firstHour === next.firstHour &&
     previous.lastHour === next.lastHour &&
     previous.patientsCount === next.patientsCount &&
-    (previous.activeEventId ?? null) === (next.activeEventId ?? null) &&
+    previous.activeEventId === next.activeEventId &&
     previous.dragType === next.dragType &&
     previous.resizingEventId === next.resizingEventId &&
     previous.resizeDeltaMinutes === next.resizeDeltaMinutes &&
     previous.resizingTopEventId === next.resizingTopEventId &&
     previous.resizeTopDeltaMinutes === next.resizeTopDeltaMinutes &&
-    !!previous.disableDragDrop === !!next.disableDragDrop &&
+    previous.disableDragDrop === next.disableDragDrop &&
     previous.pixelsPerHour === next.pixelsPerHour &&
-    previous.sessionOverlapOrderByEventId ===
-      next.sessionOverlapOrderByEventId &&
-    previous.forcedLaneSelection?.eventId ===
-      next.forcedLaneSelection?.eventId &&
-    previous.forcedLaneSelection?.laneIndex ===
-      next.forcedLaneSelection?.laneIndex &&
     previous.onTimeSlotClick === next.onTimeSlotClick &&
     previous.onTimeSlotRangeSelect === next.onTimeSlotRangeSelect
   );
@@ -137,23 +116,22 @@ interface RangeTimeSlotGridProps {
 const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
   props: RangeTimeSlotGridProps
 ) {
-  const { pixelsPerHour, firstHour } = props;
-  const { canCreate, onTimeSlotClick, onTimeSlotRangeSelect, day } = props;
-  const showHalfHourDivider = pixelsPerHour > DEFAULT_PIXELS_PER_HOUR * 0.3;
+  const showHalfHourDivider =
+    props.pixelsPerHour > DEFAULT_PIXELS_PER_HOUR * 0.3;
 
   const handleClick = useCallback(
     (hour: number, minute: number) => {
-      if (!canCreate) return;
-      onTimeSlotClick(day, hour, minute);
+      if (!props.canCreate) return;
+      props.onTimeSlotClick(props.day, hour, minute);
     },
-    [canCreate, onTimeSlotClick, day]
+    [props.canCreate, props.onTimeSlotClick, props.day]
   );
 
   const handleRangeSelect = useCallback(
     (startMinute: number, endMinute: number) => {
-      onTimeSlotRangeSelect?.(day, startMinute, endMinute);
+      props.onTimeSlotRangeSelect?.(props.day, startMinute, endMinute);
     },
-    [onTimeSlotRangeSelect, day]
+    [props.onTimeSlotRangeSelect, props.day]
   );
 
   const {
@@ -161,22 +139,22 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
     previewRef,
     handleMouseDown,
     handleTouchStart,
-    handleTouchMove,
     handleTouchCancel,
     handleSlotClick
   } = useDragToCreate({
-    canCreate: canCreate && !!onTimeSlotRangeSelect,
-    firstHour,
-    pixelsPerHour,
+    canCreate: props.canCreate && !!props.onTimeSlotRangeSelect,
+    firstHour: props.firstHour,
+    pixelsPerHour: props.pixelsPerHour,
     onRangeSelect: handleRangeSelect,
     onClick: handleClick
   });
+
   const persistedPreviewStyleKey = usePendingVisitCreateStore((state) => {
     const style = getPersistedDragToCreatePreviewStyle({
       selection: state.selection,
       dayKey: props.dayKey,
-      firstHour,
-      pixelsPerHour,
+      firstHour: props.firstHour,
+      pixelsPerHour: props.pixelsPerHour,
       timeZone: props.timeZone
     });
 
@@ -196,7 +174,6 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
       className="absolute inset-0 [&[data-drag-to-create-active=true]_[data-drag-to-create-persisted-preview]]:hidden"
       onMouseDown={handleMouseDown}
       onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
       onTouchCancel={handleTouchCancel}
     >
       {props.hours.map((hour, hourIndex) => {
@@ -215,27 +192,25 @@ const RangeTimeSlotGrid = memo(function RangeTimeSlotGrid(
               isOffHours && 'bg-muted/50 calendar-off-hours'
             )}
             style={{
-              height: `${pixelsPerHour}px`,
-              transform: `translateY(${hourIndex * pixelsPerHour}px)`
+              height: `${props.pixelsPerHour}px`,
+              transform: `translateY(${hourIndex * props.pixelsPerHour}px)`
             }}
           >
             {hourIndex !== 0 && (
               <div className="pointer-events-none absolute inset-x-0 top-0 border-b border-border/60" />
             )}
-            {canCreate &&
-              CLICK_SLOT_MINUTES.map((minute) => {
-                return (
-                  <div
-                    key={minute}
-                    className="absolute inset-x-0 cursor-pointer"
-                    style={{
-                      top: `${(minute / 60) * pixelsPerHour}px`,
-                      height: `${pixelsPerHour / CLICK_SLOTS_PER_HOUR}px`
-                    }}
-                    onClick={() => handleSlotClick(hour, minute)}
-                  />
-                );
-              })}
+            {props.canCreate &&
+              CLICK_SLOT_MINUTES.map((minute) => (
+                <div
+                  key={minute}
+                  className="absolute inset-x-0 cursor-pointer"
+                  style={{
+                    top: `${(minute / 60) * props.pixelsPerHour}px`,
+                    height: `${props.pixelsPerHour / CLICK_SLOTS_PER_HOUR}px`
+                  }}
+                  onClick={() => handleSlotClick(hour, minute)}
+                />
+              ))}
             {showHalfHourDivider && (
               <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed border-border" />
             )}
@@ -261,26 +236,9 @@ export const RangeDayColumn = memo(function RangeDayColumn(
   props: RangeDayColumnProps
 ) {
   const overlapLayout = useMemo(
-    () =>
-      calculateOverlapLayout(props.allSegments, {
-        orderOverrides: props.sessionOverlapOrderByEventId,
-        forcedLane:
-          props.forcedLaneSelection?.laneIndex !== null &&
-          props.forcedLaneSelection?.laneIndex !== undefined
-            ? {
-                eventId: props.forcedLaneSelection.eventId,
-                laneIndex: props.forcedLaneSelection.laneIndex
-              }
-            : null
-      }),
-    [
-      props.allSegments,
-      props.sessionOverlapOrderByEventId,
-      props.forcedLaneSelection?.eventId,
-      props.forcedLaneSelection?.laneIndex
-    ]
+    () => calculateOverlapLayout(props.allSegments),
+    [props.allSegments]
   );
-
   const canCreate = props.patientsCount > 0;
 
   return (
@@ -303,34 +261,33 @@ export const RangeDayColumn = memo(function RangeDayColumn(
           column: 0,
           totalColumns: 1
         };
-        const style = getRangeEventStyle(
-          segment,
-          props.firstHour,
-          props.lastHour,
-          position
-        );
-        const isBeingResized =
-          props.resizingEventId === segment.id && props.dragType === 'resize';
-        const isBeingResizedTop =
-          props.resizingTopEventId === segment.id &&
-          props.dragType === 'resize-top';
+        const isResize =
+          props.dragType === 'resize' && props.resizingEventId === segment.id;
+        const isResizeTop =
+          props.dragType === 'resize-top' &&
+          props.resizingTopEventId === segment.id;
 
         return (
           <div
             key={segment.segmentKey}
             className="absolute z-10 px-0.5 hover:z-15"
-            style={style}
+            style={getRangeEventStyle(
+              segment,
+              props.firstHour,
+              props.lastHour,
+              position
+            )}
           >
             <DraggableEventBadge
               event={segment.event}
               dragInstanceId={segment.dragInstanceId}
               displayStartDate={segment.startDate}
               displayEndDate={segment.endDate}
-              isResizing={isBeingResized}
-              resizeDeltaMinutes={isBeingResized ? props.resizeDeltaMinutes : 0}
-              isResizingTop={isBeingResizedTop}
+              isResizing={isResize}
+              resizeDeltaMinutes={isResize ? props.resizeDeltaMinutes : 0}
+              isResizingTop={isResizeTop}
               resizeTopDeltaMinutes={
-                isBeingResizedTop ? props.resizeTopDeltaMinutes : 0
+                isResizeTop ? props.resizeTopDeltaMinutes : 0
               }
               showResizeTopHandle={segment.isStartSegment}
               showResizeBottomHandle={segment.isEndSegment}

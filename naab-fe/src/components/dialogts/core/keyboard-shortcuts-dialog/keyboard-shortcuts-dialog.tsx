@@ -10,11 +10,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useHasConnectionIssue } from '@/hooks/core/online-status';
-import {
-  useIsBigCalendarPage,
-  useIsTablePage,
-  useIsTeethDiagramPage
-} from '@/hooks/core/page-mounted';
+import { usePageMountVisibility } from '@/hooks/core/page-mounted';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
 const SHORTCUT_GROUPS: ShortcutGroup[] = [
@@ -84,9 +80,11 @@ export function KeyboardShortcutsDialog() {
   const open = () => openFn('keyboardShortcuts');
   const close = () => closeFn('keyboardShortcuts');
   const hasConnectionIssue = useHasConnectionIssue();
-  const isTablePage = useIsTablePage();
-  const isBigCalendarPage = useIsBigCalendarPage();
-  const isTeethDiagramPage = useIsTeethDiagramPage();
+  const {
+    isTablePage,
+    isBigCalendarPage,
+    isTeethDiagramPage
+  } = usePageMountVisibility();
   const isAppearanceSettingsTab = useRouterState({
     select: (state) =>
       state.location.pathname === '/settings' &&

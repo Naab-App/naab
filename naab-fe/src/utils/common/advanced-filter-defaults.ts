@@ -5,33 +5,35 @@ import type {
 } from '@/@types/common/advanced-filters';
 import { OPERATORS_BY_TYPE } from '@/@types/common/advanced-filters';
 
-const NO_VALUE_OPERATORS: FilterOperator[] = [
+const NO_VALUE_OPS = new Set<FilterOperator>([
   'isEmpty',
   'isNotEmpty',
   'isTrue',
   'isFalse'
-];
+]);
 
-const MULTI_VALUE_OPERATORS: FilterOperator[] = ['isAnyOf', 'isNoneOf'];
+const MULTI_VALUE_OPS = new Set<FilterOperator>(['isAnyOf', 'isNoneOf']);
 
 export function isNoValueOperator(operator: FilterOperator): boolean {
-  return NO_VALUE_OPERATORS.includes(operator);
+  return NO_VALUE_OPS.has(operator);
 }
 
 function isMultiValueOperator(operator: FilterOperator): boolean {
-  return MULTI_VALUE_OPERATORS.includes(operator);
+  return MULTI_VALUE_OPS.has(operator);
+}
+
+function isEmptyRuleValue(value: FilterRule['value']): boolean {
+  return value === '' || (Array.isArray(value) && value.length === 0);
 }
 
 export function getDefaultOperatorForField(
   fields: FilterFieldDefinition[],
   fieldId: string
 ): FilterOperator {
-  const field = fields.find((item) => item.id === fieldId);
+  const field = fields.find((f) => f.id === fieldId);
   if (!field) return 'contains';
 
-  const operators = OPERATORS_BY_TYPE[field.type];
-
-  return operators[0]?.value ?? 'contains';
+  return OPERATORS_BY_TYPE[field.type][0]?.value ?? 'contains';
 }
 
 export function getDefaultValueForField(
@@ -39,50 +41,36 @@ export function getDefaultValueForField(
   fieldId: string,
   operator: FilterOperator
 ): FilterRule['value'] {
-  if (isNoValueOperator(operator)) {
-    return '';
-  }
+  if (isNoValueOperator(operator)) return '';
 
-  const emptyValue = isMultiValueOperator(operator) ? [] : '';
-  const field = fields.find((item) => item.id === fieldId);
-  if (field?.type !== 'enum') {
-    return emptyValue;
-  }
+  const empty = isMultiValueOperator(operator) ? [] : '';
+  const field = fields.find((f) => f.id === fieldId);
+  const first =
+    field?.type === 'enum' ? field.options?.[0]?.value : undefined;
+  if (first === undefined) return empty;
 
-  const firstOptionValue = field.options?.[0]?.value;
-  if (firstOptionValue === undefined) {
-    return emptyValue;
-  }
-
-  return isMultiValueOperator(operator) ? [firstOptionValue] : firstOptionValue;
-}
-
-function isEmptyRuleValue(value: FilterRule['value']): boolean {
-  return value === '' || (Array.isArray(value) && value.length === 0);
+  return isMultiValueOperator(operator) ? [first] : first;
 }
 
 function toMultiValue(
   value: FilterRule['value'],
-  fallbackValue: FilterRule['value']
+  fallback: FilterRule['value']
 ): string[] {
-  const fallback = Array.isArray(fallbackValue) ? fallbackValue : [];
+  const fb = Array.isArray(fallback) ? fallback : [];
+  if (Array.isArray(value)) return value.length > 0 ? value : fb;
 
-  if (Array.isArray(value)) {
-    return value.length > 0 ? value : fallback;
-  }
-
-  return value === '' ? fallback : [String(value)];
+  return value === '' ? fb : [String(value)];
 }
 
 function toSingleValue(
   value: FilterRule['value'],
-  fallbackValue: FilterRule['value']
+  fallback: FilterRule['value']
 ): FilterRule['value'] {
   if (!Array.isArray(value)) {
-    return isEmptyRuleValue(value) ? fallbackValue : value;
+    return isEmptyRuleValue(value) ? fallback : value;
   }
 
-  return value.length > 0 ? value[0] : fallbackValue;
+  return value.length > 0 ? value[0] : fallback;
 }
 
 export function getRuleValueForOperator(
@@ -90,24 +78,17 @@ export function getRuleValueForOperator(
   rule: Pick<FilterRule, 'field' | 'operator' | 'value'>,
   nextOperator: FilterOperator
 ): FilterRule['value'] {
-  const fallbackValue = getDefaultValueForField(
-    fields,
-    rule.field,
-    nextOperator
-  );
+  const fallback = getDefaultValueForField(fields, rule.field, nextOperator);
+  if (isNoValueOperator(nextOperator)) return '';
 
-  if (isNoValueOperator(nextOperator)) {
-    return '';
+  const sameArity =
+    isMultiValueOperator(rule.operator) ===
+    isMultiValueOperator(nextOperator);
+  if (sameArity) {
+    return isEmptyRuleValue(rule.value) ? fallback : rule.value;
   }
 
-  const wasMultiValue = isMultiValueOperator(rule.operator);
-  const isNextMultiValue = isMultiValueOperator(nextOperator);
-
-  if (wasMultiValue === isNextMultiValue) {
-    return isEmptyRuleValue(rule.value) ? fallbackValue : rule.value;
-  }
-
-  return isNextMultiValue
-    ? toMultiValue(rule.value, fallbackValue)
-    : toSingleValue(rule.value, fallbackValue);
+  return isMultiValueOperator(nextOperator)
+    ? toMultiValue(rule.value, fallback)
+    : toSingleValue(rule.value, fallback);
 }

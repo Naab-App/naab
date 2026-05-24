@@ -1,7 +1,6 @@
 import { ImageIcon } from '@phosphor-icons/react';
 import { CachedImage } from '@/components/common/cached-image';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
-import { getAttachmentPreviewSrc } from '@/components/pages/_app/patient-detail/tab-patient-information/attachment-preview-src';
 import type {
   PatientAttachment,
   PatientAttachmentsHook
@@ -17,7 +16,7 @@ interface ImagePreviewDialogProps {
 export function ImagePreviewDialog(props: ImagePreviewDialogProps) {
   const attachment = props.attachment;
   if (!attachment) return null;
-  const previewImageSrc = getAttachmentPreviewSrc(attachment);
+  const previewImageSrc = attachment.thumbnailUrl ?? attachment.url;
 
   return (
     <DialogWrapper

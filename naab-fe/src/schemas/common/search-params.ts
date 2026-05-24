@@ -1,119 +1,121 @@
+import { VERIFICATION_CODE_LENGTH } from '@naab/shared/validation';
 import { ALL_BRANCH_STOCK_SCOPE_VALUE } from '@/stores/stock-branch-scope';
 
-type SearchParamParser<T> = (value: unknown) => T;
-type SearchValidatorShape = Record<string, SearchParamParser<unknown>>;
-type ParserValue<T> = T extends SearchParamParser<infer Value> ? Value : never;
-
-type SearchValidatorResult<T extends SearchValidatorShape> = {
-  [K in keyof T as undefined extends ParserValue<T[K]> ? K : never]?: Exclude<
-    ParserValue<T[K]>,
+type Parser<T> = (value: unknown) => T;
+type Shape = Record<string, Parser<unknown>>;
+type Value<P> = P extends Parser<infer V> ? V : never;
+type Result<S extends Shape> = {
+  [K in keyof S as undefined extends Value<S[K]> ? K : never]?: Exclude<
+    Value<S[K]>,
     undefined
   >;
 } & {
-  [K in keyof T as undefined extends ParserValue<T[K]>
-    ? never
-    : K]: ParserValue<T[K]>;
+  [K in keyof S as undefined extends Value<S[K]> ? never : K]: Value<S[K]>;
 };
 
-const uuidPattern =
+const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const ISO_DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
+const VERIFICATION_CODE_DIGITS = /^[0-9]+$/;
 
-function getSearchString(value: unknown): string | undefined {
-  const resolved = Array.isArray(value) ? value[0] : value;
-  if (resolved == null) return undefined;
-  if (typeof resolved !== 'string')
+function searchString(value: unknown): string | undefined {
+  const raw = Array.isArray(value) ? value[0] : value;
+  if (raw == null) return undefined;
+  if (typeof raw !== 'string')
     throw new Error('Invalid search parameter value');
-  const trimmed = resolved.trim();
+  const trimmed = raw.trim();
 
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
-function parseOptionalString(
-  value: unknown,
-  validate: (parsed: string) => boolean,
-  errorMessage: string
-): string | undefined {
-  const parsed = getSearchString(value);
-  if (parsed === undefined) return undefined;
-  if (!validate(parsed)) throw new Error(errorMessage);
+function optionalMatch(
+  test: (value: string) => boolean,
+  message: string
+): Parser<string | undefined> {
+  return (value) => {
+    const parsed = searchString(value);
+    if (parsed === undefined) return undefined;
+    if (!test(parsed)) throw new Error(message);
 
-  return parsed;
+    return parsed;
+  };
 }
 
-export function createSearchValidator<T extends SearchValidatorShape>(
-  shape: T
-) {
-  return (search: Record<string, unknown>): SearchValidatorResult<T> => {
+export function createSearchValidator<S extends Shape>(shape: S) {
+  return (search: Record<string, unknown>): Result<S> => {
     const result: Record<string, unknown> = {};
-    for (const key of Object.keys(shape) as Array<keyof T>) {
+    for (const key of Object.keys(shape) as Array<keyof S>) {
       const parsed = shape[key](search[key as string]);
       if (parsed !== undefined) result[key as string] = parsed;
     }
 
-    return result as SearchValidatorResult<T>;
+    return result as Result<S>;
   };
 }
 
-export const optionalStringSearchParam: SearchParamParser<string | undefined> =
-  getSearchString;
+export const optionalStringSearchParam = searchString;
 
-export const optionalUuidSearchParam: SearchParamParser<string | undefined> = (
-  value
-) =>
-  parseOptionalString(
-    value,
-    (v) => uuidPattern.test(v),
-    'Invalid UUID search parameter'
-  );
+export const optionalUuidSearchParam = optionalMatch(
+  (value) => UUID.test(value),
+  'Invalid UUID search parameter'
+);
 
-export const optionalStockPageBranchIdSearchParam: SearchParamParser<
-  string | undefined
-> = (value) =>
-  parseOptionalString(
-    value,
-    (v) => v === ALL_BRANCH_STOCK_SCOPE_VALUE || uuidPattern.test(v),
-    'Invalid stock branch search parameter'
-  );
+export const optionalStockPageBranchIdSearchParam = optionalMatch(
+  (value) => value === ALL_BRANCH_STOCK_SCOPE_VALUE || UUID.test(value),
+  'Invalid stock branch search parameter'
+);
 
-export const optionalEmailSearchParam: SearchParamParser<string | undefined> = (
-  value
-) =>
-  parseOptionalString(
-    value,
-    (v) => emailPattern.test(v),
-    'Invalid email search parameter'
+export const optionalEmailSearchParam = optionalMatch(
+  (value) => EMAIL.test(value),
+  'Invalid email search parameter'
+);
+
+export const optionalIsoDateSearchParam = optionalMatch((value) => {
+  const match = ISO_DAY.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  const date = new Date(year, month - 1, day);
+
+  return (
+    date.getFullYear() === year &&
+    date.getMonth() === month - 1 &&
+    date.getDate() === day
   );
+}, 'Invalid calendar day search parameter');
+
+export const optionalVerificationCodeSearchParam = optionalMatch(
+  (value) =>
+    value.length === VERIFICATION_CODE_LENGTH &&
+    VERIFICATION_CODE_DIGITS.test(value),
+  'Invalid verification code search parameter'
+);
 
 export function optionalEnumSearchParam<const T extends string>(
   values: readonly [T, ...T[]]
-): SearchParamParser<T | undefined> {
+): Parser<T | undefined> {
   const allowed = new Set<string>(values);
 
-  return (value) => {
-    const parsed = getSearchString(value);
-    if (parsed === undefined) return undefined;
-    if (!allowed.has(parsed)) throw new Error('Invalid enum search parameter');
-
-    return parsed as T;
-  };
+  return optionalMatch(
+    (value) => allowed.has(value),
+    'Invalid enum search parameter'
+  ) as Parser<T | undefined>;
 }
 
 export function optionalLiteralSearchParam<const T extends string>(
   literal: T
-): SearchParamParser<T | undefined> {
-  return (value) => {
-    const parsed = getSearchString(value);
-    if (parsed === undefined) return undefined;
-    if (parsed !== literal) throw new Error('Invalid literal search parameter');
-
-    return literal;
-  };
+): Parser<T | undefined> {
+  return optionalMatch(
+    (value) => value === literal,
+    'Invalid literal search parameter'
+  ) as Parser<T | undefined>;
 }
 
 export function withDefaultSearchParam<T>(
-  parser: SearchParamParser<T | undefined>,
+  parser: Parser<T | undefined>,
   defaultValue: T
-): SearchParamParser<T> {
+): Parser<T> {
   return (value) => parser(value) ?? defaultValue;
 }

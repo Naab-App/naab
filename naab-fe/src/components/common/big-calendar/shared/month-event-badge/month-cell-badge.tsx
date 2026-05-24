@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, KeyboardEvent, MouseEvent } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
   CheckCircleIcon,
@@ -29,62 +29,78 @@ interface MonthCellBadgeProps {
   enableHoverState: boolean;
   className?: string;
   style?: CSSProperties;
-  onKeyDown: (e: React.KeyboardEvent) => void;
-  onClick: (e: React.MouseEvent<HTMLDivElement>) => void;
+  onKeyDown: (e: KeyboardEvent) => void;
+  onClick: (e: MouseEvent<HTMLDivElement>) => void;
+}
+
+function resolveStatusIcon(
+  isReadOnly: boolean,
+  patientArrived: boolean,
+  isLate: boolean
+) {
+  if (isReadOnly) {
+    return <LockIcon weight="fill" color="white" />;
+  }
+  if (patientArrived) {
+    return <CheckCircleIcon weight="fill" className="size-3 text-white" />;
+  }
+  if (isLate) {
+    return <ClockIcon weight="fill" color="white" />;
+  }
+
+  return <ToothIcon weight="fill" color="white" />;
+}
+
+function monthCellBadgeClassName(
+  props: Pick<
+    MonthCellBadgeProps,
+    | 'isLate'
+    | 'doctorColor'
+    | 'isSelected'
+    | 'enableHoverState'
+    | 'isHighlighted'
+    | 'showFocusRing'
+    | 'className'
+  >
+) {
+  const hasDoctorColor = Boolean(props.doctorColor);
+
+  return cn(
+    'group/badge relative mx-1 flex h-full select-none rounded-md px-2 py-1 text-xs cursor-pointer transition-colors',
+    props.isLate
+      ? cn(
+          'text-slate-600 border border-slate-300 bg-slate-50',
+          props.enableHoverState && 'hover:bg-slate-100'
+        )
+      : hasDoctorColor
+        ? 'border'
+        : 'text-primary border border-primary/15',
+    !props.isLate &&
+      !hasDoctorColor &&
+      (props.isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
+    !props.isLate &&
+      !hasDoctorColor &&
+      props.enableHoverState &&
+      'hover:bg-primary-light-active/80',
+    props.isHighlighted &&
+      '!bg-primary/15 ring-2 ring-primary/35 duration-300',
+    'focus:outline-none focus-visible:outline-none',
+    props.showFocusRing && 'focus-visible:ring-1 focus-visible:ring-ring',
+    props.className
+  );
 }
 
 export function MonthCellBadge(props: MonthCellBadgeProps) {
   const calendar = useCalendarContext();
-  const isDragging = calendar.activeEventId !== null;
   const patientArrived = calendar.getEffectivePatientArrived(props.event);
-
-  const monthCellIcon = props.isReadOnly ? (
-    <LockIcon weight="fill" color="white" />
-  ) : patientArrived ? (
-    <CheckCircleIcon weight="fill" className="size-3 text-white" />
-  ) : props.isLate ? (
-    <ClockIcon weight="fill" color="white" />
-  ) : (
-    <ToothIcon weight="fill" color="white" />
-  );
-
-  const monthCellIconContainerClass = props.isLate
-    ? 'bg-slate-500'
-    : !props.doctorColor && 'bg-primary/80';
-
-  const monthCellIconContainerStyle = getIconContainerStyle(
-    props.doctorColor,
-    props.isLate
-  );
+  const isDragging = calendar.activeEventId !== null;
+  const hasDoctorColor = Boolean(props.doctorColor);
 
   return (
     <EventContextMenu event={props.event} isDragging={isDragging}>
       <div
-        role="button"
         tabIndex={0}
-        className={cn(
-          'group/badge relative mx-1 flex h-full select-none rounded-md px-2 py-1 text-xs cursor-pointer transition-colors',
-          props.isLate
-            ? cn(
-                'text-slate-600 border border-slate-300 bg-slate-50 transition-colors',
-                props.enableHoverState && 'hover:bg-slate-100'
-              )
-            : props.doctorColor
-              ? 'border'
-              : 'text-primary border border-primary/15',
-          !props.isLate &&
-            !props.doctorColor &&
-            (props.isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
-          !props.isLate &&
-            !props.doctorColor &&
-            props.enableHoverState &&
-            'hover:bg-primary-light-active/80',
-          props.isHighlighted &&
-            '!bg-primary/15 ring-2 ring-primary/35 transition-colors duration-300',
-          'focus:outline-none focus-visible:outline-none',
-          props.showFocusRing && 'focus-visible:ring-1 focus-visible:ring-ring',
-          props.className
-        )}
+        className={monthCellBadgeClassName(props)}
         style={{
           ...props.style,
           ...getDoctorColorStyles(props.doctorColor, props.isLate)
@@ -101,17 +117,19 @@ export function MonthCellBadge(props: MonthCellBadgeProps) {
             <div
               className={cn(
                 'size-4.5 shrink-0 rounded-lg flex justify-center items-center',
-                monthCellIconContainerClass
+                props.isLate ? 'bg-slate-500' : !hasDoctorColor && 'bg-primary/80'
               )}
-              style={monthCellIconContainerStyle}
+              style={getIconContainerStyle(props.doctorColor, props.isLate)}
             >
-              {monthCellIcon}
+              {resolveStatusIcon(
+                props.isReadOnly,
+                patientArrived,
+                props.isLate
+              )}
             </div>
           </div>
           <TruncateText
-            className={cn(
-              props.isLate ? 'text-slate-500' : 'text-text-secondary'
-            )}
+            className={props.isLate ? 'text-slate-500' : 'text-text-secondary'}
           >
             {props.timeLabel}
           </TruncateText>

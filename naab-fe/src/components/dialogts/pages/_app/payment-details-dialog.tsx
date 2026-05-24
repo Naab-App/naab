@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import type { UsePaymentDetailsDialogHook } from '@/hooks/pages/_app/sales/payment-details-dialog';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDateLong, formatTime } from '@/utils/common/date-format';
-import { invoiceNumberOrDash } from '@/utils/common/format-invoice-display';
+import { invoiceNumberOrDash } from '@naab/shared/invoice-display';
 
 interface PaymentDetailsDialogProps {
   paymentDetailsDialog: UsePaymentDetailsDialogHook;

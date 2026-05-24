@@ -5,6 +5,8 @@ import { prefetchDirectWarmupQueries } from '@/lib/convex/data/warmup/prefetch-d
 import type { QueryClient } from '@tanstack/react-query';
 import { isBrowserOffline } from '@/utils/common/network-status';
 
+const activeClinicQuery = clinicQueries.active(undefined, true);
+
 function warnAppRouteData(message: string, error?: unknown): void {
   if (!import.meta.env.DEV) {
     return;
@@ -19,32 +21,30 @@ function warnAppRouteData(message: string, error?: unknown): void {
   console.warn(`[app-route-data] ${message}`);
 }
 
+function readCachedActiveClinicId(queryClient: QueryClient): string | null {
+  const cached = queryClient.getQueryData<ActiveClinicResponse | null>(
+    activeClinicQuery.queryKey
+  );
+
+  return cached?.id ?? null;
+}
+
 async function fetchActiveClinicId(
   queryClient: QueryClient
 ): Promise<string | null> {
-  if (isBrowserOffline()) {
-    const cached = queryClient.getQueryData<ActiveClinicResponse | null>(
-      clinicQueries.active(undefined, true).queryKey
-    );
+  if (!isBrowserOffline()) {
+    try {
+      const activeClinic = await queryClient.fetchQuery({
+        ...activeClinicQuery
+      });
 
-    return cached?.id ?? null;
+      return activeClinic?.id ?? null;
+    } catch (error) {
+      warnAppRouteData('active clinic fetch failed', error);
+    }
   }
 
-  try {
-    const activeClinic = await queryClient.fetchQuery({
-      ...clinicQueries.active(undefined, true)
-    });
-
-    return activeClinic?.id ?? null;
-  } catch (error) {
-    warnAppRouteData('active clinic fetch failed', error);
-
-    const cached = queryClient.getQueryData<ActiveClinicResponse | null>(
-      clinicQueries.active(undefined, true).queryKey
-    );
-
-    return cached?.id ?? null;
-  }
+  return readCachedActiveClinicId(queryClient);
 }
 
 /**

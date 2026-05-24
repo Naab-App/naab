@@ -5,17 +5,12 @@ import { Button } from '@/components/ui/button';
 import { SESSION_RECORDING_RRWEB_BLOCK_CLASS } from '@/constants/core/session-recording-rrweb-block';
 import { cn } from '@/utils/common/cn';
 
+const FADE = { duration: 0.3 } as const;
+
 interface SessionRecordingOverlayProps {
   isRecording: boolean;
   elapsed: number;
   onStop: () => void;
-}
-
-function formatElapsed(seconds: number): string {
-  const mins = Math.floor(seconds / 60);
-  const secs = seconds % 60;
-
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
 export function SessionRecordingOverlay(props: SessionRecordingOverlayProps) {
@@ -24,54 +19,45 @@ export function SessionRecordingOverlay(props: SessionRecordingOverlayProps) {
   return (
     <AnimatePresence>
       {props.isRecording && (
-        <>
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.3 }}
+        <motion.div
+          key="session-recording-overlay"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={FADE}
+          className={cn(
+            SESSION_RECORDING_RRWEB_BLOCK_CLASS,
+            'pointer-events-none fixed inset-0 z-[9998] rounded-sm ring-[3px] ring-inset ring-red-500/50 shadow-[inset_0_0_20px_0_rgba(239,68,68,0.1)]'
+          )}
+        >
+          <div
             className={cn(
               SESSION_RECORDING_RRWEB_BLOCK_CLASS,
-              'fixed inset-0 z-[9998] pointer-events-none rounded-sm'
-            )}
-            style={{
-              boxShadow:
-                'inset 0 0 0 3px rgba(239, 68, 68, 0.5), inset 0 0 20px 0 rgba(239, 68, 68, 0.1)'
-            }}
-          />
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className={cn(
-              SESSION_RECORDING_RRWEB_BLOCK_CLASS,
-              'fixed bottom-5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-[9999] flex items-center gap-3 rounded-xl border border-border-default bg-background-base ps-4 pe-2 py-2 shadow-lg'
+              'pointer-events-auto fixed bottom-5 inset-x-0 mx-auto flex w-fit items-center gap-3 rounded-xl border border-border-default bg-background-base py-2 ps-4 pe-2 shadow-lg'
             )}
           >
             <span className="relative flex size-3">
               <span className="absolute inline-flex size-full animate-ping rounded-full bg-red-400 opacity-75" />
               <span className="relative inline-flex size-3 rounded-full bg-red-500" />
             </span>
-            <span className="text-sm font-semibold text-text-primary tracking-wide select-none">
+            <span className="text-sm font-semibold tracking-wide text-text-primary select-none">
               {t('sessionRecording.recording')}
             </span>
-            <span className="text-sm font-mono text-text-secondary tabular-nums select-none">
-              {formatElapsed(props.elapsed)}
+            <span className="font-mono text-sm text-text-secondary tabular-nums select-none">
+              {`${String(Math.floor(props.elapsed / 60)).padStart(2, '0')}:${String(props.elapsed % 60).padStart(2, '0')}`}
             </span>
-            <div className="w-px h-5 bg-border-default" />
+            <div className="h-5 w-px bg-border-default" />
             <Button
-              type="button"
               variant="destructive"
               size="sm"
-              className="h-7 px-2 text-xs font-medium gap-x-2"
+              className="h-7 gap-x-2 px-2 text-xs font-medium"
               onClick={props.onStop}
             >
               <StopIcon size={14} weight="fill" />
               {t('sessionRecording.stop')}
             </Button>
-          </motion.div>
-        </>
+          </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

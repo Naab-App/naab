@@ -1,26 +1,20 @@
 import type { AuthedQueryCtx, ClinicQueryCtx } from "../../functions";
 import { collectAdminWarmupEntriesForPath } from "./adminHandlers";
 import { collectAppWarmupEntriesForPath } from "./handlers";
-import { createClinicWarmupRunner } from "./runner";
+import type { WarmupQueryRunner } from "./runner";
 import {
   isAdminWarmupPath,
   isAppWarmupPath,
   normalizeWarmupPathname,
-} from "./paths";
+} from "@naab/shared/warmup-paths";
 import type { WarmupClientHints, WarmupEntry, WarmupForPathsResult } from "./types";
 
-function stableWarmupArgsKey(args: unknown): string {
-  return JSON.stringify(args, (_key, value) =>
-    typeof value === "bigint" ? value.toString() : value,
-  );
-}
-
-export function dedupeWarmupEntries(entries: WarmupEntry[]): WarmupEntry[] {
+function dedupeWarmupEntries(entries: WarmupEntry[]): WarmupEntry[] {
   const seen = new Set<string>();
   const deduped: WarmupEntry[] = [];
 
   for (const entry of entries) {
-    const key = `${entry.ref}:${stableWarmupArgsKey(entry.args)}`;
+    const key = `${entry.ref}:${JSON.stringify(entry.args)}`;
     if (seen.has(key)) {
       continue;
     }
@@ -31,68 +25,56 @@ export function dedupeWarmupEntries(entries: WarmupEntry[]): WarmupEntry[] {
   return deduped;
 }
 
-export async function collectAppWarmup(
-  ctx: ClinicQueryCtx,
+async function collectWarmupForPaths<T extends string>(
   paths: string[],
-  hints?: WarmupClientHints,
+  isPathSupported: (path: string) => path is T,
+  collectForPath: (path: T) => Promise<WarmupEntry[]>,
 ): Promise<WarmupForPathsResult> {
   const entries: WarmupEntry[] = [];
   const skippedPaths: string[] = [];
-  const runner = createClinicWarmupRunner(
-    (query, args) => ctx.runQuery(query, args),
-  );
 
   for (const rawPath of paths) {
     const path = normalizeWarmupPathname(rawPath);
-    if (!isAppWarmupPath(path)) {
+    if (!isPathSupported(path)) {
       skippedPaths.push(path);
       continue;
     }
 
     try {
-      const pathEntries = await collectAppWarmupEntriesForPath(
-        runner,
-        ctx.clinicId,
-        path,
-        hints,
-        ctx.dentistId,
-      );
-      entries.push(...pathEntries);
+      entries.push(...(await collectForPath(path)));
     } catch {
       skippedPaths.push(path);
     }
   }
 
-  return {
-    entries: dedupeWarmupEntries(entries),
-    skippedPaths,
+  return { entries: dedupeWarmupEntries(entries), skippedPaths };
+}
+
+export async function collectAppWarmup(
+  ctx: ClinicQueryCtx,
+  paths: string[],
+  hints?: WarmupClientHints,
+): Promise<WarmupForPathsResult> {
+  const runner: WarmupQueryRunner = {
+    runQuery: (query, args) => ctx.runQuery(query, args),
   };
+
+  return collectWarmupForPaths(paths, isAppWarmupPath, (path) =>
+    collectAppWarmupEntriesForPath(
+      runner,
+      ctx.clinicId,
+      path,
+      hints,
+      ctx.dentistId,
+    ),
+  );
 }
 
 export async function collectAdminWarmup(
   ctx: AuthedQueryCtx,
   paths: string[],
 ): Promise<WarmupForPathsResult> {
-  const entries: WarmupEntry[] = [];
-  const skippedPaths: string[] = [];
-
-  for (const rawPath of paths) {
-    const path = normalizeWarmupPathname(rawPath);
-    if (!isAdminWarmupPath(path)) {
-      skippedPaths.push(path);
-      continue;
-    }
-
-    try {
-      const pathEntries = await collectAdminWarmupEntriesForPath(ctx, path);
-      entries.push(...pathEntries);
-    } catch {
-      skippedPaths.push(path);
-    }
-  }
-
-  return {
-    entries: dedupeWarmupEntries(entries),
-    skippedPaths,
-  };
+  return collectWarmupForPaths(paths, isAdminWarmupPath, (path) =>
+    collectAdminWarmupEntriesForPath(ctx, path),
+  );
 }

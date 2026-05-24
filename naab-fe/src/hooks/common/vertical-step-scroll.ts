@@ -1,6 +1,5 @@
 import { type RefObject, useCallback, useEffect, useState } from 'react';
-
-const SCROLL_EDGE_EPSILON = 2;
+import { SCROLL_EDGE_EPSILON } from '@/utils/common/rtl-scroll';
 
 type ScrollDirection = 'up' | 'down';
 
@@ -13,29 +12,27 @@ interface VerticalStepScroll {
 
 type BoundaryHide = Pick<VerticalStepScroll, 'hideTopHint' | 'hideBottomHint'>;
 
-const CLEARED_BOUNDARY_HIDE: BoundaryHide = {
-  hideTopHint: false,
-  hideBottomHint: false
-};
+const NO_HIDE: BoundaryHide = { hideTopHint: false, hideBottomHint: false };
 
-const maxScrollTop = (container: HTMLElement) =>
-  Math.max(0, container.scrollHeight - container.clientHeight);
+const boundaryEqual = (a: BoundaryHide, b: BoundaryHide) =>
+  a.hideTopHint === b.hideTopHint && a.hideBottomHint === b.hideBottomHint;
+
+function getMaxScrollTop(container: HTMLElement): number {
+  return Math.max(0, container.scrollHeight - container.clientHeight);
+}
 
 function getItemStepDistance(container: HTMLElement): number {
-  const offsets = [...container.children]
+  const offsets = Array.from(container.children)
     .filter((child): child is HTMLElement => child instanceof HTMLElement)
     .map((child) => child.offsetTop)
     .sort((a, b) => a - b);
-  let minDistance = Number.POSITIVE_INFINITY;
 
+  let minGap = Number.POSITIVE_INFINITY;
   for (let index = 1; index < offsets.length; index += 1) {
-    const distance = offsets[index]! - offsets[index - 1]!;
-    if (distance > SCROLL_EDGE_EPSILON) {
-      minDistance = Math.min(minDistance, distance);
-    }
+    const gap = offsets[index]! - offsets[index - 1]!;
+    if (gap > SCROLL_EDGE_EPSILON) minGap = Math.min(minGap, gap);
   }
-
-  if (Number.isFinite(minDistance)) return minDistance;
+  if (Number.isFinite(minGap)) return minGap;
 
   const firstItem = container.children[0];
 
@@ -44,58 +41,42 @@ function getItemStepDistance(container: HTMLElement): number {
     : container.clientHeight;
 }
 
-function updateBoundaryHide(
-  setBoundaryHide: (update: (previous: BoundaryHide) => BoundaryHide) => void,
-  deriveNext: (previous: BoundaryHide) => BoundaryHide
-) {
-  setBoundaryHide((previous) => {
-    const next = deriveNext(previous);
-
-    return previous.hideTopHint === next.hideTopHint &&
-      previous.hideBottomHint === next.hideBottomHint
-      ? previous
-      : next;
-  });
-}
-
 export function useVerticalStepScroll(
   containerRef: RefObject<HTMLElement | null>
 ): VerticalStepScroll {
-  const [boundaryHide, setBoundaryHide] = useState(CLEARED_BOUNDARY_HIDE);
-
-  const clearBoundaryHide = useCallback(
-    () =>
-      setBoundaryHide((previous) =>
-        previous.hideTopHint || previous.hideBottomHint
-          ? CLEARED_BOUNDARY_HIDE
-          : previous
-      ),
-    []
-  );
+  const [pendingHide, setPendingHide] = useState(NO_HIDE);
 
   const scrollToDirection = useCallback(
     (direction: ScrollDirection) => {
       const container = containerRef.current;
       if (!container) return;
 
-      const max = maxScrollTop(container);
-      if (max <= SCROLL_EDGE_EPSILON) return;
+      const maxScrollTop = getMaxScrollTop(container);
+      if (maxScrollTop <= SCROLL_EDGE_EPSILON) return;
 
       const currentScrollTop = container.scrollTop;
       const stepDistance = getItemStepDistance(container);
       const targetOffset = Math.min(
-        max,
+        maxScrollTop,
         Math.max(
           0,
           currentScrollTop +
             (direction === 'down' ? stepDistance : -stepDistance)
         )
       );
-      updateBoundaryHide(setBoundaryHide, () => ({
-        hideTopHint: direction === 'up' && targetOffset <= SCROLL_EDGE_EPSILON,
-        hideBottomHint:
-          direction === 'down' && targetOffset >= max - SCROLL_EDGE_EPSILON
-      }));
+
+      setPendingHide((previous) => {
+        const next: BoundaryHide = {
+          hideTopHint:
+            direction === 'up' && targetOffset <= SCROLL_EDGE_EPSILON,
+          hideBottomHint:
+            direction === 'down' &&
+            targetOffset >= maxScrollTop - SCROLL_EDGE_EPSILON
+        };
+
+        return boundaryEqual(previous, next) ? previous : next;
+      });
+
       if (Math.abs(targetOffset - currentScrollTop) <= SCROLL_EDGE_EPSILON) {
         return;
       }
@@ -109,49 +90,55 @@ export function useVerticalStepScroll(
     const container = containerRef.current;
     if (!container) return;
 
-    const handleScroll = () => {
-      const max = maxScrollTop(container);
-      if (max <= SCROLL_EDGE_EPSILON) {
-        clearBoundaryHide();
+    const clearHide = () => {
+      setPendingHide((previous) =>
+        previous.hideTopHint || previous.hideBottomHint ? NO_HIDE : previous
+      );
+    };
+
+    const onScroll = () => {
+      const maxScrollTop = getMaxScrollTop(container);
+      if (maxScrollTop <= SCROLL_EDGE_EPSILON) {
+        clearHide();
 
         return;
       }
 
       const scrollTop = container.scrollTop;
-      updateBoundaryHide(setBoundaryHide, (previous) => ({
-        hideTopHint: previous.hideTopHint && scrollTop > SCROLL_EDGE_EPSILON,
-        hideBottomHint:
-          previous.hideBottomHint && scrollTop < max - SCROLL_EDGE_EPSILON
-      }));
-    };
-    const handlePointerInteraction = clearBoundaryHide;
-    const passiveListener = { passive: true } as const;
+      setPendingHide((previous) => {
+        const next: BoundaryHide = {
+          hideTopHint:
+            previous.hideTopHint && scrollTop > SCROLL_EDGE_EPSILON,
+          hideBottomHint:
+            previous.hideBottomHint &&
+            scrollTop < maxScrollTop - SCROLL_EDGE_EPSILON
+        };
 
-    container.addEventListener('scroll', handleScroll, passiveListener);
-    for (const eventType of ['wheel', 'touchstart'] as const) {
-      container.addEventListener(
-        eventType,
-        handlePointerInteraction,
-        passiveListener
-      );
-    }
-    container.addEventListener('pointerdown', handlePointerInteraction);
+        return boundaryEqual(previous, next) ? previous : next;
+      });
+    };
+
+    container.addEventListener('scroll', onScroll, { passive: true });
+    container.addEventListener('wheel', clearHide, { passive: true });
+    container.addEventListener('touchstart', clearHide, { passive: true });
+    container.addEventListener('pointerdown', clearHide);
 
     return () => {
-      container.removeEventListener('scroll', handleScroll);
-      for (const eventType of ['wheel', 'touchstart'] as const) {
-        container.removeEventListener(eventType, handlePointerInteraction);
-      }
-      container.removeEventListener('pointerdown', handlePointerInteraction);
+      container.removeEventListener('scroll', onScroll);
+      container.removeEventListener('wheel', clearHide);
+      container.removeEventListener('touchstart', clearHide);
+      container.removeEventListener('pointerdown', clearHide);
     };
-  }, [clearBoundaryHide, containerRef]);
+  }, [containerRef]);
 
-  return {
-    scrollUp: useCallback(() => scrollToDirection('up'), [scrollToDirection]),
-    scrollDown: useCallback(
-      () => scrollToDirection('down'),
-      [scrollToDirection]
-    ),
-    ...boundaryHide
-  };
+  const scrollUp = useCallback(
+    () => scrollToDirection('up'),
+    [scrollToDirection]
+  );
+  const scrollDown = useCallback(
+    () => scrollToDirection('down'),
+    [scrollToDirection]
+  );
+
+  return { scrollUp, scrollDown, ...pendingHide };
 }

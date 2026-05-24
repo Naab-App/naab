@@ -1,13 +1,9 @@
-import type * as React from 'react';
+import type { Ref } from 'react';
 
-export function assignRef<T>(ref: React.Ref<T> | undefined, value: T | null) {
+export function assignRef<T>(ref: Ref<T> | undefined, value: T | null) {
   if (typeof ref === 'function') {
     ref(value);
-
-    return;
-  }
-
-  if (ref) {
+  } else if (ref) {
     ref.current = value;
   }
 }

@@ -28,8 +28,7 @@ export function createAllergyFormSchema(
         .max(500, {
           message: t('allergies.addAllergyDialog.validation.descriptionMax')
         })
-        .optional()
-        .nullable()
+        .default('')
     })
     .superRefine(
       superRefineUniqueName(
@@ -40,6 +39,4 @@ export function createAllergyFormSchema(
     );
 }
 
-export type AllergyFormSchema = z.infer<
-  ReturnType<typeof createAllergyFormSchema>
->;
+export type AllergyFormSchema = z.infer<ReturnType<typeof createAllergyFormSchema>>;

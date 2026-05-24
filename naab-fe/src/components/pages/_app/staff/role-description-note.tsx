@@ -1,20 +1,17 @@
 import { InfoIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
+import { useRoleDescriptionNote } from '@/hooks/pages/_app/staff/role-description-note';
 
 interface RoleDescriptionNoteProps {
   role: string | readonly string[] | undefined;
 }
 
 export function RoleDescriptionNote(props: RoleDescriptionNoteProps) {
-  const { t } = useTranslation();
-  if (typeof props.role !== 'string' || !props.role) return null;
-  const description = t(
-    `staff.inviteMemberDialog.roleDescriptions.${props.role}`,
-    ''
-  );
+  const roleDescriptionNote = useRoleDescriptionNote(props);
 
-  if (!description) return null;
+  if (!roleDescriptionNote.description) {
+    return null;
+  }
 
   return (
     <div className="flex items-start gap-2.5 rounded-lg bg-primary/10 px-3.5 py-3 text-start">
@@ -26,7 +23,7 @@ export function RoleDescriptionNote(props: RoleDescriptionNoteProps) {
         as="p"
         className="min-w-0 flex-1 text-sm text-primary leading-relaxed"
       >
-        {description}
+        {roleDescriptionNote.description}
       </TruncateText>
     </div>
   );

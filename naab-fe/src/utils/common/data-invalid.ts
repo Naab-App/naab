@@ -1,11 +1,7 @@
-interface DataInvalidProps {
-  'data-invalid'?: boolean | 'true' | 'false';
-}
-
 export function isDataInvalid(
-  p: DataInvalidProps | Record<string, unknown> | null | undefined
+  props: { 'data-invalid'?: boolean | 'true' | 'false' } | null | undefined
 ): boolean {
-  const value = (p as DataInvalidProps | undefined)?.['data-invalid'];
+  const value = props?.['data-invalid'];
 
   return value === true || value === 'true';
 }

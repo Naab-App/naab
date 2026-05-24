@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
@@ -15,13 +15,12 @@ import {
   TrashIcon
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
-
-type MedicineRow = MedicineListItem;
 
 function renderMedicineTextCell(value: string | null | undefined) {
   if (!value) {
@@ -36,117 +35,115 @@ function renderMedicineTextCell(value: string | null | undefined) {
 }
 
 interface MedicinesPropsHook {
-  medicinesData: MedicineRow[];
+  medicinesData: MedicineListItem[];
   isLoading?: boolean;
   isFetching?: boolean;
   tabFilter: MedicineTabFilter;
   onTabFilterChange: (value: MedicineTabFilter) => void;
   onSearchChange: (value: string) => void;
+  columns: ColumnDef<MedicineListItem>[];
 }
 
 interface MedicineDialogState {
   isOpen: boolean;
-  medicine: MedicineRow | null;
+  medicine: MedicineListItem | null;
   openCreate: () => void;
-  openEdit: (medicine: MedicineRow) => void;
+  openEdit: (medicine: MedicineListItem) => void;
   close: () => void;
 }
 
 interface DeleteDialogState {
   isOpen: boolean;
-  medicine: MedicineRow | null;
-  open: (medicine: MedicineRow) => void;
+  medicine: MedicineListItem | null;
+  open: (medicine: MedicineListItem) => void;
   close: () => void;
   confirm: () => void;
 }
 
 export type MedicinesHook = ReturnType<typeof useMedicines>;
 
-export function useMedicinesColumns() {
-  const { t } = useTranslation();
+export function buildMedicinesColumns(
+  t: TFunction
+): ColumnDef<MedicineListItem>[] {
+  return [
+    {
+      accessorKey: 'name',
+      header: t('medicinesPage.columns.name'),
+      meta: {
+        filterType: 'string',
+        filterLabel: t('medicinesPage.columns.name')
+      },
+      cell: (info) => {
+        const row = info.row.original;
 
-  return useMemo<ColumnDef<MedicineRow>[]>(
-    () => [
-      {
-        accessorKey: 'name',
-        header: t('medicinesPage.columns.name'),
-        meta: {
-          filterType: 'string',
-          filterLabel: t('medicinesPage.columns.name')
-        },
-        cell: (info) => {
-          const row = info.row.original;
-
-          return (
-            <div className="flex flex-col gap-0.5 min-w-0">
-              <TruncateText className="w-fit min-w-0 max-w-56 text-start font-medium text-text-primary">
-                {row.name}
+        return (
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <TruncateText className="w-fit min-w-0 max-w-56 text-start font-medium text-text-primary">
+              {row.name}
+            </TruncateText>
+            {row.specialInstructions && (
+              <TruncateText className="w-fit min-w-0 max-w-56 text-start text-xs text-text-tertiary">
+                {row.specialInstructions}
               </TruncateText>
-              {row.specialInstructions && (
-                <TruncateText className="w-fit min-w-0 max-w-56 text-start text-xs text-text-tertiary">
-                  {row.specialInstructions}
-                </TruncateText>
-              )}
-            </div>
-          );
-        }
-      },
-      {
-        accessorKey: 'dosage',
-        header: t('patientDetail.prescriptions.dialog.dosage'),
-        meta: {
-          filterType: 'string',
-          filterLabel: t('patientDetail.prescriptions.dialog.dosage')
-        },
-        cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
-      },
-      {
-        accessorKey: 'route',
-        header: t('patientDetail.prescriptions.dialog.route'),
-        meta: {
-          filterType: 'string',
-          filterLabel: t('patientDetail.prescriptions.dialog.route')
-        },
-        cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
-      },
-      {
-        accessorKey: 'frequency',
-        header: t('patientDetail.prescriptions.dialog.frequency'),
-        meta: {
-          filterType: 'string',
-          filterLabel: t('patientDetail.prescriptions.dialog.frequency')
-        },
-        cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
-      },
-      {
-        accessorKey: 'duration',
-        header: t('patientDetail.prescriptions.dialog.duration'),
-        meta: {
-          filterType: 'string',
-          filterLabel: t('patientDetail.prescriptions.dialog.duration')
-        },
-        cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
-      },
-      {
-        accessorKey: 'updatedAt',
-        header: t('medicinesPage.columns.date'),
-        meta: {
-          filterType: 'date',
-          filterLabel: t('medicinesPage.columns.date')
-        },
-        cell: (info) => {
-          const date = new Date(info.getValue<string>());
-
-          return (
-            <span className="text-text-secondary text-sm">
-              {date.toLocaleDateString()}
-            </span>
-          );
-        }
+            )}
+          </div>
+        );
       }
-    ],
-    [t]
-  );
+    },
+    {
+      accessorKey: 'dosage',
+      header: t('patientDetail.prescriptions.dialog.dosage'),
+      meta: {
+        filterType: 'string',
+        filterLabel: t('patientDetail.prescriptions.dialog.dosage')
+      },
+      cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
+    },
+    {
+      accessorKey: 'route',
+      header: t('patientDetail.prescriptions.dialog.route'),
+      meta: {
+        filterType: 'string',
+        filterLabel: t('patientDetail.prescriptions.dialog.route')
+      },
+      cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
+    },
+    {
+      accessorKey: 'frequency',
+      header: t('patientDetail.prescriptions.dialog.frequency'),
+      meta: {
+        filterType: 'string',
+        filterLabel: t('patientDetail.prescriptions.dialog.frequency')
+      },
+      cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
+    },
+    {
+      accessorKey: 'duration',
+      header: t('patientDetail.prescriptions.dialog.duration'),
+      meta: {
+        filterType: 'string',
+        filterLabel: t('patientDetail.prescriptions.dialog.duration')
+      },
+      cell: (info) => renderMedicineTextCell(info.getValue<string | null>())
+    },
+    {
+      accessorKey: 'updatedAt',
+      header: t('medicinesPage.columns.date'),
+      meta: {
+        filterType: 'date',
+        filterLabel: t('medicinesPage.columns.date')
+      },
+      cell: (info) => {
+        const date = new Date(info.getValue<string>());
+
+        return (
+          <span className="text-text-secondary text-sm">
+            {date.toLocaleDateString()}
+          </span>
+        );
+      }
+    }
+  ];
 }
 
 export function useMedicines(props: MedicinesPropsHook) {
@@ -167,19 +164,37 @@ export function useMedicines(props: MedicinesPropsHook) {
 
   const [isMedicineDialogOpen, setIsMedicineDialogOpen] = useState(false);
   const [medicineDialogTarget, setMedicineDialogTarget] =
-    useState<MedicineRow | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<MedicineRow | null>(null);
+    useState<MedicineListItem | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<MedicineListItem | null>(
+    null
+  );
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const deleteInFlightRef = useRef(false);
 
   const openMedicineDialogCreate = useCallback(() => {
+    if (permissions.isPermissionsReady && !canCreateMedicines) {
+      toast.error(t('errors.permissionDenied'));
+
+      return;
+    }
+
     setMedicineDialogTarget(null);
     setIsMedicineDialogOpen(true);
-  }, []);
+  }, [canCreateMedicines, permissions.isPermissionsReady, t]);
 
-  const openMedicineDialogEdit = useCallback((medicine: MedicineRow) => {
-    setMedicineDialogTarget(medicine);
-    setIsMedicineDialogOpen(true);
-  }, []);
+  const openMedicineDialogEdit = useCallback(
+    (medicine: MedicineListItem) => {
+      if (permissions.isPermissionsReady && !canUpdateMedicines) {
+        toast.error(t('errors.permissionDenied'));
+
+        return;
+      }
+
+      setMedicineDialogTarget(medicine);
+      setIsMedicineDialogOpen(true);
+    },
+    [canUpdateMedicines, permissions.isPermissionsReady, t]
+  );
 
   const closeMedicineDialog = useCallback(() => {
     setIsMedicineDialogOpen(false);
@@ -240,39 +255,58 @@ export function useMedicines(props: MedicinesPropsHook) {
 
   const confirmDelete = useCallback(() => {
     if (!deleteTarget) return;
-    const target = deleteTarget;
-    closeDeleteDialog();
-    void removeMedicine
-      .mutateAsync(target.id)
-      .then(() => {
-        toast.success(t('medicinesPage.toast.deleted'));
-      })
-      .catch((error) => {
-        handleError(error, { forceToast: true });
-      });
-  }, [closeDeleteDialog, deleteTarget, removeMedicine, t]);
+    if (removeMedicine.isPending || deleteInFlightRef.current) return;
+    if (permissions.isPermissionsReady && !canDeleteMedicines) {
+      toast.error(t('errors.permissionDenied'));
 
-  const handleDelete = useCallback((medicine: MedicineRow) => {
-    setDeleteTarget(medicine);
-    setIsDeleteOpen(true);
-  }, []);
-
-  const medicinesColumns = useMedicinesColumns();
-
-  const columnsWithActions: ColumnDef<MedicineRow>[] = useMemo(() => {
-    if (!canUseMedicineRowActions) {
-      return medicinesColumns;
+      return;
     }
 
-    return [
-      ...medicinesColumns,
-      {
-        id: 'actions',
-        header: '',
-        meta: { align: 'end' }
+    const target = deleteTarget;
+    deleteInFlightRef.current = true;
+    closeDeleteDialog();
+    void (async () => {
+      try {
+        await removeMedicine.mutateAsync(target.id);
+        toast.success(t('medicinesPage.toast.deleted'));
+      } catch (error) {
+        handleError(error, { forceToast: true });
+      } finally {
+        deleteInFlightRef.current = false;
       }
-    ];
-  }, [canUseMedicineRowActions, medicinesColumns]);
+    })();
+  }, [
+    canDeleteMedicines,
+    closeDeleteDialog,
+    deleteTarget,
+    permissions.isPermissionsReady,
+    removeMedicine,
+    t
+  ]);
+
+  const handleDelete = useCallback(
+    (medicine: MedicineListItem) => {
+      if (permissions.isPermissionsReady && !canDeleteMedicines) {
+        toast.error(t('errors.permissionDenied'));
+
+        return;
+      }
+
+      setDeleteTarget(medicine);
+      setIsDeleteOpen(true);
+    },
+    [canDeleteMedicines, permissions.isPermissionsReady, t]
+  );
+
+  const actionsColumn: ColumnDef<MedicineListItem> = {
+    id: 'actions',
+    header: '',
+    meta: { align: 'end', filterable: false }
+  };
+
+  const columns: ColumnDef<MedicineListItem>[] = canUseMedicineRowActions
+    ? [...props.columns, actionsColumn]
+    : props.columns;
 
   const action: DataTableAction = {
     label: t('medicinesPage.action.addMedicine'),
@@ -280,7 +314,7 @@ export function useMedicines(props: MedicinesPropsHook) {
     onClick: openMedicineDialogCreate
   };
 
-  const rowActions: DataTableRowActionsConfig<MedicineRow> | undefined =
+  const rowActions: DataTableRowActionsConfig<MedicineListItem> | undefined =
     useMemo(() => {
       if (!canUseMedicineRowActions) {
         return undefined;
@@ -290,7 +324,7 @@ export function useMedicines(props: MedicinesPropsHook) {
         mode: 'menu' as const,
         enableRowContextMenu: true,
         menuWidthClassName: 'w-44',
-        getActions: (medicine: MedicineRow) => [
+        getActions: (medicine: MedicineListItem) => [
           {
             key: 'edit',
             label: t('common.edit'),
@@ -310,7 +344,7 @@ export function useMedicines(props: MedicinesPropsHook) {
       };
     }, [canUseMedicineRowActions, handleDelete, openMedicineDialogEdit, t]);
 
-  const tabs: DataTableTabsConfig<MedicineRow> = useMemo(
+  const tabs: DataTableTabsConfig<MedicineListItem> = useMemo(
     () => ({
       field: 'createdAt',
       tabs: [{ label: t('medicinesPage.tabs.recently'), value: 'recently' }]
@@ -346,7 +380,7 @@ export function useMedicines(props: MedicinesPropsHook) {
   };
 
   return {
-    columns: columnsWithActions,
+    columns,
     data,
     tabs,
     action,

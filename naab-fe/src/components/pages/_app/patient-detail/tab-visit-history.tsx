@@ -1,7 +1,4 @@
-import { useMemo } from 'react';
-import { useTranslation } from 'react-i18next';
 import { BigCalendar } from '@/components/common/big-calendar/big-calendar';
-import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { TabVisitHistoryHook } from '@/hooks/pages/_app/patient-detail/tab-visit-history';
 
@@ -10,70 +7,13 @@ interface TabVisitHistoryProps {
   tabVisitHistory: TabVisitHistoryHook;
 }
 
-const VISIT_HISTORY_CALENDAR_CLASS_NAMES = {
-  header: 'px-4',
-  viewContainer: 'flex-1 overflow-hidden'
-} as const;
-
 export function TabVisitHistory(props: TabVisitHistoryProps) {
-  const { t } = useTranslation();
-  const { isMobile } = useBreakpoint();
-  const patientDetail = props.patientDetail;
-  const tabVisitHistory = props.tabVisitHistory;
-
-  const visitHistoryRenderers = useMemo(
-    () => ({
-      doctorViewEmptyState: {
-        title: t(
-          'patientDetail.visitHistory.noVisits',
-          'No visits for this patient'
-        ),
-        description: t(
-          'patientDetail.visitHistory.noVisitsDescription',
-          'Create a visit to see it in the schedule.'
-        )
-      }
-    }),
-    [t]
-  );
-
   return (
     <div className="flex flex-col h-full bg-background-base -mx-4">
       <BigCalendar
-        events={tabVisitHistory.events}
-        users={tabVisitHistory.users}
-        doctors={tabVisitHistory.doctors}
-        view={tabVisitHistory.view}
-        rangeDays={tabVisitHistory.rangeDays}
-        selectedDate={tabVisitHistory.selectedDate}
-        onViewChange={tabVisitHistory.setView}
-        onRangeDaysChange={tabVisitHistory.setRangeDays}
-        onSelectedDateChange={tabVisitHistory.setSelectedDate}
-        onEventDrop={tabVisitHistory.handleEventDrop}
-        onEventResize={tabVisitHistory.handleEventResize}
-        onEventDoctorChange={tabVisitHistory.handleEventDoctorChange}
-        canCreateInDoctorColumn={tabVisitHistory.canCreateInDoctorColumn}
-        onTimeSlotPress={tabVisitHistory.handleTimeSlotPress}
-        onTimeSlotRangeSelect={tabVisitHistory.handleTimeSlotRangeSelect}
-        onTimeSlotWithDoctorPress={
-          tabVisitHistory.handleTimeSlotWithDoctorPress
-        }
-        onTimeSlotRangeWithDoctorSelect={
-          tabVisitHistory.handleTimeSlotRangeWithDoctorSelect
-        }
-        renderers={visitHistoryRenderers}
-        onEventPress={tabVisitHistory.handleShowDetails}
-        onPatientArrivalChange={tabVisitHistory.handlePatientArrivalChange}
-        onEventsDelete={tabVisitHistory.handleEventsDelete}
-        onShowDetails={tabVisitHistory.handleShowDetails}
-        onViewPatientPress={tabVisitHistory.handleViewPatientPress}
-        onPayInvoicePress={tabVisitHistory.handlePayInvoicePress}
-        classNames={VISIT_HISTORY_CALENDAR_CLASS_NAMES}
-        showFullScreenButton
-        showCountSection={!isMobile}
-        isFullScreen={patientDetail.isFullScreen}
-        onFullScreenToggle={patientDetail.toggleFullScreen}
-        patientsCount={1}
+        {...props.tabVisitHistory.bigCalendarProps}
+        isFullScreen={props.patientDetail.isFullScreen}
+        onFullScreenToggle={props.patientDetail.toggleFullScreen}
       />
     </div>
   );

@@ -1,0 +1,110 @@
+﻿bun : $ tsc --noEmit --pretty
+At C:\Users\omga\AppData\Local\Temp\ps-script-79b83ac8-e315-4a20-a5c9-5e5a00abffd1.ps1:81 char:43
++ Set-Location c:\Development\Naab\naab-be; bun run check 2>&1 | Out-Fi ...
++                                           ~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ tsc --noEmit --pretty:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[96mconvex/internal/userAvatars.ts[0m:[93m7[0m:[93m3[0m - [91merror[0m[90m TS2459: [0mModule '"../model/storage"' declares 'MAX_IMAGE_SIZE' locally, but it is not exported.
+
+[7m7[0m   MAX_IMAGE_SIZE,
+[7m [0m [91m  ~~~~~~~~~~~~~~[0m
+
+  [96mconvex/model/storage.ts[0m:[93m3[0m:[93m3[0m
+    [7m3[0m   MAX_IMAGE_SIZE,
+    [7m [0m [96m  ~~~~~~~~~~~~~~[0m
+    'MAX_IMAGE_SIZE' is declared here.
+
+[96mconvex/model/cascade/visits.ts[0m:[93m3[0m:[93m33[0m - [91merror[0m[90m TS2305: [0mModule '"../clinical/common"' has no exported member 'now'.
+
+[7m3[0m import { listLiveVisitsForPlan, now } from '../clinical/common';
+[7m [0m [91m                                ~~~[0m
+
+[96mconvex/model/readModels.ts[0m:[93m42[0m:[93m50[0m - [91merror[0m[90m TS2344: [0mType 'string' does not satisfy the constraint 'TableNames | SystemTableNames'.
+
+[7m42[0m async function relatedDocMap<T extends { _id: Id<string>; deletedAt?: number }>(
+[7m  [0m [91m                                                 ~~~~~~[0m
+
+[96mconvex/model/readModels.ts[0m:[93m46[0m:[93m61[0m - [91merror[0m[90m TS2345: [0mArgument of type 'T["_id"]' is not assignable to parameter of type 'Id<TableNamesInDataModel<{ payments: { document: { _id: Id<"payments">; _creationTime: number; notes?: string | undefined; clinicId: Id<"clinics">; createdAt: number; patientId: Id<"patients">; invoiceId: Id<...>; ... 6 more ...; createdBy: Id<...>; }; fieldPaths: ExtractFieldPaths<...> | "_id"; indexes: { ...; }; s...'.
+  Type 'Id<string>' is not assignable to type 'Id<TableNamesInDataModel<{ payments: { document: { _id: Id<"payments">; _creationTime: number; notes?: string | undefined; clinicId: Id<"clinics">; createdAt: number; patientId: Id<"patients">; invoiceId: Id<...>; ... 6 more ...; createdBy: Id<...>; }; fieldPaths: ExtractFieldPaths<...> | "_id"; indexes: { ...; }; s...'.
+    Type 'Id<string>' is not assignable to type '{ __tableName: TableNamesInDataModel<{ payments: { document: { _id: Id<"payments">; _creationTime: number; notes?: string | undefined; clinicId: Id<"clinics">; createdAt: number; patientId: Id<"patients">; ... 7 more ...; createdBy: Id<...>; }; fieldPaths: ExtractFieldPaths<...> | "_id"; indexes: { ...; }; searchInd...'.
+      Types of property '__tableName' are incompatible.
+        Type 'string' is not assignable to type 'TableNamesInDataModel<{ payments: { document: { _id: Id<"payments">; _creationTime: number; notes?: string | undefined; clinicId: Id<"clinics">; createdAt: number; patientId: Id<"patients">; invoiceId: Id<...>; ... 6 more ...; createdBy: Id<...>; }; fieldPaths: ExtractFieldPaths<...> | "_id"; indexes: { ...; }; sear...'.
+          Type 'T["_id"]' is not assignable to type '{ __tableName: TableNamesInDataModel<{ payments: { document: { _id: Id<"payments">; _creationTime: number; notes?: string | undefined; clinicId: Id<"clinics">; createdAt: number; patientId: Id<"patients">; ... 7 more ...; createdBy: Id<...>; }; fieldPaths: ExtractFieldPaths<...> | "_id"; indexes: { ...; }; searchInd...'.
+            Type 'Id<string>' is not assignable to type '{ __tableName: TableNamesInDataModel<{ payments: { document: { _id: Id<"payments">; _creationTime: number; notes?: string | undefined; clinicId: Id<"clinics">; createdAt: number; patientId: Id<"patients">; ... 7 more ...; createdBy: Id<...>; }; fieldPaths: ExtractFieldPaths<...> | "_id"; indexes: { ...; }; searchInd...'.
+              Types of property '__tableName' are incompatible.
+                Type 'string' is not assignable to type 'TableNamesInDataModel<{ payments: { document: { _id: Id<"payments">; _creationTime: number; notes?: string | undefined; clinicId: Id<"clinics">; createdAt: number; patientId: Id<"patients">; invoiceId: Id<...>; ... 6 more ...; createdBy: Id<...>; }; fieldPaths: ExtractFieldPaths<...> | "_id"; indexes: { ...; }; sear...'.
+
+[7m46[0m   const docs = await Promise.all(ids.map((id) => ctx.db.get(id)));
+[7m  [0m [91m                                                            ~~[0m
+
+[96mconvex/model/readModels.ts[0m:[93m48[0m:[93m17[0m - [91merror[0m[90m TS2769: [0mNo overload matches this call.
+  Overload 1 of 2, '(predicate: (value: { _id: Id<"clinics">; _creationTime: number; logo?: string | undefined; logoStorageId?: string | undefined; nextInvoiceNumber?: number | undefined; name: string; createdAt: number; updatedAt: number; slug: string; currency: string; ownerId: Id<...>; } | ... 51 more ... | null, index: number, array: ({ ...; } | ... 51 more ... | null)[]) => value is { ...; } | ... 51 more ... | null, thisArg?: any): ({ ...; } | ... 51 more ... | null)[]', gave the following error.
+    Argument of type '<T extends { deletedAt?: number; }>(doc: T | null) => doc is T' is not assignable to parameter of type '(value: { _id: Id<"clinics">; _creationTime: number; logo?: string | undefined; logoStorageId?: string | undefined; nextInvoiceNumber?: number | undefined; name: string; createdAt: number; updatedAt: number; slug: string; currency: string; ownerId: Id<...>; } | ... 51 more ... | null, index: number, array: ({ ...; }...'.
+      Types of parameters 'doc' and 'value' are incompatible.
+        Type '{ _id: Id<"clinics">; _creationTime: number; logo?: string | undefined; logoStorageId?: string | undefined; nextInvoiceNumber?: number | undefined; name: string; createdAt: number; updatedAt: number; slug: string; currency: string; ownerId: Id<...>; } | ... 51 more ... | null' is not assignable to type '{ deletedAt?: number | undefined; } | null'.
+          Type '{ _id: Id<"clinics">; _creationTime: number; logo?: string | undefined; logoStorageId?: string | undefined; nextInvoiceNumber?: number | undefined; name: string; createdAt: number; updatedAt: number; slug: string; currency: string; ownerId: Id<...>; }' has no properties in common with type '{ deletedAt?: number | undefined; }'.
+  Overload 2 of 2, '(predicate: (value: { _id: Id<"clinics">; _creationTime: number; logo?: string | undefined; logoStorageId?: string | undefined; nextInvoiceNumber?: number | undefined; name: string; createdAt: number; updatedAt: number; slug: string; currency: string; ownerId: Id<...>; } | ... 51 more ... | null, index: number, array: ({ ...; } | ... 51 more ... | null)[]) => unknown, thisArg?: any): ({ ...; } | ... 51 more ... | null)[]', gave the following error.
+    Argument of type '<T extends { deletedAt?: number; }>(doc: T | null) => doc is T' is not assignable to parameter of type '(value: { _id: Id<"clinics">; _creationTime: number; logo?: string | undefined; logoStorageId?: string | undefined; nextInvoiceNumber?: number | undefined; name: string; createdAt: number; updatedAt: number; slug: string; currency: string; ownerId: Id<...>; } | ... 51 more ... | null, index: number, array: ({ ...; }...'.
+      Types of parameters 'doc' and 'value' are incompatible.
+        Type '{ _id: Id<"clinics">; _creationTime: number; logo?: string | undefined; logoStorageId?: string | undefined; nextInvoiceNumber?: number | undefined; name: string; createdAt: number; updatedAt: number; slug: string; currency: string; ownerId: Id<...>; } | ... 51 more ... | null' is not assignable to type '{ deletedAt?: number | undefined; } | null'.
+          Type '{ _id: Id<"clinics">; _creationTime: number; logo?: string | undefined; logoStorageId?: string | undefined; nextInvoiceNumber?: number | undefined; name: string; createdAt: number; updatedAt: number; slug: string; currency: string; ownerId: Id<...>; }' has no properties in common with type '{ deletedAt?: number | undefined; }'.
+
+[7m48[0m     docs.filter(isLiveDoc).map((doc) => [doc._id, doc as T]),
+[7m  [0m [91m                ~~~~~~~~~[0m
+
+
+[96mconvex/model/readModels.ts[0m:[93m48[0m:[93m42[0m - [91merror[0m[90m TS18047: [0m'doc' is possibly 'null'.
+
+[7m48[0m     docs.filter(isLiveDoc).map((doc) => [doc._id, doc as T]),
+[7m  [0m [91m                                         ~~~[0m
+
+[96mconvex/model/readModels.ts[0m:[93m48[0m:[93m51[0m - [91merror[0m[90m TS2352: [0mConversion of type '{ _id: Id<"clinics">; _creationTime: number; logo?: string | undefined; logoStorageId?: string | undefined; nextInvoiceNumber?: number | undefined; name: string; createdAt: number; updatedAt: number; slug: string; currency: string; ownerId: Id<...>; } | ... 51 more ... | null' to type 'T' may be a mistake because neither type sufficiently overlaps with the other. If this was intentional, convert the expression to 'unknown' first.
+  'T' could be instantiated with an arbitrary type which could be unrelated to '{ _id: Id<"clinics">; _creationTime: number; logo?: string | undefined; logoStorageId?: string | undefined; nextInvoiceNumber?: number | undefined; name: string; createdAt: number; updatedAt: number; slug: string; currency: string; ownerId: Id<...>; } | ... 51 more ... | null'.
+
+[7m48[0m     docs.filter(isLiveDoc).map((doc) => [doc._id, doc as T]),
+[7m  [0m [91m                                                  ~~~~~~~~[0m
+
+[96mconvex/model/warmup/handlers.ts[0m:[93m11[0m:[93m3[0m - [91merror[0m[90m TS2305: [0mModule '"./defaults"' has no exported member 'buildBranchListParams'.
+
+[7m11[0m   buildBranchListParams,
+[7m  [0m [91m  ~~~~~~~~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/warmup/handlers.ts[0m:[93m13[0m:[93m3[0m - [91merror[0m[90m TS2724: [0m'"./defaults"' has no exported member named 'buildInvoiceListParams'. Did you mean 'buildStockListParams'?
+
+[7m13[0m   buildInvoiceListParams,
+[7m  [0m [91m  ~~~~~~~~~~~~~~~~~~~~~~[0m
+
+  [96mconvex/model/warmup/defaults.ts[0m:[93m109[0m:[93m17[0m
+    [7m109[0m export function buildStockListParams(branchId?: string) {
+    [7m   [0m [96m                ~~~~~~~~~~~~~~~~~~~~[0m
+    'buildStockListParams' is declared here.
+
+[96mconvex/model/warmup/handlers.ts[0m:[93m15[0m:[93m3[0m - [91merror[0m[90m TS2305: [0mModule '"./defaults"' has no exported member 'buildReportListParams'.
+
+[7m15[0m   buildReportListParams,
+[7m  [0m [91m  ~~~~~~~~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/warmup/handlers.ts[0m:[93m18[0m:[93m3[0m - [91merror[0m[90m TS2724: [0m'"./defaults"' has no exported member named 'buildTreatmentListParams'. Did you mean 'buildPatientListParams'?
+
+[7m18[0m   buildTreatmentListParams,
+[7m  [0m [91m  ~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+  [96mconvex/model/warmup/defaults.ts[0m:[93m26[0m:[93m17[0m
+    [7m26[0m export function buildPatientListParams(nowMs: number = Date.now()) {
+    [7m  [0m [96m                ~~~~~~~~~~~~~~~~~~~~~~[0m
+    'buildPatientListParams' is declared here.
+
+[96mconvex/model/warmup/handlers.ts[0m:[93m22[0m:[93m3[0m - [91merror[0m[90m TS2305: [0mModule '"./defaults"' has no exported member 'getVisitRangeForSearch'.
+
+[7m22[0m   getVisitRangeForSearch,
+[7m  [0m [91m  ~~~~~~~~~~~~~~~~~~~~~~[0m
+
+
+Found 12 errors in 4 files.
+
+Errors  Files
+     1  convex/internal/userAvatars.ts[90m:7[0m
+     1  convex/model/cascade/visits.ts[90m:3[0m
+     5  convex/model/readModels.ts[90m:42[0m
+     5  convex/model/warmup/handlers.ts[90m:11[0m

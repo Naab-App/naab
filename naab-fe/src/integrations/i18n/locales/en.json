@@ -625,14 +625,17 @@
     },
     "validation": {
       "clinicNameRequired": "Please enter the clinic name",
-      "clinicNameMin": "Clinic name must be at least 3 characters",
-      "clinicNameMax": "Clinic name must be at most 50 characters"
+      "clinicNameMin": "Clinic name must be at least 2 characters",
+      "clinicNameMax": "Clinic name must be at most 100 characters"
     }
   },
   "selectClinic": {
     "pageHeader": {
       "title": "Select Your Clinic",
       "subtitle": "Choose the clinic you want to work with"
+    },
+    "emptyState": {
+      "noClinics": "No clinics"
     },
     "continueButton": "Continue",
     "pendingTag": "Pending",
@@ -1710,7 +1713,7 @@
     "expandSidebar": "Expand sidebar",
     "globalSearch": {
       "placeholder": "Search anything..",
-      "ariaLabel": "Open command palette"
+      "tooltipLabel": "Open command palette"
     },
     "superAdminModeSwitch": {
       "action": "Switch to Super Admin mode",

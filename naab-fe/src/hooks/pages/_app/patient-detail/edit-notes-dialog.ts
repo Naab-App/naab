@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
+import { getErrorMessage } from '@/lib/errors';
 import {
   type EditNotesDialogFormSchema,
   createEditNotesFormSchema
@@ -14,7 +15,7 @@ import {
   focusAutoFocusTarget,
   resolveAutoFocus
 } from '@/utils/common/can-auto-focus';
-import { selectEndOfInputValue } from '@/utils/common/select-end-of-input-value';
+import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';
 
 interface EditNotesDialogOptions {
   patientId: string;
@@ -52,68 +53,74 @@ export function useEditNotesDialog(options: EditNotesDialogOptions) {
       return;
     }
 
-    let cancelled = false;
-
-    const applyCaretToEnd = () => {
-      if (cancelled) {
-        return;
-      }
-
+    const timeoutId = window.setTimeout(() => {
       const textarea = notesInputRef.current;
-      if (!textarea) {
-        return;
+      if (
+        textarea &&
+        focusAutoFocusTarget(textarea, { preventScroll: true })
+      ) {
+        scheduleSelectEndAfterControlledUpdate(textarea);
       }
-
-      if (focusAutoFocusTarget(textarea, { preventScroll: true })) {
-        selectEndOfInputValue(textarea);
-      }
-    };
-
-    const outerTimeoutId = window.setTimeout(() => {
-      requestAnimationFrame(() => {
-        applyCaretToEnd();
-        window.setTimeout(applyCaretToEnd, 0);
-      });
     }, 0);
 
     return () => {
-      cancelled = true;
-      window.clearTimeout(outerTimeoutId);
+      window.clearTimeout(timeoutId);
     };
   }, [options.isOpen, options.currentNotes, form]);
 
   const updatePatientMutation = patientsHooks.useUpdatePatient();
+  const updatePatient = updatePatientMutation.mutateAsync;
 
-  const handleClose = () => {
-    options.onClose();
-  };
-
-  const onSubmit = form.handleSubmit((values) => {
-    if (permissions.isPermissionsReady && !canUpdatePatient) {
-      options.onClose();
-      toast.error(t('errors.permissionDenied'));
-
-      return;
-    }
-    if (values.notes === options.currentNotes) {
-      options.onClose();
-
-      return;
-    }
-    options.onClose();
-    void (async () => {
-      try {
-        await updatePatientMutation.mutateAsync({
-          patientId: options.patientId,
-          body: {
-            notes: values.notes
-          }
-        });
-      } catch {
-        toast.error(t('patientDetail.editNotesDialog.saveFailed'));
+  const handleClose = useCallback(
+    (open: boolean) => {
+      if (!open) {
+        options.onClose();
       }
-    })();
-  });
+    },
+    [options.onClose]
+  );
+
+  const submitHandler = useCallback(
+    (values: EditNotesDialogFormSchema) => {
+      if (!canUpdatePatient) {
+        options.onClose();
+        if (permissions.isPermissionsReady) {
+          toast.error(t('errors.permissionDenied'));
+        }
+
+        return;
+      }
+      if (values.notes === options.currentNotes) {
+        options.onClose();
+
+        return;
+      }
+
+      options.onClose();
+      void updatePatient({
+        patientId: options.patientId,
+        body: {
+          notes: values.notes
+        }
+      }).catch((error) => {
+        toast.error(getErrorMessage(error));
+      });
+    },
+    [
+      canUpdatePatient,
+      options.currentNotes,
+      options.onClose,
+      options.patientId,
+      permissions.isPermissionsReady,
+      t,
+      updatePatient
+    ]
+  );
+
+  const onSubmit = useMemo(
+    () => form.handleSubmit(submitHandler),
+    [form, submitHandler]
+  );
 
   return {
     form,

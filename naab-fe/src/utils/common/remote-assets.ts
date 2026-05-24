@@ -1,7 +1,4 @@
-import type {
-  FetchCachedImageDataUriOptions,
-  RemoteAssetClientOptions
-} from '@/@types/common/utils/remote-assets';
+import type { FetchCachedImageDataUriOptions } from '@/@types/common/utils/remote-assets';
 
 const remoteAssetBlobCache = new Map<string, Promise<Blob> | Blob>();
 const remoteAssetDataUriCache = new Map<
@@ -15,6 +12,13 @@ function isDataOrBlobUrl(url: string): boolean {
 
 function isHttpUrl(url: string): boolean {
   return /^https?:\/\//.test(url);
+}
+
+function dataUriCacheKey(
+  normalizedUrl: string,
+  options?: FetchCachedImageDataUriOptions
+): string {
+  return `${normalizedUrl}|grayscale:${options?.grayscale ? '1' : '0'}`;
 }
 
 export function normalizeRemoteAssetUrl(url: string): string {
@@ -37,31 +41,19 @@ export function normalizeRemoteAssetUrl(url: string): string {
   }
 }
 
-function shouldUseRemoteAssetQuery(url: string | null | undefined): boolean {
-  return !!url && isHttpUrl(normalizeRemoteAssetUrl(url));
-}
-
-async function fetchRemoteAssetBlobFn(url: string): Promise<Blob> {
-  const normalizedUrl = normalizeRemoteAssetUrl(url);
-  const fetchers = [
-    () => fetch(normalizedUrl, { cache: 'default' }),
-    () =>
-      fetch(normalizedUrl, {
-        cache: 'default',
-        credentials: 'include'
-      })
-  ];
-
+async function fetchRemoteAssetBlob(normalizedUrl: string): Promise<Blob> {
   let lastError: Error | null = null;
 
-  for (const fetchAsset of fetchers) {
+  for (const credentials of [undefined, 'include'] as const) {
     try {
-      const response = await fetchAsset();
+      const response = await fetch(normalizedUrl, {
+        cache: 'default',
+        ...(credentials ? { credentials } : {})
+      });
       if (!response.ok) {
         lastError = new Error(
           `Remote asset request failed: ${response.status}`
         );
-
         continue;
       }
 
@@ -77,10 +69,7 @@ async function fetchRemoteAssetBlobFn(url: string): Promise<Blob> {
   throw lastError ?? new Error('Failed to load remote asset');
 }
 
-export async function fetchCachedRemoteAssetBlob(
-  url: string,
-  _options?: RemoteAssetClientOptions
-): Promise<Blob> {
+export async function fetchCachedRemoteAssetBlob(url: string): Promise<Blob> {
   const normalizedUrl = normalizeRemoteAssetUrl(url);
 
   if (isDataOrBlobUrl(normalizedUrl)) {
@@ -89,7 +78,7 @@ export async function fetchCachedRemoteAssetBlob(
     return response.blob();
   }
 
-  if (!shouldUseRemoteAssetQuery(normalizedUrl)) {
+  if (!isHttpUrl(normalizedUrl)) {
     throw new Error('Remote asset query requires an HTTP(S) URL');
   }
 
@@ -98,7 +87,7 @@ export async function fetchCachedRemoteAssetBlob(
     return cached;
   }
 
-  const promise = fetchRemoteAssetBlobFn(normalizedUrl)
+  const promise = fetchRemoteAssetBlob(normalizedUrl)
     .then((blob) => {
       remoteAssetBlobCache.set(normalizedUrl, blob);
 
@@ -114,7 +103,7 @@ export async function fetchCachedRemoteAssetBlob(
   return promise;
 }
 
-async function convertBlobToDataUri(blob: Blob): Promise<string | null> {
+function readBlobAsDataUri(blob: Blob): Promise<string | null> {
   return new Promise((resolve) => {
     const reader = new FileReader();
 
@@ -129,7 +118,7 @@ async function convertBlobToGrayscaleDataUri(
   blob: Blob
 ): Promise<string | null> {
   if (typeof window === 'undefined' || typeof document === 'undefined') {
-    return convertBlobToDataUri(blob);
+    return readBlobAsDataUri(blob);
   }
 
   const imageUrl = URL.createObjectURL(blob);
@@ -152,7 +141,7 @@ async function convertBlobToGrayscaleDataUri(
 
     const context = canvas.getContext('2d');
     if (!context) {
-      return convertBlobToDataUri(blob);
+      return readBlobAsDataUri(blob);
     }
 
     context.drawImage(image, 0, 0, width, height);
@@ -161,10 +150,11 @@ async function convertBlobToGrayscaleDataUri(
     const { data } = imageData;
 
     for (let index = 0; index < data.length; index += 4) {
-      const red = data[index];
-      const green = data[index + 1];
-      const blue = data[index + 2];
-      const grayscale = Math.round(red * 0.299 + green * 0.587 + blue * 0.114);
+      const grayscale = Math.round(
+        data[index] * 0.299 +
+          data[index + 1] * 0.587 +
+          data[index + 2] * 0.114
+      );
 
       data[index] = grayscale;
       data[index + 1] = grayscale;
@@ -175,7 +165,7 @@ async function convertBlobToGrayscaleDataUri(
 
     return canvas.toDataURL(blob.type || 'image/png');
   } catch {
-    return convertBlobToDataUri(blob);
+    return readBlobAsDataUri(blob);
   } finally {
     URL.revokeObjectURL(imageUrl);
   }
@@ -195,20 +185,19 @@ export async function fetchCachedImageDataUri(
     return normalizedUrl;
   }
 
-  const cacheKey = `${normalizedUrl}|grayscale:${options?.grayscale ? '1' : '0'}`;
+  const cacheKey = dataUriCacheKey(normalizedUrl, options);
   const cached = remoteAssetDataUriCache.get(cacheKey);
   if (cached !== undefined) {
     return cached;
   }
 
-  const promise = (async () => {
-    const blob = await fetchCachedRemoteAssetBlob(normalizedUrl, options);
-    const dataUri = options?.grayscale
-      ? await convertBlobToGrayscaleDataUri(blob)
-      : await convertBlobToDataUri(blob);
-
-    return dataUri ?? normalizedUrl;
-  })()
+  const promise = fetchCachedRemoteAssetBlob(normalizedUrl)
+    .then((blob) =>
+      options?.grayscale
+        ? convertBlobToGrayscaleDataUri(blob)
+        : readBlobAsDataUri(blob)
+    )
+    .then((dataUri) => dataUri ?? normalizedUrl)
     .then((dataUri) => {
       remoteAssetDataUriCache.set(cacheKey, dataUri);
 
@@ -242,8 +231,9 @@ export function getCachedImageDataUri(
     return normalizedUrl;
   }
 
-  const cacheKey = `${normalizedUrl}|grayscale:${options?.grayscale ? '1' : '0'}`;
-  const cached = remoteAssetDataUriCache.get(cacheKey);
+  const cached = remoteAssetDataUriCache.get(
+    dataUriCacheKey(normalizedUrl, options)
+  );
 
   return typeof cached === 'string' || cached === null ? cached : undefined;
 }

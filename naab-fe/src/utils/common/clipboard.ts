@@ -1,16 +1,3 @@
-function restoreSelection(ranges: Range[]): void {
-  const selection = document.getSelection();
-  if (!selection) {
-    return;
-  }
-
-  selection.removeAllRanges();
-
-  for (const range of ranges) {
-    selection.addRange(range);
-  }
-}
-
 function writeTextWithLegacyClipboard(text: string): boolean {
   if (typeof document === 'undefined' || !document.body) {
     return false;
@@ -21,27 +8,24 @@ function writeTextWithLegacyClipboard(text: string): boolean {
       ? document.activeElement
       : null;
   const selection = document.getSelection();
-  const selectedRanges = selection
-    ? Array.from({ length: selection.rangeCount }, (_, index) =>
-        selection.getRangeAt(index)
-      )
-    : [];
-  const textarea = document.createElement('textarea');
+  const selectedRanges: Range[] = [];
 
+  if (selection) {
+    for (let index = 0; index < selection.rangeCount; index++) {
+      selectedRanges.push(selection.getRangeAt(index));
+    }
+  }
+
+  const textarea = document.createElement('textarea');
   textarea.value = text;
   textarea.readOnly = true;
-  textarea.style.position = 'fixed';
-  textarea.style.insetInlineStart = '-9999px';
-  textarea.style.top = '0';
-  textarea.style.width = '1px';
-  textarea.style.height = '1px';
-  textarea.style.opacity = '0';
-  textarea.style.pointerEvents = 'none';
+  textarea.style.cssText =
+    'position:fixed;inset-inline-start:-9999px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
 
   document.body.append(textarea);
   textarea.focus({ preventScroll: true });
   textarea.select();
-  textarea.setSelectionRange(0, textarea.value.length);
+  textarea.setSelectionRange(0, text.length);
 
   try {
     return document.execCommand('copy');
@@ -49,18 +33,24 @@ function writeTextWithLegacyClipboard(text: string): boolean {
     return false;
   } finally {
     textarea.remove();
-    restoreSelection(selectedRanges);
+    const currentSelection = document.getSelection();
+    if (currentSelection) {
+      currentSelection.removeAllRanges();
+      for (const range of selectedRanges) {
+        currentSelection.addRange(range);
+      }
+    }
     activeElement?.focus({ preventScroll: true });
   }
 }
 
 export async function writeClipboardText(text: string): Promise<boolean> {
-  const clipboard =
-    typeof navigator === 'undefined' ? undefined : navigator.clipboard;
-
-  if (typeof clipboard?.writeText === 'function') {
+  if (
+    typeof navigator !== 'undefined' &&
+    typeof navigator.clipboard?.writeText === 'function'
+  ) {
     try {
-      await clipboard.writeText(text);
+      await navigator.clipboard.writeText(text);
 
       return true;
     } catch {

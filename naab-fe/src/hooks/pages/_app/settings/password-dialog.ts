@@ -11,10 +11,8 @@ import { useMutation } from '@/lib/convex/hooks';
 import { getErrorCode, getErrorMessage, handleError } from '@/lib/errors';
 import type { PasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
 import { createPasswordDialogFormSchema } from '@/schemas/pages/_app/settings/password-dialog';
-import {
-  EMAIL_OTP_LENGTH,
-  type VerifyOtpFormSchema
-} from '@/schemas/pages/_auth/verify-otp';
+import type { VerifyOtpFormSchema } from '@/schemas/pages/_auth/verify-otp';
+import { EMAIL_OTP_LENGTH } from '@/constants/pages/_auth/verify-otp';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ERROR_CODES } from '@naab/shared/errors';
 import { useAction } from 'convex/react';

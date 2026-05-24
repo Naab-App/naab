@@ -10,18 +10,8 @@ const TAP_PULSE_MS: Record<HapticTapIntensity, number> = {
 const DRAG_PICK_MS = 10;
 const COMMIT_PATTERN = [7, 20, 8];
 
-function vibrateSupported(): boolean {
-  return (
-    typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
-  );
-}
-
-function allowVibrate(): boolean {
-  return vibrateSupported();
-}
-
-function primeVibrator(): void {
-  if (!vibrateSupported()) {
+function vibrate(pattern: number | number[]): void {
+  if (typeof navigator === 'undefined' || typeof navigator.vibrate !== 'function') {
     return;
   }
 
@@ -30,14 +20,7 @@ function primeVibrator(): void {
   } catch {
     void 0;
   }
-}
 
-function vibrate(pattern: number | number[]): void {
-  if (!allowVibrate()) {
-    return;
-  }
-
-  primeVibrator();
   navigator.vibrate(pattern);
 }
 

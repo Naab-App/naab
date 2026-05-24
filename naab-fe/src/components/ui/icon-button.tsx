@@ -98,6 +98,69 @@ function renderIcon(
   return icon;
 }
 
+function hasOverlayTooltip(tooltip: React.ReactNode | undefined) {
+  return (
+    tooltip != null &&
+    tooltip !== false &&
+    !(typeof tooltip === 'string' && tooltip.length === 0)
+  );
+}
+
+type TooltipHandle = ReturnType<typeof TooltipCreateHandle>;
+
+function useTouchTooltipHold(options: {
+  enabled: boolean;
+  disabled: boolean;
+  loading: boolean;
+  tooltipHandle: TooltipHandle;
+  tooltipTriggerId: string;
+}) {
+  const holdTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const openedByLongPressRef = React.useRef(false);
+
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current != null) {
+      clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+  };
+
+  React.useEffect(() => () => clearHoldTimer(), []);
+
+  const onTouchPointerDown = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (
+      !options.enabled ||
+      event.pointerType !== 'touch' ||
+      options.disabled ||
+      options.loading
+    ) {
+      return;
+    }
+
+    clearHoldTimer();
+    openedByLongPressRef.current = false;
+    holdTimerRef.current = setTimeout(() => {
+      holdTimerRef.current = null;
+      openedByLongPressRef.current = true;
+      options.tooltipHandle.open(options.tooltipTriggerId);
+    }, ICON_BUTTON_TOOLTIP_DELAY_MS);
+  };
+
+  const onTouchPointerEnd = (event: React.PointerEvent<HTMLButtonElement>) => {
+    if (!options.enabled || event.pointerType !== 'touch') {
+      return;
+    }
+
+    clearHoldTimer();
+    if (openedByLongPressRef.current) {
+      openedByLongPressRef.current = false;
+      options.tooltipHandle.close();
+    }
+  };
+
+  return { onTouchPointerDown, onTouchPointerEnd };
+}
+
 export type IconButtonProps = React.ComponentProps<'button'> &
   VariantProps<typeof iconButtonVariants> & {
     icon?: Icon | React.ReactNode;
@@ -133,32 +196,10 @@ function IconButton(props: IconButtonProps) {
     ...buttonProps
   } = props;
 
-  const tooltipHandleRef = React.useRef<ReturnType<
-    typeof TooltipCreateHandle
-  > | null>(null);
-  if (tooltipHandleRef.current === null) {
-    tooltipHandleRef.current = TooltipCreateHandle();
-  }
+  const tooltipHandle = React.useRef(TooltipCreateHandle()).current;
   const optionalDynamicTooltipHandleContext =
     useOptionalDynamicTooltipHandleContext();
   const tooltipTriggerId = React.useId().replace(/:/g, '');
-  const touchTooltipHoldTimerRef = React.useRef<ReturnType<
-    typeof setTimeout
-  > | null>(null);
-  const openedByTouchLongPressRef = React.useRef(false);
-
-  const clearTouchTooltipHold = React.useCallback(() => {
-    if (touchTooltipHoldTimerRef.current != null) {
-      clearTimeout(touchTooltipHoldTimerRef.current);
-      touchTooltipHoldTimerRef.current = null;
-    }
-  }, []);
-
-  React.useEffect(() => {
-    return () => {
-      clearTouchTooltipHold();
-    };
-  }, [clearTouchTooltipHold]);
 
   const {
     className: loadingClassName,
@@ -176,16 +217,19 @@ function IconButton(props: IconButtonProps) {
 
   const iconNode =
     icon !== undefined ? renderIcon(icon, iconProps) : (children ?? null);
-  const useOverlayTooltip =
-    tooltip != null &&
-    tooltip !== false &&
-    !(typeof tooltip === 'string' && tooltip.length === 0);
+  const useOverlayTooltip = hasOverlayTooltip(tooltip);
   const useSharedTooltip =
     useOverlayTooltip && optionalDynamicTooltipHandleContext != null;
-
-  const tooltipHandle = tooltipHandleRef.current;
+  const isInteractionDisabled = Boolean(disabled || loading);
   const activeTooltipHandle =
     optionalDynamicTooltipHandleContext ?? tooltipHandle;
+  const touchTooltip = useTouchTooltipHold({
+    enabled: useOverlayTooltip,
+    disabled: Boolean(disabled),
+    loading: Boolean(loading),
+    tooltipHandle: activeTooltipHandle,
+    tooltipTriggerId
+  });
 
   const button = (
     <button
@@ -197,51 +241,27 @@ function IconButton(props: IconButtonProps) {
           variant,
           size,
           roundness,
-          disabled: disabled || loading
+          disabled: isInteractionDisabled
         }),
         variant === 'success' &&
           'border-transparent hover:border-transparent active:border-transparent',
         className
       )}
-      disabled={disabled || loading}
+      disabled={isInteractionDisabled}
       onPointerDown={(event) => {
-        if (
-          useOverlayTooltip &&
-          event.pointerType === 'touch' &&
-          !(disabled || loading)
-        ) {
-          clearTouchTooltipHold();
-          openedByTouchLongPressRef.current = false;
-          touchTooltipHoldTimerRef.current = setTimeout(() => {
-            touchTooltipHoldTimerRef.current = null;
-            openedByTouchLongPressRef.current = true;
-            activeTooltipHandle.open(tooltipTriggerId);
-          }, ICON_BUTTON_TOOLTIP_DELAY_MS);
-        }
+        touchTooltip.onTouchPointerDown(event);
         onPointerDown?.(event);
-        if (event.defaultPrevented || disabled || loading) {
+        if (event.defaultPrevented || isInteractionDisabled) {
           return;
         }
         hapticFromPointerEvent(event);
       }}
       onPointerUp={(event) => {
-        if (useOverlayTooltip && event.pointerType === 'touch') {
-          clearTouchTooltipHold();
-          if (openedByTouchLongPressRef.current) {
-            openedByTouchLongPressRef.current = false;
-            activeTooltipHandle.close();
-          }
-        }
+        touchTooltip.onTouchPointerEnd(event);
         onPointerUp?.(event);
       }}
       onPointerCancel={(event) => {
-        if (useOverlayTooltip && event.pointerType === 'touch') {
-          clearTouchTooltipHold();
-          if (openedByTouchLongPressRef.current) {
-            openedByTouchLongPressRef.current = false;
-            activeTooltipHandle.close();
-          }
-        }
+        touchTooltip.onTouchPointerEnd(event);
         onPointerCancel?.(event);
       }}
     >
@@ -266,7 +286,7 @@ function IconButton(props: IconButtonProps) {
   if (useSharedTooltip) {
     return (
       <DynamicTooltipTrigger
-        disabled={disabled || loading}
+        disabled={isInteractionDisabled}
         id={tooltipTriggerId}
         label={tooltip}
         render={button}

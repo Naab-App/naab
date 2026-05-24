@@ -1,6 +1,0 @@
-export {
-  ALL_PERMISSIONS,
-  DEFAULT_ROLE_PERMISSIONS,
-  PERMISSION_CATALOG,
-  SYSTEM_ROLE_NAMES
-} from '@naab/shared/rbac';

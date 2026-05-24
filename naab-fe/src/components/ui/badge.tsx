@@ -1,9 +1,6 @@
 import type * as React from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
-import { Slot as SlotPrimitive } from 'radix-ui';
 import { cn } from '@/utils/common/cn';
-
-const Slot = SlotPrimitive.Root;
 
 const badgeVariants = cva(
   'inline-flex items-center justify-center rounded-md border font-medium w-fit whitespace-nowrap shrink-0 [&>svg]:pointer-events-none focus-visible:border-ring focus-visible:ring-ring/50 focus-visible:ring-[3px] data-[invalid]:ring-destructive/20 data-[invalid]:border-destructive transition-[color,box-shadow] overflow-hidden',
@@ -11,11 +8,9 @@ const badgeVariants = cva(
     variants: {
       variant: {
         default: 'border-primary/30 bg-primary-light text-primary',
-        info: 'border-primary/30 bg-primary-light text-primary',
         secondary:
           'border-secondary-foreground/20 bg-secondary text-secondary-foreground',
         destructive: 'border-error/30 bg-error-bg text-error',
-        error: 'border-error/30 bg-error-bg text-error',
         outline: 'border-border-default bg-background-base text-text-secondary',
         success: 'border-success/30 bg-success-bg text-success',
         warning: 'border-warning/30 bg-warning-bg text-warning',
@@ -27,40 +22,27 @@ const badgeVariants = cva(
         lg: 'h-7 px-2.5 py-1 text-sm gap-1.5 [&>svg]:size-3.5'
       }
     },
-    defaultVariants: {
-      variant: 'default',
-      size: 'default'
-    }
+    defaultVariants: { variant: 'default', size: 'default' }
   }
 );
 
 interface BadgeProps
   extends React.ComponentProps<'span'>, VariantProps<typeof badgeVariants> {
-  asChild?: boolean;
   icon?: React.ReactNode;
 }
 
 function Badge(props: BadgeProps) {
-  const {
-    className,
-    variant,
-    size,
-    asChild = false,
-    icon,
-    children,
-    ...restProps
-  } = props;
-  const Comp = asChild ? Slot : 'span';
+  const { className, variant, size, icon, children, ...restProps } = props;
 
   return (
-    <Comp
+    <span
       data-slot="badge"
       className={cn(badgeVariants({ variant, size }), className)}
-      {...(restProps as React.ComponentPropsWithoutRef<typeof Comp>)}
+      {...restProps}
     >
       {icon}
       {children}
-    </Comp>
+    </span>
   );
 }
 

@@ -15,49 +15,28 @@ function isOwnDentistRecord(
   );
 }
 
+type DentistScopedChecker = (
+  recordDentistId: string | null | undefined
+) => boolean;
+
 interface InvoicePermissionState {
-  canView: boolean;
-  canViewOwnScope: boolean;
-  canViewAllScope: boolean;
-  canDeleteForDentist: (recordDentistId: string | null | undefined) => boolean;
-  canRefundForDentist: (recordDentistId: string | null | undefined) => boolean;
-  canViewForDentist: (recordDentistId: string | null | undefined) => boolean;
+  canDeleteForDentist: DentistScopedChecker;
+  canRefundForDentist: DentistScopedChecker;
+  canViewForDentist: DentistScopedChecker;
 }
 
-export function buildInvoicePermissionState(
-  data: PermissionData | null | undefined,
-  isPermissionsReady: boolean,
-  memberDentistId: string | null
-): InvoicePermissionState {
-  if (!isPermissionsReady || !data) {
-    return {
-      canView: false,
-      canViewOwnScope: false,
-      canViewAllScope: false,
-      canDeleteForDentist: () => false,
-      canRefundForDentist: () => false,
-      canViewForDentist: () => false
-    };
-  }
+const DENIED_INVOICE_PERMISSIONS: InvoicePermissionState = {
+  canDeleteForDentist: () => false,
+  canRefundForDentist: () => false,
+  canViewForDentist: () => false
+};
 
-  const canViewOwnScope = hasPermission(data, PERMISSIONS.MY_INVOICES_READ);
-  const canViewAllScope = hasPermission(data, PERMISSIONS.OTHER_INVOICES_READ);
-  const canDeleteOwnScope = hasPermission(data, PERMISSIONS.MY_INVOICES_DELETE);
-  const canDeleteAllScope = hasPermission(
-    data,
-    PERMISSIONS.OTHER_INVOICES_DELETE
-  );
-  const canRefundOwnScope = hasPermission(data, PERMISSIONS.MY_INVOICES_UPDATE);
-  const canRefundAllScope = hasPermission(
-    data,
-    PERMISSIONS.OTHER_INVOICES_UPDATE
-  );
-
-  const resolveScopedAccess = (
-    recordDentistId: string | null | undefined,
-    ownScope: boolean,
-    allScope: boolean
-  ) => {
+function buildDentistScopedChecker(
+  memberDentistId: string | null,
+  ownScope: boolean,
+  allScope: boolean
+): DentistScopedChecker {
+  return (recordDentistId) => {
     if (allScope) {
       return true;
     }
@@ -67,24 +46,32 @@ export function buildInvoicePermissionState(
 
     return false;
   };
+}
+
+export function buildInvoicePermissionState(
+  data: PermissionData | null | undefined,
+  isPermissionsReady: boolean,
+  memberDentistId: string | null
+): InvoicePermissionState {
+  if (!isPermissionsReady || !data) {
+    return DENIED_INVOICE_PERMISSIONS;
+  }
 
   return {
-    canView: canViewOwnScope || canViewAllScope,
-    canViewOwnScope,
-    canViewAllScope,
-    canDeleteForDentist: (recordDentistId) =>
-      resolveScopedAccess(
-        recordDentistId,
-        canDeleteOwnScope,
-        canDeleteAllScope
-      ),
-    canRefundForDentist: (recordDentistId) =>
-      resolveScopedAccess(
-        recordDentistId,
-        canRefundOwnScope,
-        canRefundAllScope
-      ),
-    canViewForDentist: (recordDentistId) =>
-      resolveScopedAccess(recordDentistId, canViewOwnScope, canViewAllScope)
+    canDeleteForDentist: buildDentistScopedChecker(
+      memberDentistId,
+      hasPermission(data, PERMISSIONS.MY_INVOICES_DELETE),
+      hasPermission(data, PERMISSIONS.OTHER_INVOICES_DELETE)
+    ),
+    canRefundForDentist: buildDentistScopedChecker(
+      memberDentistId,
+      hasPermission(data, PERMISSIONS.MY_INVOICES_UPDATE),
+      hasPermission(data, PERMISSIONS.OTHER_INVOICES_UPDATE)
+    ),
+    canViewForDentist: buildDentistScopedChecker(
+      memberDentistId,
+      hasPermission(data, PERMISSIONS.MY_INVOICES_READ),
+      hasPermission(data, PERMISSIONS.OTHER_INVOICES_READ)
+    )
   };
 }

@@ -12,7 +12,6 @@ interface UnsavedChangesPropsHook {
 }
 
 export function useUnsavedChanges(props: UnsavedChangesPropsHook) {
-  const { isDirty, formName, onLeave } = props;
   const isDesktop = useBreakpoint().isAbove('xl');
   const skipBlockingRef = useRef(false);
   const discardingRef = useRef(false);
@@ -23,35 +22,41 @@ export function useUnsavedChanges(props: UnsavedChangesPropsHook) {
   const registerForm = useUnsavedChangesStore((s) => s.registerForm);
   const unregisterForm = useUnsavedChangesStore((s) => s.unregisterForm);
 
+  useEffect(() => {
+    if (!props.isDirty) {
+      skipBlockingRef.current = false;
+    }
+  }, [props.isDirty]);
+
   const handleStoreDiscard = useCallback(() => {
     skipBlockingRef.current = true;
-    onLeave?.();
-  }, [onLeave]);
+    props.onLeave?.();
+  }, [props.onLeave]);
 
   useEffect(() => {
-    if (!isDirty || !isDesktop) {
-      unregisterForm(formId);
-
-      return () => unregisterForm(formId);
+    if (!props.isDirty || !isDesktop) {
+      return;
     }
-    registerForm(formId, formName, handleStoreDiscard);
+    registerForm(formId, props.formName, handleStoreDiscard);
 
     return () => unregisterForm(formId);
   }, [
-    isDirty,
+    props.isDirty,
     isDesktop,
     formId,
-    formName,
+    props.formName,
     registerForm,
     unregisterForm,
     handleStoreDiscard
   ]);
 
-  const shouldBlock = isDirty && isDesktop && !skipBlockingRef.current;
+  const shouldBlock =
+    props.isDirty && isDesktop && !skipBlockingRef.current;
   const blocker = useBlocker({ condition: shouldBlock });
+  const blockerStatus = blocker.status;
 
   useEffect(() => {
-    if (blocker.status !== 'blocked') {
+    if (blockerStatus !== 'blocked') {
       discardingRef.current = false;
 
       return;
@@ -66,7 +71,7 @@ export function useUnsavedChanges(props: UnsavedChangesPropsHook) {
       handleStoreDiscard();
       blocker.proceed();
     }
-  }, [blocker, isDiscardMode, handleStoreDiscard]);
+  }, [blocker, blockerStatus, isDiscardMode, handleStoreDiscard]);
 
   useEffect(() => {
     if (!shouldBlock || isDiscardMode) return;
@@ -79,23 +84,20 @@ export function useUnsavedChanges(props: UnsavedChangesPropsHook) {
     return () => window.removeEventListener('beforeunload', onBeforeUnload);
   }, [shouldBlock, isDiscardMode]);
 
-  const skipBlockingAndNavigate = useCallback((navigateFn: () => void) => {
-    skipBlockingRef.current = true;
-    navigateFn();
-  }, []);
-
   const handleStay = useCallback(() => {
-    if (blocker.status === 'blocked') blocker.reset();
-  }, [blocker]);
+    if (blockerStatus === 'blocked') {
+      blocker.reset();
+    }
+  }, [blocker, blockerStatus]);
 
   const handleLeave = useCallback(() => {
-    if (blocker.status === 'blocked') {
+    if (blockerStatus === 'blocked') {
       handleStoreDiscard();
       blocker.proceed();
     }
-  }, [blocker, handleStoreDiscard]);
+  }, [blocker, blockerStatus, handleStoreDiscard]);
 
-  const isBlocked = blocker.status === 'blocked';
+  const isBlocked = blockerStatus === 'blocked';
 
   return {
     dialog: (
@@ -104,8 +106,6 @@ export function useUnsavedChanges(props: UnsavedChangesPropsHook) {
         onStay={handleStay}
         onLeave={handleLeave}
       />
-    ),
-    isBlocked,
-    skipBlockingAndNavigate
+    )
   };
 }

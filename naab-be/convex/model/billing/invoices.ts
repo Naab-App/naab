@@ -16,13 +16,17 @@ type InvoiceOwnership = {
   dentistId: Id<'dentists'>;
 };
 
+function activeInvoice(invoices: Doc<'invoices'>[]) {
+  return invoices.find((invoice) => invoice.deletedAt === undefined);
+}
+
 export async function getInvoiceByVisit(ctx: ReadCtx, visitId: Id<'visits'>) {
   const invoices = await ctx.db
     .query('invoices')
     .withIndex('by_visit', (q) => q.eq('visitId', visitId))
     .collect();
 
-  return invoices.find((invoice) => invoice.deletedAt === undefined);
+  return activeInvoice(invoices);
 }
 
 export async function getInvoiceByTreatmentPlan(
@@ -36,7 +40,37 @@ export async function getInvoiceByTreatmentPlan(
     )
     .collect();
 
-  return invoices.find((invoice) => invoice.deletedAt === undefined);
+  return activeInvoice(invoices);
+}
+
+export async function getInvoiceForVisit(
+  ctx: ReadCtx,
+  visit: Pick<Doc<'visits'>, '_id' | 'treatmentPlanId'>,
+) {
+  return visit.treatmentPlanId
+    ? getInvoiceByTreatmentPlan(ctx, visit.treatmentPlanId)
+    : getInvoiceByVisit(ctx, visit._id);
+}
+
+async function syncInvoiceFinancials(
+  ctx: WriteCtx,
+  before: Doc<'invoices'> | null,
+  after: Doc<'invoices'> | null
+) {
+  await adjustOutstandingForInvoiceChange(ctx, before, after);
+  if (after) {
+    await syncPaymentFactsForInvoice(ctx, after);
+  }
+}
+
+async function finalizeInvoiceChange(
+  ctx: WriteCtx,
+  before: Doc<'invoices'> | null,
+  invoiceId: Id<'invoices'>
+) {
+  const after = await ctx.db.get(invoiceId);
+  await syncInvoiceFinancials(ctx, before, after);
+  await refreshInvoiceSearchText(ctx, invoiceId);
 }
 
 export async function ensureInvoice(
@@ -65,7 +99,6 @@ export async function ensureInvoice(
   }
 
   const timestamp = Date.now();
-
   const invoiceId = await ctx.db.insert('invoices', {
     clinicId,
     invoiceNumber: await allocateUniqueInvoiceCode(ctx, clinicId),
@@ -104,12 +137,7 @@ export async function transferVisitInvoiceToTreatmentPlan(
     dentistId: plan.dentistId,
     updatedAt: Date.now()
   });
-  const updated = await ctx.db.get(invoice._id);
-  await adjustOutstandingForInvoiceChange(ctx, invoice, updated);
-  if (updated) {
-    await syncPaymentFactsForInvoice(ctx, updated);
-  }
-  await refreshInvoiceSearchText(ctx, invoice._id);
+  await finalizeInvoiceChange(ctx, invoice, invoice._id);
 
   return invoice._id;
 }
@@ -123,12 +151,7 @@ export async function softDeleteInvoice(
     deletedAt: Date.now(),
     updatedAt: Date.now()
   });
-  const after = await ctx.db.get(invoiceId);
-  await adjustOutstandingForInvoiceChange(ctx, before, after);
-  if (after) {
-    await syncPaymentFactsForInvoice(ctx, after);
-  }
-  await refreshInvoiceSearchText(ctx, invoiceId);
+  await finalizeInvoiceChange(ctx, before, invoiceId);
 }
 
 export async function hardDeleteInvoice(
@@ -174,7 +197,7 @@ function randomInvoiceCode(): string {
   return out;
 }
 
-export async function allocateUniqueInvoiceCode(
+async function allocateUniqueInvoiceCode(
   ctx: WriteCtx,
   clinicId: Id<'clinics'>
 ): Promise<string> {
@@ -205,7 +228,7 @@ export async function resolveInvoiceOwnership(
   visitId?: Id<'visits'>,
   treatmentPlanId?: Id<'treatmentPlans'>
 ) {
-  if ((visitId ? 1 : 0) + (treatmentPlanId ? 1 : 0) !== 1) {
+  if (!visitId === !treatmentPlanId) {
     throw new AppError(ERROR_CODES.INVOICE_XOR_VIOLATION);
   }
 

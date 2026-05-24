@@ -1,21 +1,9 @@
-import { ConvexError, type Value } from 'convex/values';
-import {
-  ERROR_CODES,
-  type ErrorCode,
-  isKnownErrorCode,
-  readErrorCode
-} from '@naab/shared/errors';
+import { ConvexError } from 'convex/values';
+import { ERROR_CODES, type ErrorCode, readErrorCode } from '@naab/shared/errors';
 
-export { ERROR_CODES, isKnownErrorCode, readErrorCode, type ErrorCode };
+export { ERROR_CODES, type ErrorCode };
 
-
-export type AppErrorData = {
-  code: ErrorCode;
-  [key: string]: Value | undefined;
-};
-
-
-export class AppError extends ConvexError<AppErrorData> {
+export class AppError extends ConvexError<{ code: ErrorCode }> {
   constructor(code: ErrorCode) {
     super({ code });
     this.name = 'AppError';
@@ -25,8 +13,6 @@ export class AppError extends ConvexError<AppErrorData> {
     return this.data.code;
   }
 }
-
-
 
 export function isAppError(error: unknown): error is AppError {
   return error instanceof ConvexError && readErrorCode(error) !== null;

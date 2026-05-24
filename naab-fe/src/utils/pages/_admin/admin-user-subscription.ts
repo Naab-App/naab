@@ -1,79 +1,50 @@
 import type { AdminUserListItem } from '@/lib/convex/data/admin-users/types';
-import type { AdminUser } from '@/hooks/pages/_admin/users';
 
-type AdminUserSubscription = AdminUser['subscription'];
+type AdminUserSubscription = NonNullable<AdminUserListItem['subscription']>;
 
-export function getSubscriptionTargetClinicId(user: AdminUser): string | null {
-  return user.subscription?.clinicId ?? user.currentClinicId;
-}
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-export function isSubscriptionAccessEnded(user: AdminUser): boolean {
-  return (
-    getSubscriptionTargetClinicId(user) !== null &&
-    !user.subscription?.hasAccess
-  );
+function parseTrialEndTimestamp(trialEnd: string): number | null {
+  const timestamp = new Date(trialEnd).getTime();
+
+  return Number.isFinite(timestamp) ? timestamp : null;
 }
 
 export function isActiveFreeTrial(
-  subscription:
-    | AdminUserSubscription
-    | AdminUserClinicSubscription
-    | null
-    | undefined,
+  subscription: AdminUserSubscription | null | undefined,
   referenceTimestamp: number = Date.now()
 ): boolean {
   if (subscription?.status !== 'trialing' || subscription.isTrialExpired) {
     return false;
   }
-
   if (!subscription.trialEnd) {
     return false;
   }
+  const trialEndTimestamp = parseTrialEndTimestamp(subscription.trialEnd);
 
-  const trialEndTimestamp = new Date(subscription.trialEnd).getTime();
-
-  return (
-    Number.isFinite(trialEndTimestamp) && trialEndTimestamp > referenceTimestamp
-  );
+  return trialEndTimestamp !== null && trialEndTimestamp > referenceTimestamp;
 }
 
-type AdminUserClinicSubscription = NonNullable<
-  AdminUserListItem['subscription']
->;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
 export function isClinicAccessBlocked(
-  subscription: AdminUserClinicSubscription | null | undefined
+  subscription: AdminUserSubscription | null | undefined
 ): boolean {
-  return (
-    subscription !== null &&
-    subscription !== undefined &&
-    !subscription.hasAccess
-  );
+  return subscription != null && !subscription.hasAccess;
 }
 
 export function resolveTrialDaysRemaining(
-  subscription: AdminUserClinicSubscription | null | undefined,
+  subscription: AdminUserSubscription | null | undefined,
   referenceTimestamp: number = Date.now()
 ): number | null {
-  if (!isActiveFreeTrial(subscription, referenceTimestamp)) {
+  if (!isActiveFreeTrial(subscription, referenceTimestamp) || !subscription) {
+    return null;
+  }
+  if (!subscription.trialEnd) {
+    return null;
+  }
+  const trialEndTimestamp = parseTrialEndTimestamp(subscription.trialEnd);
+  if (trialEndTimestamp === null) {
     return null;
   }
 
-  if (!subscription?.trialEnd) {
-    return null;
-  }
-
-  const trialEndTimestamp = new Date(subscription.trialEnd).getTime();
-  if (!Number.isFinite(trialEndTimestamp)) {
-    return null;
-  }
-
-  const remainingMs = trialEndTimestamp - referenceTimestamp;
-  if (remainingMs <= 0) {
-    return null;
-  }
-
-  return Math.ceil(remainingMs / DAY_MS);
+  return Math.ceil((trialEndTimestamp - referenceTimestamp) / DAY_MS);
 }

@@ -1,40 +1,55 @@
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-function parseAmount(value: string): number {
+export function parseRefundBalanceAmount(value: string): number {
   const trimmed = value.trim();
+  if (!trimmed) {
+    return Number.NaN;
+  }
+  const amount = Number(trimmed);
+  return Number.isFinite(amount) ? amount : Number.NaN;
+}
 
-  return trimmed.length > 0 ? Number(trimmed) : Number.NaN;
+function getRefundAmountValidationMessage(
+  value: string,
+  availableBalance: number,
+  messages: {
+    required: string;
+    positive: string;
+    max: string;
+  }
+): string | undefined {
+  const amount = parseRefundBalanceAmount(value);
+  if (!Number.isFinite(amount)) {
+    return messages.required;
+  }
+  if (amount <= 0) {
+    return messages.positive;
+  }
+  if (amount > availableBalance) {
+    return messages.max;
+  }
 }
 
 export function createRefundBalanceFormSchema(
   t: TFunction,
   availableBalance: number
 ) {
+  const messages = {
+    required: t('patientDetail.refundBalanceDialog.validation.required'),
+    positive: t('patientDetail.refundBalanceDialog.validation.positive'),
+    max: t('patientDetail.refundBalanceDialog.validation.max')
+  };
+
   return z.object({
     amount: z.string().superRefine((value, ctx) => {
-      const amount = parseAmount(value);
-      if (!Number.isFinite(amount)) {
-        ctx.addIssue({
-          code: 'custom',
-          message: t('patientDetail.refundBalanceDialog.validation.required')
-        });
-
-        return;
-      }
-      if (amount <= 0) {
-        ctx.addIssue({
-          code: 'custom',
-          message: t('patientDetail.refundBalanceDialog.validation.positive')
-        });
-
-        return;
-      }
-      if (amount > availableBalance) {
-        ctx.addIssue({
-          code: 'custom',
-          message: t('patientDetail.refundBalanceDialog.validation.max')
-        });
+      const message = getRefundAmountValidationMessage(
+        value,
+        availableBalance,
+        messages
+      );
+      if (message) {
+        ctx.addIssue({ code: 'custom', message });
       }
     })
   });
@@ -43,7 +58,3 @@ export function createRefundBalanceFormSchema(
 export type RefundBalanceDialogFormSchema = z.infer<
   ReturnType<typeof createRefundBalanceFormSchema>
 >;
-
-export function parseRefundBalanceAmount(value: string): number {
-  return parseAmount(value);
-}

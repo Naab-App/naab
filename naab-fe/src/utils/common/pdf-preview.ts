@@ -4,45 +4,25 @@ const PDF_MIME_TYPE = 'application/pdf';
 const OBJECT_URL_REVOKE_DELAY_MS = 60_000;
 const PRINT_IFRAME_ID = 'pdf-print-preview-iframe';
 
-function toPdfBlob(blob: Blob): Blob {
-  if (blob.type === PDF_MIME_TYPE) {
-    return blob;
-  }
-
-  return new Blob([blob], { type: PDF_MIME_TYPE });
-}
+let printIframe: HTMLIFrameElement | null = null;
 
 function getOrCreatePrintIframe(): HTMLIFrameElement {
-  const existing = document.getElementById(
-    PRINT_IFRAME_ID
-  ) as HTMLIFrameElement | null;
-
-  if (existing) {
-    return existing;
+  if (printIframe) {
+    return printIframe;
   }
 
-  const iframe = document.createElement('iframe');
-  iframe.id = PRINT_IFRAME_ID;
-  iframe.style.position = 'fixed';
-  iframe.style.right = '0';
-  iframe.style.bottom = '0';
-  iframe.style.width = '0';
-  iframe.style.height = '0';
-  iframe.style.border = 'none';
-  iframe.style.overflow = 'hidden';
-  document.body.appendChild(iframe);
+  printIframe = document.createElement('iframe');
+  printIframe.id = PRINT_IFRAME_ID;
+  printIframe.style.position = 'fixed';
+  printIframe.style.right = '0';
+  printIframe.style.bottom = '0';
+  printIframe.style.width = '0';
+  printIframe.style.height = '0';
+  printIframe.style.border = 'none';
+  printIframe.style.overflow = 'hidden';
+  document.body.appendChild(printIframe);
 
-  return iframe;
-}
-
-function scheduleObjectUrlCleanup(objectUrl: string) {
-  if (typeof window === 'undefined') {
-    return;
-  }
-
-  window.setTimeout(() => {
-    URL.revokeObjectURL(objectUrl);
-  }, OBJECT_URL_REVOKE_DELAY_MS);
+  return printIframe;
 }
 
 export function printPdfBlob(blob: Blob) {
@@ -50,7 +30,8 @@ export function printPdfBlob(blob: Blob) {
     return;
   }
 
-  const pdfBlob = toPdfBlob(blob);
+  const pdfBlob =
+    blob.type === PDF_MIME_TYPE ? blob : new Blob([blob], { type: PDF_MIME_TYPE });
   const objectUrl = URL.createObjectURL(pdfBlob);
   const iframe = getOrCreatePrintIframe();
 
@@ -64,19 +45,20 @@ export function printPdfBlob(blob: Blob) {
   };
 
   iframe.src = objectUrl;
-  scheduleObjectUrlCleanup(objectUrl);
+  window.setTimeout(
+    () => URL.revokeObjectURL(objectUrl),
+    OBJECT_URL_REVOKE_DELAY_MS
+  );
 }
 
 export async function printPdfFromUrl(url: string): Promise<void> {
-  const blob = await fetchCachedRemoteAssetBlob(url);
-  printPdfBlob(blob);
+  printPdfBlob(await fetchCachedRemoteAssetBlob(url));
 }
 
 export function isPdfFile(fileName: string, mimeType?: string | null): boolean {
-  const normalizedFileName = fileName.trim().toLowerCase();
-  const normalizedMimeType = mimeType?.toLowerCase() ?? '';
+  if (mimeType?.toLowerCase().includes('pdf')) {
+    return true;
+  }
 
-  return (
-    normalizedMimeType.includes('pdf') || normalizedFileName.endsWith('.pdf')
-  );
+  return fileName.trim().toLowerCase().endsWith('.pdf');
 }

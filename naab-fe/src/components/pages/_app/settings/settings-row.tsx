@@ -1,10 +1,14 @@
 import type { ReactNode } from 'react';
+import type { ProfileRowAction } from '@/@types/pages/_app/settings/tab-profile/profile-row-action-button';
 import { TruncateText } from '@/components/common/truncate-text';
-import {
-  type ProfileRowAction,
-  ProfileRowActionButton
-} from '@/components/pages/_app/settings/tab-profile/profile-row-action-button';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { ProfileRowActionButton } from '@/components/pages/_app/settings/tab-profile/profile-row-action-button';
 import { cn } from '@/utils/common/cn';
+
+const TEXT_COLUMN_CLASSNAME =
+  'flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden';
+const VALUE_TEXT_CLASSNAME =
+  'min-w-0 text-sm md:text-base text-text-primary';
 
 interface SettingsRowShellProps {
   children: ReactNode;
@@ -27,6 +31,22 @@ interface SettingsDescriptionRowProps {
   bordered?: boolean;
 }
 
+function SettingsRowTrailing(props: {
+  action?: ProfileRowAction;
+  control?: ReactNode;
+}) {
+  if (!props.action && !props.control) {
+    return null;
+  }
+
+  return (
+    <div className="flex shrink-0 items-center gap-2">
+      {props.action && <ProfileRowActionButton action={props.action} />}
+      {props.control}
+    </div>
+  );
+}
+
 function SettingsRowShell(props: SettingsRowShellProps) {
   return (
     <div
@@ -38,58 +58,66 @@ function SettingsRowShell(props: SettingsRowShellProps) {
       )}
     >
       {props.children}
-      {props.action && <ProfileRowActionButton action={props.action} />}
-      {props.control && (
-        <div className="flex items-center shrink-0">{props.control}</div>
-      )}
+      <SettingsRowTrailing action={props.action} control={props.control} />
     </div>
+  );
+}
+
+function SettingsRowValue(props: { value: ReactNode }) {
+  const isPlainText =
+    typeof props.value === 'string' || typeof props.value === 'number';
+
+  return (
+    <TruncateText
+      className={cn(VALUE_TEXT_CLASSNAME, isPlainText && 'w-fit')}
+    >
+      {isPlainText ? String(props.value) : props.value}
+    </TruncateText>
   );
 }
 
 export function SettingsValueRow(props: SettingsValueRowProps) {
   return (
     <SettingsRowShell action={props.action} bordered>
-      <div className="flex min-w-0 flex-1 flex-col gap-0.5 overflow-hidden">
+      <div className={TEXT_COLUMN_CLASSNAME}>
         <TruncateText
           as="span"
           className="shrink-0 text-xs md:text-sm text-text-secondary"
         >
           {props.label}
         </TruncateText>
-        {typeof props.value === 'string' || typeof props.value === 'number' ? (
-          <TruncateText className="w-fit min-w-0 text-sm md:text-base text-text-primary">
-            {String(props.value)}
-          </TruncateText>
-        ) : (
-          <div className="min-w-0 overflow-hidden text-sm md:text-base text-text-primary">
-            {props.value}
-          </div>
-        )}
+        <SettingsRowValue value={props.value} />
       </div>
     </SettingsRowShell>
   );
 }
 
 export function SettingsDescriptionRow(props: SettingsDescriptionRowProps) {
+  const { isMobile } = useBreakpoint();
+  const description =
+    isMobile && props.descriptionMobile
+      ? props.descriptionMobile
+      : props.description;
+
   return (
     <SettingsRowShell
       action={props.action}
       control={props.children}
       bordered={props.bordered}
     >
-      <div className="flex min-w-0 flex-1 flex-col gap-y-0.5 overflow-hidden">
+      <div className={TEXT_COLUMN_CLASSNAME}>
         <TruncateText
           as="span"
           className="text-xs md:text-sm font-medium text-text-primary"
         >
           {props.title}
         </TruncateText>
-        {props.description && (
+        {description && (
           <TruncateText
             as="span"
             className="text-[10px] md:text-sm text-text-secondary"
           >
-            {props.description}
+            {description}
           </TruncateText>
         )}
       </div>

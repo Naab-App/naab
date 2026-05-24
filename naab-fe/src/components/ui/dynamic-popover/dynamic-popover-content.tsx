@@ -5,13 +5,12 @@ import { useHotkey } from '@tanstack/react-hotkeys';
 import { AnimatePresence, motion } from 'motion/react';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import {
+  type PanelId,
   resolveDynamicPopoverIsLayerVisible,
   useDynamicPopover
 } from '@/components/ui/dynamic-popover/dynamic-popover-context';
 import { useDirection } from '@/hooks/common/direction';
 import { cn } from '@/utils/common/cn';
-
-type PanelId = string;
 
 interface DynamicPopoverPanelProps {
   panelId: PanelId;
@@ -88,6 +87,17 @@ function extractPanels(
   );
 }
 
+function findPanel(
+  panels: React.ReactElement<DynamicPopoverPanelProps>[],
+  panelId: PanelId | null
+): React.ReactElement<DynamicPopoverPanelProps> | undefined {
+  if (!panelId) {
+    return undefined;
+  }
+
+  return panels.find((panel) => panel.props.panelId === panelId);
+}
+
 function calculatePosition(
   triggerRect: DOMRect,
   contentWidth: number,
@@ -133,13 +143,43 @@ interface MeasuredPanelLayout extends PanelLayout {
   panelId: PanelId;
 }
 
-interface PanelAnimationItem {
+interface ExitingPanelSnapshot {
   key: string;
   panelId: PanelId;
   direction: number;
   className?: string;
   children: React.ReactNode;
-  phase: 'active' | 'exiting' | 'measuring';
+}
+
+function resolveActivePanelLayout(params: {
+  activePanel: PanelId | null;
+  previousPanel: PanelId | null;
+  measuredLayout: MeasuredPanelLayout | null;
+  layoutCache: Map<PanelId, PanelLayout>;
+}): MeasuredPanelLayout | null {
+  const { activePanel, previousPanel, measuredLayout, layoutCache } = params;
+
+  if (!activePanel) {
+    return null;
+  }
+
+  if (measuredLayout?.panelId === activePanel) {
+    return measuredLayout;
+  }
+
+  const cachedActiveLayout = layoutCache.get(activePanel);
+  if (cachedActiveLayout) {
+    return { panelId: activePanel, ...cachedActiveLayout };
+  }
+
+  if (previousPanel !== null && previousPanel !== activePanel) {
+    const cachedPreviousLayout = layoutCache.get(previousPanel);
+    if (cachedPreviousLayout) {
+      return { panelId: activePanel, ...cachedPreviousLayout };
+    }
+  }
+
+  return null;
 }
 
 interface DesktopContentInternalProps {
@@ -155,18 +195,16 @@ function DynamicPopoverDesktopContent(
   const containerRef = React.useRef<HTMLDivElement>(null);
   const activePanelRef = React.useRef<HTMLDivElement | null>(null);
   const activePanelIdRef = React.useRef<PanelId | null>(null);
-  const activePanelElementRef =
-    React.useRef<React.ReactElement<DynamicPopoverPanelProps> | null>(null);
   const panelSnapshotsRef = React.useRef<
     Map<PanelId, React.ReactElement<DynamicPopoverPanelProps>>
   >(new Map());
   const panelLayoutCacheRef = React.useRef<Map<PanelId, PanelLayout>>(
     new Map()
   );
-  const panelAnimationSequenceRef = React.useRef(0);
-  const [panelAnimationItems, setPanelAnimationItems] = React.useState<
-    PanelAnimationItem[]
-  >([]);
+  const [exitingPanel, setExitingPanel] =
+    React.useState<ExitingPanelSnapshot | null>(null);
+  const [panelEnterKey, setPanelEnterKey] = React.useState(0);
+  const [isMeasuringEnter, setIsMeasuringEnter] = React.useState(false);
   const [measuredLayout, setMeasuredLayout] =
     React.useState<MeasuredPanelLayout | null>(null);
   const [isLayoutReady, setIsLayoutReady] = React.useState(false);
@@ -183,11 +221,10 @@ function DynamicPopoverDesktopContent(
   const sideOffset = internalProps.props.sideOffset ?? 0;
   const isOpen = resolveDynamicPopoverIsLayerVisible(state);
   const panels = extractPanels(internalProps.props.children);
-  const activePanelElement = panels.find(
-    (p) => p.props.panelId === state.activePanel
-  );
+  const activePanelElement = findPanel(panels, state.activePanel);
+  const activePanelElementRef = React.useRef(activePanelElement);
+  activePanelElementRef.current = activePanelElement;
 
-  activePanelElementRef.current = activePanelElement ?? null;
   if (state.activePanel && activePanelElement) {
     panelSnapshotsRef.current.set(state.activePanel, activePanelElement);
   }
@@ -214,17 +251,14 @@ function DynamicPopoverDesktopContent(
     }
 
     const nextSize = measurePanelSize(panelElement);
-    const nextWidth = nextSize.width;
-    const nextHeight = nextSize.height;
-
-    if (nextWidth <= 0 || nextHeight <= 0) {
+    if (nextSize.width <= 0 || nextSize.height <= 0) {
       return;
     }
 
     const triggerRect = triggerEntry.ref.current.getBoundingClientRect();
     const nextPosition = calculatePosition(
       triggerRect,
-      nextWidth,
+      nextSize.width,
       align,
       sideOffset,
       isRTL
@@ -232,8 +266,8 @@ function DynamicPopoverDesktopContent(
 
     const nextLayout: MeasuredPanelLayout = {
       panelId: activePanel,
-      width: nextWidth,
-      height: nextHeight,
+      width: nextSize.width,
+      height: nextSize.height,
       left: nextPosition.left,
       top: nextPosition.top
     };
@@ -259,23 +293,7 @@ function DynamicPopoverDesktopContent(
 
       return nextLayout;
     });
-    setPanelAnimationItems((previousItems) => {
-      let didPromoteMeasuringItem = false;
-      const nextItems = previousItems.map((item) => {
-        if (item.phase !== 'measuring' || item.panelId !== activePanel) {
-          return item;
-        }
-
-        didPromoteMeasuringItem = true;
-
-        return {
-          ...item,
-          phase: 'active' as const
-        };
-      });
-
-      return didPromoteMeasuringItem ? nextItems : previousItems;
-    });
+    setIsMeasuringEnter(false);
     if (!isLayoutReady) {
       setIsLayoutReady(true);
       requestAnimationFrame(() => {
@@ -286,16 +304,11 @@ function DynamicPopoverDesktopContent(
   }, [state.activePanel, triggersRef, align, sideOffset, isRTL, isLayoutReady]);
 
   const scheduleLayoutUpdate = React.useCallback(() => {
-    if (!state.activePanel) {
+    if (!state.activePanel || activePanelIdRef.current !== state.activePanel) {
       return;
     }
 
-    const panelElement = activePanelRef.current;
-    if (!panelElement) {
-      return;
-    }
-
-    if (activePanelIdRef.current !== state.activePanel) {
+    if (!activePanelRef.current) {
       return;
     }
 
@@ -333,63 +346,36 @@ function DynamicPopoverDesktopContent(
     const currentPanel = state.activePanel;
     const currentPanelElement = activePanelElementRef.current;
 
-    setPanelAnimationItems((previousItems) => {
-      const previousActiveItem = previousItems.find(
-        (item) => item.phase === 'active' && item.panelId !== currentPanel
-      );
-      const exitingItems: PanelAnimationItem[] = [];
+    if (!currentPanel || !currentPanelElement) {
+      setExitingPanel(null);
+      setIsMeasuringEnter(false);
 
-      if (previousActiveItem) {
-        const item = previousActiveItem;
-        const snapshot = panelSnapshotsRef.current.get(item.panelId);
+      return;
+    }
 
-        exitingItems.push({
-          ...item,
+    const previousPanel = state.previousPanel;
+    if (previousPanel && previousPanel !== currentPanel) {
+      const snapshot = panelSnapshotsRef.current.get(previousPanel);
+      if (snapshot) {
+        setExitingPanel({
+          key: previousPanel,
+          panelId: previousPanel,
           direction: state.direction,
-          className: snapshot?.props.className ?? item.className,
-          children: snapshot?.props.children ?? item.children,
-          phase: 'exiting'
+          className: snapshot.props.className,
+          children: snapshot.props.children
         });
+      } else {
+        setExitingPanel(null);
       }
+    }
 
-      if (!currentPanel || !currentPanelElement) {
-        return [];
-      }
-
-      panelAnimationSequenceRef.current += 1;
-      const shouldMeasureBeforeEnter =
-        state.previousPanel !== null &&
-        state.previousPanel !== currentPanel &&
-        !panelLayoutCacheRef.current.has(currentPanel);
-
-      return [
-        ...exitingItems,
-        {
-          key: `${currentPanel}:${panelAnimationSequenceRef.current}`,
-          panelId: currentPanel,
-          direction: state.direction,
-          className: currentPanelElement.props.className,
-          children: currentPanelElement.props.children,
-          phase: shouldMeasureBeforeEnter
-            ? ('measuring' as const)
-            : ('active' as const)
-        }
-      ];
-    });
+    setIsMeasuringEnter(
+      previousPanel !== null &&
+        previousPanel !== currentPanel &&
+        !panelLayoutCacheRef.current.has(currentPanel)
+    );
+    setPanelEnterKey((previousKey) => previousKey + 1);
   }, [state.activePanel, state.direction, state.previousPanel]);
-
-  const handlePanelAnimationComplete = React.useCallback(
-    (item: PanelAnimationItem) => {
-      if (item.phase !== 'exiting') {
-        return;
-      }
-
-      setPanelAnimationItems((previousItems) =>
-        previousItems.filter((previousItem) => previousItem.key !== item.key)
-      );
-    },
-    []
-  );
 
   React.useEffect(() => {
     const previousPanel = previousActivePanelRef.current;
@@ -522,25 +508,12 @@ function DynamicPopoverDesktopContent(
     };
   }, [isOpen, close, triggersRef]);
 
-  const cachedActiveLayout = state.activePanel
-    ? panelLayoutCacheRef.current.get(state.activePanel)
-    : null;
-  const cachedPreviousLayout = state.previousPanel
-    ? panelLayoutCacheRef.current.get(state.previousPanel)
-    : null;
-  const fallbackActiveLayout =
-    state.activePanel &&
-    state.previousPanel !== null &&
-    state.previousPanel !== state.activePanel &&
-    cachedPreviousLayout
-      ? { panelId: state.activePanel, ...cachedPreviousLayout }
-      : null;
-  const activeLayout =
-    measuredLayout?.panelId === state.activePanel
-      ? measuredLayout
-      : state.activePanel && cachedActiveLayout
-        ? { panelId: state.activePanel, ...cachedActiveLayout }
-        : fallbackActiveLayout;
+  const activeLayout = resolveActivePanelLayout({
+    activePanel: state.activePanel,
+    previousPanel: state.previousPanel,
+    measuredLayout,
+    layoutCache: panelLayoutCacheRef.current
+  });
   const layoutLeft = activeLayout?.left ?? 0;
   const layoutTop = activeLayout?.top ?? 0;
   const switchingFromPanel = previousActivePanelRef.current;
@@ -623,42 +596,44 @@ function DynamicPopoverDesktopContent(
           }}
         >
           <div className="relative">
-            {panelAnimationItems.map((item) => {
-              const isActiveItem =
-                item.phase !== 'exiting' && item.panelId === state.activePanel;
-              const panelElementForItem = isActiveItem
-                ? activePanelElement
-                : null;
-              const shouldMeasureItem = item.phase === 'measuring';
-
-              return (
-                <motion.div
-                  key={item.key}
-                  ref={isActiveItem ? activePanelCallbackRef : undefined}
-                  custom={item.direction}
-                  className={cn(
-                    panelElementForItem?.props.className ?? item.className,
-                    item.phase === 'exiting' && 'absolute inset-x-0 top-0',
-                    shouldMeasureItem && 'pointer-events-none'
-                  )}
-                  variants={CONTENT_VARIANTS}
-                  initial={item.phase === 'active' ? 'initial' : false}
-                  animate={
-                    item.phase === 'exiting'
-                      ? 'exit'
-                      : shouldMeasureItem
-                        ? 'initial'
-                        : 'animate'
-                  }
-                  transition={
-                    shouldMeasureItem ? INSTANT_TRANSITION : CONTENT_TRANSITION
-                  }
-                  onAnimationComplete={() => handlePanelAnimationComplete(item)}
-                >
-                  {panelElementForItem?.props.children ?? item.children}
-                </motion.div>
-              );
-            })}
+            {exitingPanel && (
+              <motion.div
+                key={exitingPanel.key}
+                custom={exitingPanel.direction}
+                className={cn(
+                  exitingPanel.className,
+                  'absolute inset-x-0 top-0'
+                )}
+                variants={CONTENT_VARIANTS}
+                initial={false}
+                animate="exit"
+                transition={CONTENT_TRANSITION}
+                onAnimationComplete={() => {
+                  setExitingPanel((current) =>
+                    current?.key === exitingPanel.key ? null : current
+                  );
+                }}
+              >
+                {exitingPanel.children}
+              </motion.div>
+            )}
+            <motion.div
+              key={`${state.activePanel}:${panelEnterKey}`}
+              ref={activePanelCallbackRef}
+              custom={state.direction}
+              className={cn(
+                activePanelElement.props.className,
+                isMeasuringEnter && 'pointer-events-none'
+              )}
+              variants={CONTENT_VARIANTS}
+              initial={isMeasuringEnter ? false : 'initial'}
+              animate={isMeasuringEnter ? 'initial' : 'animate'}
+              transition={
+                isMeasuringEnter ? INSTANT_TRANSITION : CONTENT_TRANSITION
+              }
+            >
+              {activePanelElement.props.children}
+            </motion.div>
           </div>
         </motion.div>
       )}
@@ -676,8 +651,7 @@ function DynamicPopoverMobileContent(
 ) {
   const { state, close } = useDynamicPopover();
   const { t } = useTranslation();
-
-  const [stashedPanelId, setStashedPanelId] = React.useState<string | null>(
+  const [stashedPanelId, setStashedPanelId] = React.useState<PanelId | null>(
     null
   );
   const [drawerOpen, setDrawerOpen] = React.useState(false);
@@ -699,9 +673,7 @@ function DynamicPopoverMobileContent(
 
   const panels = extractPanels(internalProps.props.children);
   const panelIdToRender = state.activePanel ?? stashedPanelId;
-  const panelElementToRender = panels.find(
-    (p) => p.props.panelId === panelIdToRender
-  );
+  const panelElementToRender = findPanel(panels, panelIdToRender);
 
   return (
     <Drawer

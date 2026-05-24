@@ -87,16 +87,10 @@ interface UserPreferencesState {
   setCalendarView: (view: CalendarView) => void;
   setCalendarRangeDays: (rangeDays: RangeDays) => void;
   setCalendarTimeZone: (timeZone: string, mode?: CalendarTimeZoneMode) => void;
-  setPrimaryColor: (color: string) => void;
-  setForegroundOverride: (override: ForegroundOverride) => void;
-  setFontSize: (size: FontSize) => void;
-  setLanguage: (language: LanguagePreference) => void;
   setAppearance: (appearance: Partial<AppearancePreferences>) => void;
   toggleStarredColor: (color: string) => void;
   updateStarredColor: (oldColor: string, newColor: string) => void;
-  isColorStarred: (color: string) => boolean;
   setDirtyField: (field: keyof DirtyAppearanceFields, isDirty: boolean) => void;
-  clearDirtyFields: () => void;
   setRemoteSyncPaused: (isPaused: boolean) => void;
   syncFromServer: (serverPreferences: ServerUserPreferences) => void;
 }
@@ -145,19 +139,10 @@ const DEFAULT_DIRTY_FIELDS: DirtyAppearanceFields = {
   language: false
 };
 
-function sanitizeCalendarZoom(zoom: number): number {
-  return snapCalendarZoom(zoom);
-}
-
-function sanitizeCalendarTimeZone(
-  timeZone: string | null | undefined,
-  fallback: string
-): string {
-  return getCanonicalTimeZone(timeZone) ?? fallback;
-}
-
 type LegacyPersistedAppearance = Partial<AppearancePreferences> & {
   darkColorScheme?: unknown;
+  theme?: unknown;
+  reduceMotion?: unknown;
 };
 
 function withoutLegacyAppearanceFields(
@@ -167,33 +152,82 @@ function withoutLegacyAppearanceFields(
     return {};
   }
 
-  const legacyAnimationKey = ['reduce', 'Motion'].join('');
+  const { darkColorScheme, theme, reduceMotion, ...rest } = appearance;
+  void darkColorScheme;
+  void theme;
+  void reduceMotion;
 
-  return Object.fromEntries(
-    Object.entries(appearance).filter(
-      ([key]) =>
-        key !== 'darkColorScheme' &&
-        key !== 'theme' &&
-        key !== legacyAnimationKey
-    )
-  ) as Partial<AppearancePreferences>;
+  return rest;
 }
 
 function dedupeStarredColors(colors: string[]): string[] {
-  const normalizedColors = new Set<string>();
-  const nextColors: string[] = [];
+  const seen = new Set<string>();
+  const next: string[] = [];
 
   for (const color of colors) {
-    const normalizedColor = color.toLowerCase();
-    if (normalizedColors.has(normalizedColor)) {
+    const key = color.toLowerCase();
+    if (seen.has(key)) {
       continue;
     }
-
-    normalizedColors.add(normalizedColor);
-    nextColors.push(color);
+    seen.add(key);
+    next.push(color);
   }
 
-  return nextColors;
+  return next;
+}
+
+function mergeAppearance(
+  base: AppearancePreferences,
+  patch: Partial<AppearancePreferences> | undefined,
+  options?: { fillDefaults?: boolean; languageDetected?: boolean }
+): AppearancePreferences {
+  const cleaned = withoutLegacyAppearanceFields(patch);
+  const next: AppearancePreferences = { ...base, ...cleaned };
+
+  if (patch?.starredColors !== undefined || options?.fillDefaults) {
+    next.starredColors = dedupeStarredColors(
+      patch?.starredColors ?? base.starredColors
+    );
+  }
+  if (patch?.calendarZoom !== undefined || options?.fillDefaults) {
+    next.calendarZoom = snapCalendarZoom(
+      patch?.calendarZoom ?? base.calendarZoom
+    );
+  }
+  if (options?.languageDetected !== undefined) {
+    next.languageDetected = options.languageDetected;
+  }
+
+  return next;
+}
+
+function resolveCalendarTimeZone(
+  calendar: Pick<CalendarPreferences, 'timeZone' | 'timeZoneMode'>
+): string {
+  const systemTimeZone = getSystemTimeZone();
+
+  if (calendar.timeZoneMode === 'system') {
+    return systemTimeZone;
+  }
+
+  return getCanonicalTimeZone(calendar.timeZone) ?? systemTimeZone;
+}
+
+function mergePersistedCalendar(
+  current: CalendarPreferences,
+  persisted: Partial<CalendarPreferences> | undefined
+): CalendarPreferences {
+  const timeZoneMode = persisted?.timeZoneMode === 'manual' ? 'manual' : 'system';
+
+  return {
+    ...current,
+    ...persisted,
+    timeZoneMode,
+    timeZone: resolveCalendarTimeZone({
+      timeZone: persisted?.timeZone ?? current.timeZone,
+      timeZoneMode
+    })
+  };
 }
 
 export const useUserPreferencesStore = create<UserPreferencesState>()(
@@ -222,71 +256,39 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
         set((state) => ({
           calendar: {
             ...state.calendar,
-            timeZone: sanitizeCalendarTimeZone(timeZone, getSystemTimeZone()),
+            timeZone: resolveCalendarTimeZone({
+              timeZone,
+              timeZoneMode: mode
+            }),
             timeZoneMode: mode
           }
         })),
-      setPrimaryColor: (primaryColor) =>
-        set((state) => ({
-          appearance: { ...state.appearance, primaryColor }
-        })),
-      setForegroundOverride: (foregroundOverride) =>
-        set((state) => ({
-          appearance: { ...state.appearance, foregroundOverride }
-        })),
-      setFontSize: (fontSize) =>
-        set((state) => ({
-          appearance: { ...state.appearance, fontSize }
-        })),
-      setLanguage: (language) =>
-        set((state) => ({
-          appearance: { ...state.appearance, language }
-        })),
       setAppearance: (appearance) =>
         set((state) => ({
-          appearance: {
-            ...state.appearance,
-            ...appearance,
-            ...(appearance.starredColors === undefined
-              ? {}
-              : {
-                  starredColors: dedupeStarredColors(appearance.starredColors)
-                }),
-            ...(appearance.calendarZoom === undefined
-              ? {}
-              : { calendarZoom: sanitizeCalendarZoom(appearance.calendarZoom) })
-          }
+          appearance: mergeAppearance(state.appearance, appearance)
         })),
       toggleStarredColor: (color) => {
-        const normalizedColor = color.toLowerCase();
-        const currentStarred = get().appearance.starredColors;
-        const isStarred = currentStarred.some(
-          (c) => c.toLowerCase() === normalizedColor
-        );
-        const starredColors = isStarred
-          ? currentStarred.filter((c) => c.toLowerCase() !== normalizedColor)
-          : [...currentStarred, color];
+        const key = color.toLowerCase();
+        const current = get().appearance.starredColors;
+        const starredColors = current.some((c) => c.toLowerCase() === key)
+          ? current.filter((c) => c.toLowerCase() !== key)
+          : [...current, color];
+
         set((state) => ({
           appearance: { ...state.appearance, starredColors }
         }));
       },
       updateStarredColor: (oldColor, newColor) => {
-        const normalizedOldColor = oldColor.toLowerCase();
+        const key = oldColor.toLowerCase();
         const starredColors = dedupeStarredColors(
           get().appearance.starredColors.map((c) =>
-            c.toLowerCase() === normalizedOldColor ? newColor : c
+            c.toLowerCase() === key ? newColor : c
           )
         );
+
         set((state) => ({
           appearance: { ...state.appearance, starredColors }
         }));
-      },
-      isColorStarred: (color): boolean => {
-        const normalizedColor = color.toLowerCase();
-
-        return get().appearance.starredColors.some(
-          (c: string) => c.toLowerCase() === normalizedColor
-        );
       },
       setDirtyField: (field, isDirty) =>
         set((state) =>
@@ -294,17 +296,12 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
             ? state
             : { dirtyFields: { ...state.dirtyFields, [field]: isDirty } }
         ),
-      clearDirtyFields: () =>
-        set((state) =>
-          state.dirtyFields.language
-            ? { dirtyFields: DEFAULT_DIRTY_FIELDS }
-            : state
-        ),
       setRemoteSyncPaused: (isRemoteSyncPaused) =>
         setFieldIfChanged(set, 'isRemoteSyncPaused', isRemoteSyncPaused),
       syncFromServer: (serverPreferences) => {
         const syncKey = getServerUserPreferencesSyncKey(serverPreferences);
         const current = get();
+
         if (
           current.lastRemoteSyncUserId === serverPreferences.userId &&
           current.lastRemoteSyncKey === syncKey
@@ -312,45 +309,28 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
           return;
         }
 
-        const { dirtyFields, appearance } = current;
-        const serverAppearanceInput = withoutLegacyAppearanceFields(
+        const serverAppearance = withoutLegacyAppearanceFields(
           serverPreferences.appearance
         );
-        const serverAppearance: AppearancePreferences = {
-          ...appearance,
-          ...serverAppearanceInput,
-          calendarZoom: sanitizeCalendarZoom(
-            serverAppearanceInput.calendarZoom ?? appearance.calendarZoom
-          ),
-          starredColors: dedupeStarredColors(
-            serverAppearanceInput.starredColors ?? appearance.starredColors
-          )
-        };
-        const mergedAppearance: AppearancePreferences = {
-          ...appearance,
-          ...serverAppearance,
-          language: dirtyFields.language
-            ? appearance.language
-            : serverAppearance.language
-        };
-        const systemTimeZone = getSystemTimeZone();
-        const timeZone =
-          serverPreferences.calendar.timeZoneMode === 'system'
-            ? systemTimeZone
-            : sanitizeCalendarTimeZone(
-                serverPreferences.calendar.timeZone,
-                systemTimeZone
-              );
+
         set((state) => ({
-          appearance: { ...state.appearance, ...mergedAppearance },
-          calendar: {
-            ...state.calendar,
-            ...serverPreferences.calendar,
-            timeZone
-          },
+          appearance: mergeAppearance(state.appearance, {
+            ...serverAppearance,
+            language: state.dirtyFields.language
+              ? state.appearance.language
+              : (serverAppearance.language ?? state.appearance.language),
+            calendarZoom:
+              serverAppearance.calendarZoom ?? state.appearance.calendarZoom,
+            starredColors:
+              serverAppearance.starredColors ?? state.appearance.starredColors
+          }),
+          calendar: mergePersistedCalendar(
+            state.calendar,
+            serverPreferences.calendar
+          ),
           dirtyFields: DEFAULT_DIRTY_FIELDS,
           lastRemoteSyncUserId: serverPreferences.userId,
-          lastRemoteSyncKey: getServerUserPreferencesSyncKey(serverPreferences)
+          lastRemoteSyncKey: syncKey
         }));
       }
     }),
@@ -367,41 +347,22 @@ export const useUserPreferencesStore = create<UserPreferencesState>()(
           | Partial<UserPreferencesState>
           | undefined;
 
-        const isReturningUser = persisted?.appearance !== undefined;
-        const systemTimeZone = getSystemTimeZone();
-        const persistedTimeZone = sanitizeCalendarTimeZone(
-          persisted?.calendar?.timeZone,
-          systemTimeZone
-        );
-        const persistedTimeZoneMode = persisted?.calendar?.timeZoneMode;
-        const mergedTimeZoneMode =
-          persistedTimeZoneMode === 'manual' ? 'manual' : 'system';
-
         return {
           ...currentState,
-          calendar: {
-            ...currentState.calendar,
-            ...persisted?.calendar,
-            timeZone:
-              mergedTimeZoneMode === 'system'
-                ? systemTimeZone
-                : persistedTimeZone,
-            timeZoneMode: mergedTimeZoneMode
-          },
-          appearance: {
-            ...DEFAULT_APPEARANCE,
-            ...withoutLegacyAppearanceFields(persisted?.appearance),
-            starredColors: dedupeStarredColors(
-              persisted?.appearance?.starredColors ??
-                DEFAULT_APPEARANCE.starredColors
-            ),
-            calendarZoom: sanitizeCalendarZoom(
-              persisted?.appearance?.calendarZoom ??
-                DEFAULT_APPEARANCE.calendarZoom
-            ),
-            languageDetected:
-              persisted?.appearance?.languageDetected ?? isReturningUser
-          },
+          calendar: mergePersistedCalendar(
+            currentState.calendar,
+            persisted?.calendar
+          ),
+          appearance: mergeAppearance(
+            DEFAULT_APPEARANCE,
+            persisted?.appearance,
+            {
+              fillDefaults: true,
+              languageDetected:
+                persisted?.appearance?.languageDetected ??
+                persisted?.appearance !== undefined
+            }
+          ),
           dirtyFields: {
             ...DEFAULT_DIRTY_FIELDS,
             ...persisted?.dirtyFields

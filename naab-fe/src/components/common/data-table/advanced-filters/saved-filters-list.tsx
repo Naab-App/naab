@@ -28,63 +28,6 @@ interface SavedFiltersListProps {
   onFilterLoaded?: () => void;
 }
 
-function SavedFilterCard(props: {
-  filter: SavedFilterResponse;
-  isActive: boolean;
-  isFullWidth?: boolean;
-  onSelect: () => void;
-  onDeleteClick: () => void;
-  deleteDisabled: boolean;
-}) {
-  const { t } = useTranslation();
-
-  return (
-    <div
-      className={cn(
-        'flex min-w-0 items-stretch rounded-xl border transition-all duration-150',
-        'hover:border-primary/40 hover:bg-primary/4',
-        props.isActive
-          ? 'border-primary/50 bg-primary/6 ring-1 ring-primary/20'
-          : 'border-border-default bg-background-base',
-        props.isFullWidth && 'col-span-2'
-      )}
-    >
-      <button
-        type="button"
-        onClick={props.onSelect}
-        className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-start"
-      >
-        <BookmarkSimpleIcon
-          weight={props.isActive ? 'fill' : 'regular'}
-          className={cn(
-            'size-4 shrink-0',
-            props.isActive ? 'text-primary' : 'text-text-tertiary'
-          )}
-        />
-        <TruncateText className="text-sm font-medium text-text-primary">
-          {props.filter.name}
-        </TruncateText>
-      </button>
-      <div className="flex shrink-0 items-center pe-2 ps-0">
-        <IconButton
-          type="button"
-          variant="emptyDestructive"
-          size="iconXs"
-          tooltip={t('common.delete')}
-          aria-label={t('common.delete')}
-          disabled={props.deleteDisabled}
-          onClick={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
-            props.onDeleteClick();
-          }}
-          icon={<TrashIcon weight="duotone" className="size-4" />}
-        />
-      </div>
-    </div>
-  );
-}
-
 export function SavedFiltersList(props: SavedFiltersListProps) {
   const { t } = useTranslation();
   const feature = props.advancedFilters.feature;
@@ -92,10 +35,11 @@ export function SavedFiltersList(props: SavedFiltersListProps) {
   const [filterPendingDelete, setFilterPendingDelete] =
     useState<SavedFilterResponse | null>(null);
 
-  const { data: filters, isLoading } = savedFiltersHooks.useGetSavedFilters(
+  const savedFiltersQuery = savedFiltersHooks.useGetSavedFilters(
     feature ? { feature } : undefined
   );
-
+  const filters = savedFiltersQuery.data as SavedFilterResponse[] | undefined;
+  const isLoading = savedFiltersQuery.isLoading;
   const deleteMutation = savedFiltersHooks.useDeleteSavedFilter();
 
   const handleSelectFilter = (filter: SavedFilterResponse) => {
@@ -104,10 +48,7 @@ export function SavedFiltersList(props: SavedFiltersListProps) {
 
     props.advancedFilters.loadFilter(
       filterData.root,
-      {
-        id: filter.id,
-        name: filter.name
-      },
+      { id: filter.id, name: filter.name },
       filterData.context,
       'manual'
     );
@@ -115,12 +56,9 @@ export function SavedFiltersList(props: SavedFiltersListProps) {
   };
 
   const handleConfirmDelete = () => {
-    if (!filterPendingDelete) {
-      return;
-    }
+    if (!filterPendingDelete) return;
 
     const removedId = filterPendingDelete.id;
-
     deleteMutation.mutate(removedId, {
       onSuccess: () => {
         if (savedFilter?.id === removedId) {
@@ -135,13 +73,13 @@ export function SavedFiltersList(props: SavedFiltersListProps) {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center py-10 px-6">
-        <SpinnerGapIcon className="size-5 text-text-tertiary animate-spin" />
+      <div className="flex items-center justify-center px-6 py-10">
+        <SpinnerGapIcon className="size-5 animate-spin text-text-tertiary" />
       </div>
     );
   }
 
-  if (!filters || filters.length === 0) {
+  if (!filters?.length) {
     return (
       <Empty className="min-w-sm">
         <EmptyHeader>
@@ -171,29 +109,58 @@ export function SavedFiltersList(props: SavedFiltersListProps) {
         </div>
         <ScrollArea className="max-h-64">
           <div className="grid grid-cols-2 gap-2 px-4 pb-4">
-            {filters.map((filter, index) => (
-              <SavedFilterCard
-                key={filter.id}
-                filter={filter}
-                isActive={savedFilter?.id === filter.id}
-                isFullWidth={
-                  filters.length % 2 !== 0 && index === filters.length - 1
-                }
-                onSelect={() => handleSelectFilter(filter)}
-                onDeleteClick={() => setFilterPendingDelete(filter)}
-                deleteDisabled={deleteMutation.isPending}
-              />
-            ))}
+            {filters.map((filter, index) => {
+              const isActive = savedFilter?.id === filter.id;
+              const isFullWidth =
+                filters.length % 2 !== 0 && index === filters.length - 1;
+
+              return (
+                <div
+                  key={filter.id}
+                  className={cn(
+                    'flex min-w-0 items-stretch rounded-xl border transition-all duration-150',
+                    'hover:border-primary/40 hover:bg-primary/4',
+                    isActive
+                      ? 'border-primary/50 bg-primary/6 ring-1 ring-primary/20'
+                      : 'border-border-default bg-background-base',
+                    isFullWidth && 'col-span-2'
+                  )}
+                >
+                  <button
+                    type="button"
+                    onClick={() => handleSelectFilter(filter)}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 px-3.5 py-2.5 text-start"
+                  >
+                    <BookmarkSimpleIcon
+                      weight={isActive ? 'fill' : 'regular'}
+                      className={cn(
+                        'size-4 shrink-0',
+                        isActive ? 'text-primary' : 'text-text-tertiary'
+                      )}
+                    />
+                    <TruncateText className="text-sm font-medium text-text-primary">
+                      {filter.name}
+                    </TruncateText>
+                  </button>
+                  <IconButton
+                    type="button"
+                    className="me-2 shrink-0 self-center"
+                    variant="emptyDestructive"
+                    size="iconXs"
+                    tooltip={t('common.delete')}
+                    disabled={deleteMutation.isPending}
+                    onClick={() => setFilterPendingDelete(filter)}
+                    icon={<TrashIcon weight="duotone" className="size-4" />}
+                  />
+                </div>
+              );
+            })}
           </div>
         </ScrollArea>
       </div>
       <DeleteConfirmationDialog
         open={filterPendingDelete !== null}
-        onOpenChange={(open) => {
-          if (!open) {
-            setFilterPendingDelete(null);
-          }
-        }}
+        onOpenChange={(open) => !open && setFilterPendingDelete(null)}
         title={t('common.advancedFilter.deleteSavedFilterDialog.title')}
         description={
           filterPendingDelete

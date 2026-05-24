@@ -7,7 +7,7 @@ import type {
   DashboardStockOverviewResponse,
   PopularTreatmentsResponse
 } from '@/lib/convex/data/dashboard/types';
-import { floorTimestampToIntervalMs } from '@/utils/common/floor-timestamp-to-interval';
+import { floorTimestampToIntervalMs } from '@naab/shared/time';
 
 export function getCashFlowReferenceTimestampMs(
   nowMs: number = Date.now()

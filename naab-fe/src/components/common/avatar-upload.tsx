@@ -1,4 +1,4 @@
-import { type CSSProperties, memo, useMemo } from 'react';
+import { memo } from 'react';
 import { UserIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { UploadOverlay } from '@/components/common/upload-overlay';
@@ -44,7 +44,6 @@ export const AvatarUpload = memo(function AvatarUpload(
 ) {
   const { t } = useTranslation();
   const touchScreen = useTouchScreen();
-
   const avatarUpload = useAvatarUpload({
     name: props.name,
     imageUrl: props.imageUrl,
@@ -56,25 +55,32 @@ export const AvatarUpload = memo(function AvatarUpload(
     onError: props.onError,
     onDelete: props.onDelete
   });
-  const accept = props.accept ?? 'image/*';
-  const isUploading = props.isUploading ?? false;
-  const isUploadInProgress = avatarUpload.isLocallyProcessing || isUploading;
   const currentImageSrc = useCachedImageSrc(avatarUpload.currentImage, {
     keepPreviousWhileLoading: true
   });
-  const triggerViaLabel = !!props.triggerViaLabel;
+  const triggerViaLabel = Boolean(props.triggerViaLabel);
   const avatarColor = props.color?.trim() || undefined;
   const avatarForeground = avatarColor
     ? getContrastForeground(avatarColor)
     : undefined;
-  const avatarColorStyle = useMemo<CSSProperties | undefined>(() => {
-    if (!avatarColor) return undefined;
-
-    return {
-      backgroundColor: avatarColor,
-      color: avatarForeground
-    };
-  }, [avatarColor, avatarForeground]);
+  const avatarColorStyle = avatarColor
+    ? { backgroundColor: avatarColor, color: avatarForeground }
+    : undefined;
+  const isUploadInProgress =
+    avatarUpload.isLocallyProcessing || (props.isUploading ?? false);
+  const showDeleteButton =
+    Boolean(avatarUpload.currentImage) &&
+    Boolean(props.onDelete) &&
+    !avatarUpload.isDisabled &&
+    !isUploadInProgress;
+  const pickerProps = triggerViaLabel
+    ? {}
+    : {
+        role: 'button' as const,
+        tabIndex: avatarUpload.isDisabled ? -1 : 0,
+        onClick: avatarUpload.handlePickFile,
+        onKeyDown: avatarUpload.handleKeyDown
+      };
 
   return (
     <div
@@ -92,14 +98,7 @@ export const AvatarUpload = memo(function AvatarUpload(
             : !triggerViaLabel && 'cursor-pointer'
         )}
         style={avatarColorStyle}
-        {...(triggerViaLabel
-          ? {}
-          : {
-              role: 'button' as const,
-              tabIndex: avatarUpload.isDisabled ? -1 : 0,
-              onClick: avatarUpload.handlePickFile,
-              onKeyDown: avatarUpload.handleKeyDown
-            })}
+        {...pickerProps}
       >
         <div
           className={cn(
@@ -116,11 +115,7 @@ export const AvatarUpload = memo(function AvatarUpload(
                 'block aspect-square size-full min-w-0 min-h-0 rounded-full object-cover',
                 props.imageClassName
               )}
-              onLoad={() => {
-                markImageSrcLoaded(
-                  avatarUpload.currentImage ?? currentImageSrc
-                );
-              }}
+              onLoad={() => markImageSrcLoaded(currentImageSrc)}
             />
           ) : (
             <div
@@ -134,12 +129,9 @@ export const AvatarUpload = memo(function AvatarUpload(
                 <span
                   className={cn(
                     'text-xl font-semibold',
-                    avatarForeground ? 'text-inherit' : 'text-primary',
+                    avatarColor ? 'text-inherit' : 'text-primary',
                     props.initialsClassName
                   )}
-                  style={
-                    avatarForeground ? { color: avatarForeground } : undefined
-                  }
                 >
                   {avatarUpload.initials}
                 </span>
@@ -147,11 +139,8 @@ export const AvatarUpload = memo(function AvatarUpload(
                 <UserIcon
                   className={cn(
                     'size-8',
-                    avatarForeground ? 'text-inherit' : 'text-primary'
+                    avatarColor ? 'text-inherit' : 'text-primary'
                   )}
-                  style={
-                    avatarForeground ? { color: avatarForeground } : undefined
-                  }
                   weight="duotone"
                 />
               )}
@@ -164,28 +153,25 @@ export const AvatarUpload = memo(function AvatarUpload(
           className="rounded-full"
         />
       </div>
-      {avatarUpload.currentImage &&
-        props.onDelete &&
-        !avatarUpload.isDisabled &&
-        !isUploadInProgress && (
-          <IconButton
-            variant="ghost"
-            size="equal"
-            roundness="full"
-            className={cn(
-              'absolute -top-1 -end-1 size-6 bg-red-50 border border-red-200 shadow-sm hover:bg-red-100 transition-all duration-200 z-10 p-[5px]',
-              touchScreen.hasTouchCapability
-                ? 'opacity-100 pointer-events-auto'
-                : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto'
-            )}
-            onClick={(e) => {
-              e.stopPropagation();
-              avatarUpload.openDeleteDialog();
-            }}
-            icon={<XIcon className="size-4 text-error" weight="bold" />}
-            tooltip={t('common.tooltips.deletePhoto')}
-          />
-        )}
+      {showDeleteButton && (
+        <IconButton
+          variant="ghost"
+          size="equal"
+          roundness="full"
+          className={cn(
+            'absolute -top-1 -end-1 size-6 bg-red-50 border border-red-200 shadow-sm hover:bg-red-100 transition-all duration-200 z-10 p-[5px]',
+            touchScreen.hasTouchCapability
+              ? 'opacity-100 pointer-events-auto'
+              : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto'
+          )}
+          onClick={(e) => {
+            e.stopPropagation();
+            avatarUpload.openDeleteDialog();
+          }}
+          icon={<XIcon className="size-4 text-error" weight="bold" />}
+          tooltip={t('common.tooltips.deletePhoto')}
+        />
+      )}
       <DeleteConfirmationDialog
         open={avatarUpload.isDeleteDialogOpen}
         onOpenChange={(open) => !open && avatarUpload.closeDeleteDialog()}
@@ -201,7 +187,7 @@ export const AvatarUpload = memo(function AvatarUpload(
         ref={avatarUpload.inputRef}
         id={props.inputId}
         type="file"
-        accept={accept}
+        accept={props.accept ?? 'image/*'}
         disabled={avatarUpload.isDisabled}
         className="sr-only"
         onChange={avatarUpload.handleFileChange}

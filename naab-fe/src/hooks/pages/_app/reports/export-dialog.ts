@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ExportJobCompletionTimeoutError,
-  downloadExportFile,
   waitForExportJobCompletion
 } from '@/lib/convex/client-functions';
 import type {
-  CreateExportJobRequest,
   ExportDuration,
   ExportEntityType,
   ExportFileFormat
@@ -14,7 +12,6 @@ import {
   hooks as reportsHooks,
   syncExportJobToCache
 } from '@/lib/convex/data/reports';
-import { getErrorMessage } from '@/lib/errors';
 import { EXPORT_JOB_DURATIONS } from '@naab/shared/clinical';
 import {
   CoinsIcon,
@@ -33,17 +30,11 @@ import {
   useDefaultBranchScope
 } from '@/hooks/common/default-branch';
 import { usePermissions } from '@/hooks/common/permissions';
-
-function triggerBrowserDownload(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
+import {
+  buildCreateExportJobPayload,
+  isExportDuration,
+  presentExportJobOutcomeToast
+} from '@/hooks/pages/_app/reports/export-dialog.helpers';
 
 export type UseExportDialogHook = ReturnType<typeof useExportDialog>;
 
@@ -117,30 +108,39 @@ export function useExportDialog(params?: UseExportDialogParams) {
     [t]
   );
 
-  const resetForm = () => {
+  const notifyPermissionLost = useCallback(() => {
+    toast.error(t('reports.exportDialog.permissionLostToast'));
+  }, [t]);
+
+  const resetForm = useCallback(() => {
     setEntityType(params?.defaultEntityType ?? 'expenses');
     setFormat('csv');
     setDuration('all_time');
     setHasUserSelectedBranch(false);
     setBranchId(defaultBranchScope);
-  };
+  }, [defaultBranchScope, params?.defaultEntityType]);
 
-  const openDialog = () => {
+  const closeDialog = useCallback((open?: boolean) => {
+    if (open === false || open === undefined) {
+      setIsOpen(false);
+    }
+  }, []);
+
+  const openDialog = useCallback(() => {
     if (permissions.isPermissionsReady && !canCreateReports) {
-      toast.error(t('reports.exportDialog.permissionLostToast'));
+      notifyPermissionLost();
 
       return;
     }
 
     resetForm();
     setIsOpen(true);
-  };
-
-  const closeDialog = (open?: boolean) => {
-    if (open === false || open === undefined) {
-      setIsOpen(false);
-    }
-  };
+  }, [
+    canCreateReports,
+    notifyPermissionLost,
+    permissions.isPermissionsReady,
+    resetForm
+  ]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -157,12 +157,18 @@ export function useExportDialog(params?: UseExportDialogParams) {
       return;
     }
 
-    setIsOpen(false);
+    closeDialog();
     if (!permissionCloseToastShownRef.current) {
       permissionCloseToastShownRef.current = true;
-      toast.error(t('reports.exportDialog.permissionLostToast'));
+      notifyPermissionLost();
     }
-  }, [canCreateReports, isOpen, permissions.isPermissionsReady, t]);
+  }, [
+    canCreateReports,
+    closeDialog,
+    isOpen,
+    notifyPermissionLost,
+    permissions.isPermissionsReady
+  ]);
 
   useEffect(() => {
     if (
@@ -179,28 +185,26 @@ export function useExportDialog(params?: UseExportDialogParams) {
 
   const createExportJob = reportsHooks.useCreateExportJob();
 
-  const handleSubmit = async () => {
+  const handleSubmit = useCallback(async () => {
     if (isSubmitting) {
       return;
     }
     if (!canCreateReports) {
-      setIsOpen(false);
-      toast.error(t('reports.exportDialog.permissionLostToast'));
+      closeDialog();
+      notifyPermissionLost();
 
       return;
     }
 
-    const resolvedBranchId = isSingleBranchMode
-      ? singleBranchModeBranch?.id
-      : branchId;
-    const payload: CreateExportJobRequest = {
+    const payload = buildCreateExportJobPayload({
       entityType,
       format,
       duration,
-      ...(resolvedBranchId && resolvedBranchId !== ALL_BRANCHES_VALUE
-        ? { branchId: resolvedBranchId }
-        : {})
-    };
+      branchId,
+      allBranchesValue: ALL_BRANCHES_VALUE,
+      isSingleBranchMode,
+      singleBranchId: singleBranchModeBranch?.id
+    });
     setIsSubmitting(true);
     setIsOpen(false);
     const toastId = toast.defaultLayer.loading(
@@ -215,55 +219,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
       const finalJob = await waitForExportJobCompletion(exportJob.id);
       syncExportJobToCache(queryClient, finalJob);
 
-      if (finalJob.status === 'completed') {
-        toast.defaultLayer.success(
-          t('reports.exportDialog.states.finished.title'),
-          {
-            id: toastId,
-            duration: 8000,
-            action: {
-              label: t('common.download'),
-              onClick: () => {
-                void downloadExportFile(finalJob.id)
-                  .then((file) =>
-                    triggerBrowserDownload(file.blob, file.fileName)
-                  )
-                  .catch((error) =>
-                    toast.defaultLayer.error(getErrorMessage(error))
-                  );
-              }
-            }
-          }
-        );
-
-        return;
-      }
-
-      if (finalJob.status === 'failed') {
-        toast.defaultLayer.error(
-          t('reports.exportDialog.states.failed.title'),
-          {
-            id: toastId,
-            duration: 4000,
-            description:
-              finalJob.errorMessage ??
-              t('reports.exportDialog.states.failed.description')
-          }
-        );
-
-        return;
-      }
-
-      if (finalJob.status === 'cancelled') {
-        toast.defaultLayer.info(
-          t('reports.exportDialog.states.cancelled.title'),
-          {
-            id: toastId,
-            duration: 4000,
-            description: t('reports.exportDialog.states.cancelled.description')
-          }
-        );
-
+      if (presentExportJobOutcomeToast(finalJob, toastId, t)) {
         return;
       }
 
@@ -280,16 +236,32 @@ export function useExportDialog(params?: UseExportDialogParams) {
     } finally {
       setIsSubmitting(false);
     }
-  };
+  }, [
+    canCreateReports,
+    closeDialog,
+    createExportJob,
+    duration,
+    entityType,
+    format,
+    branchId,
+    isSingleBranchMode,
+    isSubmitting,
+    notifyPermissionLost,
+    queryClient,
+    singleBranchModeBranch?.id,
+    t
+  ]);
 
-  const handleDurationChange = (value: string) => {
-    setDuration(value as ExportDuration);
-  };
+  const handleDurationChange = useCallback((value: string) => {
+    if (isExportDuration(value)) {
+      setDuration(value);
+    }
+  }, []);
 
-  const handleBranchChange = (value: string) => {
+  const handleBranchChange = useCallback((value: string) => {
     setHasUserSelectedBranch(true);
     setBranchId(value);
-  };
+  }, []);
 
   return {
     isOpen,
@@ -307,7 +279,7 @@ export function useExportDialog(params?: UseExportDialogParams) {
     isSingleBranchMode,
     entityTypeOptions,
     formatOptions,
-    durationOptions: [...EXPORT_JOB_DURATIONS],
+    durationOptions: EXPORT_JOB_DURATIONS,
     allBranchesValue: ALL_BRANCHES_VALUE,
     isSubmitting,
     handleSubmit

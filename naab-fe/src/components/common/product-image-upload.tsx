@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { CloudArrowUpIcon, PackageIcon, XIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -17,22 +17,19 @@ interface ProductImageUploadProps {
   className?: string;
 }
 
-interface RetainedPreview {
-  previewUrl: string;
-  confirmedImageUrl: string | null;
-  acceptNextImageUrlChange: boolean;
+function revokeBlobUrl(url: string | null) {
+  if (url?.startsWith('blob:')) {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export function ProductImageUpload(props: ProductImageUploadProps) {
   const { t } = useTranslation();
   const touchScreen = useTouchScreen();
-
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const inputId = useId();
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isLocallyProcessing, setIsLocallyProcessing] = useState(false);
   const [isDragOver, setIsDragOver] = useState(false);
-  const previousImageUrlRef = useRef(props.imageUrl);
-  const retainedPreviewRef = useRef<RetainedPreview | null>(null);
 
   const isUploading = props.isUploading ?? false;
   const isUploadDisabled = props.disabled || isUploading || isLocallyProcessing;
@@ -41,176 +38,87 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
   const isUploadInProgress = isLocallyProcessing || isUploading;
 
   useEffect(() => {
-    const nextImageUrl = props.imageUrl ?? null;
-    if (previousImageUrlRef.current !== nextImageUrl) {
-      previousImageUrlRef.current = nextImageUrl;
+    return () => revokeBlobUrl(previewUrl);
+  }, [previewUrl]);
 
-      if (!previewUrl || isLocallyProcessing) {
-        return;
-      }
-
-      const retainedPreview = retainedPreviewRef.current;
-      if (retainedPreview?.previewUrl === previewUrl) {
-        if (retainedPreview.confirmedImageUrl === nextImageUrl) {
-          if (retainedPreview.acceptNextImageUrlChange) {
-            retainedPreviewRef.current = {
-              ...retainedPreview,
-              acceptNextImageUrlChange: false
-            };
-          }
-
-          return;
-        }
-
-        if (retainedPreview.acceptNextImageUrlChange) {
-          retainedPreviewRef.current = {
-            ...retainedPreview,
-            confirmedImageUrl: nextImageUrl,
-            acceptNextImageUrlChange: false
-          };
-
-          return;
-        }
-      }
-
-      retainedPreviewRef.current = null;
+  useEffect(() => {
+    if (isLocallyProcessing || !previewUrl) return;
+    if ((props.imageUrl ?? null) !== previewUrl) {
+      revokeBlobUrl(previewUrl);
       setPreviewUrl(null);
     }
   }, [isLocallyProcessing, props.imageUrl, previewUrl]);
 
-  useEffect(() => {
-    return () => {
-      if (previewUrl?.startsWith('blob:')) {
-        URL.revokeObjectURL(previewUrl);
-      }
-    };
-  }, [previewUrl]);
+  async function processFile(file: File) {
+    if (!file.type.startsWith('image/')) return;
 
-  const handlePickFile = useCallback(() => {
-    if (isUploadDisabled) return;
-    inputRef.current?.click();
-  }, [isUploadDisabled]);
+    const nextPreviewUrl = URL.createObjectURL(file);
+    setPreviewUrl(nextPreviewUrl);
+    setIsLocallyProcessing(true);
 
-  const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLDivElement>) => {
-      if (isUploadDisabled) return;
-      if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        handlePickFile();
-      }
-    },
-    [isUploadDisabled, handlePickFile]
-  );
+    const toastId = toast.loading(t('fileUpload.uploadingImage'), {
+      duration: Number.POSITIVE_INFINITY
+    });
 
-  const processFile = useCallback(
-    async (file: File) => {
-      if (!file.type.startsWith('image/')) return;
-
-      const imageUrlBeforeUpload = previousImageUrlRef.current ?? null;
-      const nextPreviewUrl = URL.createObjectURL(file);
-      retainedPreviewRef.current = null;
-      setPreviewUrl(nextPreviewUrl);
-      setIsLocallyProcessing(true);
-
-      const toastId = toast.loading(t('fileUpload.uploadingImage'), {
-        duration: Number.POSITIVE_INFINITY
-      });
-
-      try {
-        await props.onUpload(file, nextPreviewUrl);
-        const didImageUrlChangeDuringUpload =
-          (previousImageUrlRef.current ?? null) !== imageUrlBeforeUpload;
-        retainedPreviewRef.current = {
-          previewUrl: nextPreviewUrl,
-          confirmedImageUrl: previousImageUrlRef.current ?? null,
-          acceptNextImageUrlChange: !didImageUrlChangeDuringUpload
-        };
-        toast.success(t('fileUpload.imageUploaded'), {
-          id: toastId,
-          duration: 4000
-        });
-      } catch {
-        retainedPreviewRef.current = null;
-        setPreviewUrl(null);
-        toast.error(t('fileUpload.imageUploadFailed'), {
-          id: toastId,
-          duration: 4000
-        });
-      } finally {
-        setIsLocallyProcessing(false);
-      }
-    },
-    [props, t]
-  );
-
-  const handleFileChange = useCallback(
-    async (event: React.ChangeEvent<HTMLInputElement>) => {
-      if (isUploadDisabled) {
-        event.target.value = '';
-
-        return;
-      }
-      const file = event.target.files?.[0];
-      if (!file) return;
-
-      await processFile(file);
-      event.target.value = '';
-    },
-    [isUploadDisabled, processFile]
-  );
-
-  const handleDragOver = useCallback(
-    (event: React.DragEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      if (!isUploadDisabled) {
-        setIsDragOver(true);
-      }
-    },
-    [isUploadDisabled]
-  );
-
-  const handleDragLeave = useCallback(
-    (event: React.DragEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      setIsDragOver(false);
-    },
-    []
-  );
-
-  const handleDrop = useCallback(
-    async (event: React.DragEvent<HTMLDivElement>) => {
-      event.preventDefault();
-      setIsDragOver(false);
-
-      if (isUploadDisabled) return;
-
-      const file = event.dataTransfer.files[0];
-      if (file) {
-        await processFile(file);
-      }
-    },
-    [isUploadDisabled, processFile]
-  );
-
-  const handleDelete = useCallback(
-    (event: React.MouseEvent) => {
-      event.stopPropagation();
-      if (isDeleteDisabled) return;
-      if (previewUrl?.startsWith('blob:')) {
-        URL.revokeObjectURL(previewUrl);
-      }
-      retainedPreviewRef.current = null;
+    try {
+      await props.onUpload(file, nextPreviewUrl);
       setPreviewUrl(null);
-      props.onDelete?.();
-    },
-    [isDeleteDisabled, previewUrl, props]
-  );
+      toast.success(t('fileUpload.imageUploaded'), {
+        id: toastId,
+        duration: 4000
+      });
+    } catch {
+      revokeBlobUrl(nextPreviewUrl);
+      setPreviewUrl(null);
+      toast.error(t('fileUpload.imageUploadFailed'), {
+        id: toastId,
+        duration: 4000
+      });
+    } finally {
+      setIsLocallyProcessing(false);
+    }
+  }
+
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file || isUploadDisabled) return;
+    void processFile(file);
+  }
+
+  function handleDragOver(event: React.DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    if (!isUploadDisabled) setIsDragOver(true);
+  }
+
+  function handleDragLeave(event: React.DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setIsDragOver(false);
+  }
+
+  function handleDrop(event: React.DragEvent<HTMLLabelElement>) {
+    event.preventDefault();
+    setIsDragOver(false);
+    if (isUploadDisabled) return;
+    const file = event.dataTransfer.files[0];
+    if (file) void processFile(file);
+  }
+
+  function handleDelete(event: React.MouseEvent) {
+    event.stopPropagation();
+    event.preventDefault();
+    if (isDeleteDisabled) return;
+    revokeBlobUrl(previewUrl);
+    setPreviewUrl(null);
+    props.onDelete?.();
+  }
 
   return (
     <div className={cn('group relative', props.className)}>
-      <div
+      <label
+        htmlFor={inputId}
         className={cn(
-          'relative overflow-hidden rounded-xl border transition-all duration-200',
+          'relative block overflow-hidden rounded-xl border transition-all duration-200',
           'flex items-center justify-center',
           'border-border-default bg-(--background-card) shadow-xs',
           isDragOver && !currentImage && 'border-primary bg-primary/5',
@@ -219,10 +127,6 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
             : 'cursor-pointer hover:border-primary/50 hover:bg-background-surface'
         )}
         style={{ aspectRatio: '16/9' }}
-        role="button"
-        tabIndex={isUploadDisabled ? -1 : 0}
-        onClick={handlePickFile}
-        onKeyDown={handleKeyDown}
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
         onDrop={handleDrop}
@@ -274,7 +178,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
           spinnerSize="xs"
           className="rounded-xl"
         />
-      </div>
+      </label>
       {currentImage &&
         props.onDelete &&
         !isDeleteDisabled &&
@@ -295,7 +199,7 @@ export function ProductImageUpload(props: ProductImageUploadProps) {
           />
         )}
       <input
-        ref={inputRef}
+        id={inputId}
         type="file"
         accept="image/*"
         disabled={isUploadDisabled}

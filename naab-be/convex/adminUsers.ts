@@ -26,6 +26,7 @@ import {
   clampLimit,
   clampPage,
   compareStrings,
+  listMetaValidator,
   matchesBooleanRule,
   matchesFilterNode,
   matchesStringRule,
@@ -197,14 +198,6 @@ const adminUserValidator = v.object({
   clinics: v.array(adminUserClinicListItemValidator),
 });
 
-const listMetaValidator = v.object({
-  total: v.number(),
-  page: v.number(),
-  limit: v.number(),
-  totalPages: v.number(),
-  hasNextPage: v.boolean(),
-  hasPrevPage: v.boolean(),
-});
 const createImpersonationTicketValidator = v.object({
   ticket: v.string(),
 });
@@ -471,14 +464,6 @@ function matchesAgeGroupFilter(
   return resolveAdminUserAgeGroup(user, referenceTimestamp) === ageGroup;
 }
 
-function compareNullableStrings(
-  left: string | null,
-  right: string | null,
-  sortOrder: SortOrder,
-) {
-  return compareStrings(left ?? "", right ?? "", sortOrder);
-}
-
 function sortKeyFor(sortBy: AdminUserSortBy, user: Doc<"users">) {
   switch (sortBy) {
     case "name":
@@ -490,7 +475,6 @@ function sortKeyFor(sortBy: AdminUserSortBy, user: Doc<"users">) {
     case "lastSeenAt":
       return user.lastSeenAt ?? 0;
     case "joinedAt":
-    default:
       return user._creationTime;
   }
 }
@@ -507,7 +491,7 @@ function compareUsers(
     return sortOrder === "asc" ? leftKey - rightKey : rightKey - leftKey;
   }
 
-  return compareNullableStrings(String(leftKey), String(rightKey), sortOrder);
+  return compareStrings(String(leftKey), String(rightKey), sortOrder);
 }
 
 async function listActiveMembershipsForUser(
@@ -999,16 +983,11 @@ export const archive = authedMutation({
       },
     );
 
-    return await toAdminUserDto(
-      ctx,
-      {
-        ...user,
-        activeClinicId: undefined,
-        archivedAt,
-        archivedByUserId: ctx.userId,
-        archiveReason,
-      },
-      archivedAt,
-    );
+    const archivedUser = await ctx.db.get(user._id);
+    if (!archivedUser) {
+      throw new AppError(ERROR_CODES.USER_NOT_FOUND);
+    }
+
+    return await toAdminUserDto(ctx, archivedUser, archivedAt);
   },
 });

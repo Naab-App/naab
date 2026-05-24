@@ -15,10 +15,7 @@ interface VirtualNumberInputProps {
 }
 
 export function VirtualNumberInput(props: VirtualNumberInputProps) {
-  const currencySymbol = props.currencySymbol ?? getCurrencySymbol();
-  const placeholder = props.placeholder ?? '0.00';
   const hasError = props.hasError ?? false;
-
   const virtualInput = useVirtualNumberInput({
     initialValue: props.value,
     onChange: props.onChange,
@@ -26,60 +23,30 @@ export function VirtualNumberInput(props: VirtualNumberInputProps) {
     maxValue: props.maxValue,
     replaceFirstDigitSessionId: props.replaceFirstDigitSessionId
   });
-
-  const { displayParts } = virtualInput;
+  const { displayParts, isEmpty } = virtualInput;
+  const tone = (active: boolean) =>
+    cn(
+      'transition-colors duration-100',
+      hasError ? 'text-error' : active ? 'text-text-primary' : 'text-text-tertiary'
+    );
 
   return (
     <div className={cn('flex flex-col items-center', props.className)}>
       <div className="flex items-center justify-center gap-1 ltr:flex-row rtl:flex-row-reverse">
-        <span
-          className={cn(
-            'text-5xl font-bold transition-colors duration-100',
-            hasError ? 'text-error' : 'text-text-primary'
-          )}
-        >
-          {currencySymbol}
+        <span className={cn('text-5xl font-bold', tone(true))}>
+          {props.currencySymbol ?? getCurrencySymbol()}
         </span>
         <span className="text-5xl font-bold min-w-[97px] text-end" dir="ltr">
-          {virtualInput.isEmpty ? (
-            <span
-              className={cn(
-                'transition-colors duration-100',
-                hasError ? 'text-error' : 'text-text-tertiary'
-              )}
-            >
-              {placeholder}
-            </span>
+          {isEmpty ? (
+            <span className={tone(false)}>{props.placeholder ?? '0.00'}</span>
           ) : (
             <>
+              <span className={tone(true)}>{displayParts.integerPart}</span>
+              <span className={tone(displayParts.hasDot)}>.</span>
               <span
                 className={cn(
-                  'transition-colors duration-100',
-                  hasError ? 'text-error' : 'text-text-primary'
-                )}
-              >
-                {displayParts.integerPart}
-              </span>
-              <span
-                className={cn(
-                  'transition-colors duration-100',
-                  hasError
-                    ? 'text-error'
-                    : displayParts.hasDot
-                      ? 'text-text-primary'
-                      : 'text-text-tertiary'
-                )}
-              >
-                .
-              </span>
-              <span
-                className={cn(
-                  'inline-block text-start min-w-[54px] transition-colors duration-100',
-                  hasError
-                    ? 'text-error'
-                    : displayParts.enteredDecimals
-                      ? 'text-text-primary'
-                      : 'text-text-tertiary'
+                  'inline-block min-w-[54px] text-start',
+                  tone(Boolean(displayParts.enteredDecimals))
                 )}
               >
                 {displayParts.enteredDecimals}

@@ -13,6 +13,43 @@ interface VisitValidationContext {
   canCreateVisit?: boolean;
 }
 
+type PrerequisiteCheck = 'ok' | 'empty' | 'failed';
+type PrerequisiteToast = readonly [key: string, defaultValue: string];
+
+const createVisitPrerequisites = [
+  {
+    load: () =>
+      convexClient!.query(
+        convexApi.patients.list,
+        toPatientListRequestArgs({ page: 1, limit: 20 })
+      ),
+    empty: [
+      'patientDetail.createVisitDialog.noPatientsToast',
+      'You currently do not have any patients.'
+    ],
+    failed: [
+      'patientDetail.createVisitDialog.patientsLoadFailedToast',
+      "Couldn't load patients. Please try again."
+    ]
+  },
+  {
+    load: () =>
+      branchFunctions.getBranches({
+        page: 1,
+        limit: 100,
+        isActive: true as const
+      }),
+    empty: [
+      'patientDetail.createVisitDialog.noBranchesToast',
+      'No active branches available. Please add a branch first.'
+    ],
+    failed: [
+      'patientDetail.createVisitDialog.branchesLoadFailedToast',
+      "Couldn't load branches. Please try again."
+    ]
+  }
+] as const;
+
 function closeCreateVisitIfCurrentPayload(
   options?: CreateVisitDialogOpenOptions
 ) {
@@ -20,6 +57,32 @@ function closeCreateVisitIfCurrentPayload(
   if (dialogsStore.getData('createVisit') === options) {
     dialogsStore.close('createVisit');
   }
+}
+
+async function validateListPrerequisite(
+  t: TFunction,
+  options: CreateVisitDialogOpenOptions | undefined,
+  load: () => Promise<{ data: unknown[] }>,
+  empty: PrerequisiteToast,
+  failed: PrerequisiteToast
+): Promise<boolean> {
+  let check: PrerequisiteCheck;
+  try {
+    const { data } = await load();
+    check = data.length > 0 ? 'ok' : 'empty';
+  } catch {
+    check = 'failed';
+  }
+
+  if (check === 'ok') {
+    return true;
+  }
+
+  closeCreateVisitIfCurrentPayload(options);
+  const [key, defaultValue] = check === 'empty' ? empty : failed;
+  (check === 'empty' ? toast.info : toast.error)(t(key, defaultValue));
+
+  return false;
 }
 
 export function openCreateVisitDialog(
@@ -51,74 +114,17 @@ export async function validateOpenedCreateVisitDialog(
     return false;
   }
 
-  type PrerequisiteCheck = 'ok' | 'empty' | 'failed';
-
-  let patientCheck: PrerequisiteCheck;
-  try {
-    const patients = await convexClient.query(
-      convexApi.patients.list,
-      toPatientListRequestArgs({ page: 1, limit: 20 })
+  for (const prerequisite of createVisitPrerequisites) {
+    const isReady = await validateListPrerequisite(
+      t,
+      options,
+      prerequisite.load,
+      prerequisite.empty,
+      prerequisite.failed
     );
-    patientCheck = patients.data.length > 0 ? 'ok' : 'empty';
-  } catch {
-    patientCheck = 'failed';
-  }
-
-  if (patientCheck === 'empty') {
-    closeCreateVisitIfCurrentPayload(options);
-    toast.info(
-      t(
-        'patientDetail.createVisitDialog.noPatientsToast',
-        'You currently do not have any patients.'
-      )
-    );
-
-    return false;
-  }
-
-  if (patientCheck === 'failed') {
-    closeCreateVisitIfCurrentPayload(options);
-    toast.error(
-      t(
-        'patientDetail.createVisitDialog.patientsLoadFailedToast',
-        "Couldn't load patients. Please try again."
-      )
-    );
-
-    return false;
-  }
-
-  const branchParams = { page: 1, limit: 100, isActive: true as const };
-  let branchCheck: PrerequisiteCheck;
-  try {
-    const branches = await branchFunctions.getBranches(branchParams);
-    branchCheck = branches.data.length > 0 ? 'ok' : 'empty';
-  } catch {
-    branchCheck = 'failed';
-  }
-
-  if (branchCheck === 'empty') {
-    closeCreateVisitIfCurrentPayload(options);
-    toast.info(
-      t(
-        'patientDetail.createVisitDialog.noBranchesToast',
-        'No active branches available. Please add a branch first.'
-      )
-    );
-
-    return false;
-  }
-
-  if (branchCheck === 'failed') {
-    closeCreateVisitIfCurrentPayload(options);
-    toast.error(
-      t(
-        'patientDetail.createVisitDialog.branchesLoadFailedToast',
-        "Couldn't load branches. Please try again."
-      )
-    );
-
-    return false;
+    if (!isReady) {
+      return false;
+    }
   }
 
   return true;

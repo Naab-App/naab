@@ -1,11 +1,7 @@
-const PWA_DISPLAY_MODE_QUERIES = [
-  '(display-mode: standalone)',
-  '(display-mode: fullscreen)',
-  '(display-mode: minimal-ui)',
-  '(display-mode: window-controls-overlay)'
-] as const;
+export const PWA_DISPLAY_MODE_MEDIA_QUERY =
+  '(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui), (display-mode: window-controls-overlay)';
 
-export const PWA_DISPLAY_MODE_MEDIA_QUERY = PWA_DISPLAY_MODE_QUERIES.join(', ');
+const PWA_HTML_ATTR = 'data-pwa';
 
 export function isPwaDisplayMode(): boolean {
   if (typeof window === 'undefined') {
@@ -18,4 +14,12 @@ export function isPwaDisplayMode(): boolean {
     nav.standalone === true ||
     window.matchMedia(PWA_DISPLAY_MODE_MEDIA_QUERY).matches
   );
+}
+
+export function syncPwaDocumentAttribute(): void {
+  if (typeof document === 'undefined') {
+    return;
+  }
+
+  document.documentElement.toggleAttribute(PWA_HTML_ATTR, isPwaDisplayMode());
 }

@@ -1,64 +1,41 @@
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
+function timeToMinutes(time: string): number {
+  const [hour, minute] = time.split(':').map(Number);
+
+  return hour * 60 + minute;
+}
+
 export function createVisitFormSchema(t: TFunction) {
   const patientRequiredMessage = t(
-    'patientDetail.createVisitDialog.validation.patientRequired',
-    'Patient is required'
+    'patientDetail.createVisitDialog.validation.patientRequired'
   );
 
   return z
     .object({
-      patientId: z
-        .string({ message: patientRequiredMessage })
-        .trim()
-        .min(1, { message: patientRequiredMessage }),
-      dentistId: z.string().optional().default(''),
-      branchId: z.string().optional().default(''),
+      patientId: z.string().trim().min(1, { message: patientRequiredMessage }),
+      dentistId: z.string().default(''),
+      branchId: z.string().default(''),
       title: z.string().optional(),
       notes: z
         .string()
         .max(200, {
-          message: t(
-            'patientDetail.createVisitDialog.validation.notesMax',
-            'Notes must be at most 200 characters'
-          )
+          message: t('patientDetail.createVisitDialog.validation.notesMax')
         })
         .optional(),
-      scheduledDateTime: z.date().optional(),
-      duration: z
-        .number()
-        .min(15, {
-          message: t(
-            'patientDetail.createVisitDialog.validation.durationMin',
-            'Duration must be at least 15 minutes'
-          )
-        })
-        .max(480, {
-          message: t('common.validation.numberExceededMax')
-        })
-        .optional(),
-      date: z.string().optional().default(''),
-      startTime: z.string().optional().default(''),
-      endTime: z.string().optional().default('')
+      date: z.string().default(''),
+      startTime: z.string().default(''),
+      endTime: z.string().default('')
     })
     .refine(
       (values) => {
         if (!values.startTime || !values.endTime) return true;
-        const [startHour, startMinute] = values.startTime
-          .split(':')
-          .map(Number);
-        const [endHour, endMinute] = values.endTime.split(':').map(Number);
-        const startTotal = startHour * 60 + startMinute;
-        const endTotal = endHour * 60 + endMinute;
 
-        return endTotal > startTotal;
+        return timeToMinutes(values.endTime) > timeToMinutes(values.startTime);
       },
       {
-        message: t(
-          'patientDetail.createVisitDialog.validation.endAfterStart',
-          'End time must be after start time'
-        ),
+        message: t('patientDetail.createVisitDialog.validation.endAfterStart'),
         path: ['endTime']
       }
     );

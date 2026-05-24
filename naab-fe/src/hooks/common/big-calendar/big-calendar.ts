@@ -1,14 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
-  BadgeVariant,
   BigCalendarPropsHook,
-  CalendarDoctor,
-  CalendarEvent,
-  CalendarUser,
+  BigCalendarResultHook,
   CalendarView,
-  RangeDays,
-  VisibleHours,
-  WorkingHours
+  RangeDays
 } from '@/@types/common/big-calendar';
 import {
   buildCalendarPreferencesUpdate,
@@ -23,50 +18,30 @@ import {
 } from '@/utils/common/big-calendar';
 import { getSystemTimeZone } from '@/utils/common/time-zone';
 
-export interface BigCalendarResultHook {
-  view: CalendarView;
-  setView: (view: CalendarView) => void;
-  rangeDays: RangeDays;
-  setRangeDays: (rangeDays: RangeDays) => void;
-  selectedDate: Date;
-  setSelectedDate: (date: Date | undefined) => void;
-  selectedUserId: string | 'all';
-  setSelectedUserId: (userId: string | 'all') => void;
-  filteredEvents: CalendarEvent[];
-  users: CalendarUser[];
-  doctors: CalendarDoctor[];
-  events: CalendarEvent[];
-  workingHours: WorkingHours;
-  visibleHours: VisibleHours;
-  badgeVariant: BadgeVariant;
-  weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6;
-  timeZone: string;
-  setTimeZone: (timeZone: string) => void;
-  goToToday: () => void;
-  goToPrevious: () => void;
-  goToNext: () => void;
-}
+export type { BigCalendarResultHook } from '@/@types/common/big-calendar';
 
-function syncCalendarPreferences() {
+function persistCalendarPreferences() {
   scheduleUserPreferencesUpdate(
     buildCalendarPreferencesUpdate(useUserPreferencesStore.getState().calendar)
   );
 }
 
-function patchField<T>(
+function useControlledCalendarSetter<T>(
   controlled: T | undefined,
   setInternal: (value: T) => void,
-  value: T,
-  options?: {
-    onChange?: (value: T) => void;
-    setStored?: (value: T) => void;
-    persist?: boolean;
-  }
+  setStored?: (value: T) => void,
+  persist?: boolean,
+  onChange?: (value: T) => void
 ) {
-  if (controlled === undefined) setInternal(value);
-  options?.setStored?.(value);
-  if (options?.persist) syncCalendarPreferences();
-  options?.onChange?.(value);
+  return useCallback(
+    (value: T) => {
+      if (controlled === undefined) setInternal(value);
+      setStored?.(value);
+      if (persist) persistCalendarPreferences();
+      onChange?.(value);
+    },
+    [controlled, setInternal, setStored, persist, onChange]
+  );
 }
 
 export function useBigCalendar(
@@ -108,73 +83,67 @@ export function useBigCalendar(
       : systemTimeZone;
 
   useEffect(() => {
-    const syncSystemTimeZone = () => {
-      const nextTimeZone = getSystemTimeZone();
-      setSystemTimeZone((current) =>
-        current === nextTimeZone ? current : nextTimeZone
-      );
+    const sync = () => {
+      const next = getSystemTimeZone();
+      setSystemTimeZone((current) => (current === next ? current : next));
     };
 
-    syncSystemTimeZone();
-    window.addEventListener('focus', syncSystemTimeZone);
-    document.addEventListener('visibilitychange', syncSystemTimeZone);
-    const intervalId = window.setInterval(syncSystemTimeZone, 60_000);
+    sync();
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', sync);
+    const intervalId = window.setInterval(sync, 60_000);
 
     return () => {
-      window.removeEventListener('focus', syncSystemTimeZone);
-      document.removeEventListener('visibilitychange', syncSystemTimeZone);
+      window.removeEventListener('focus', sync);
+      document.removeEventListener('visibilitychange', sync);
       window.clearInterval(intervalId);
     };
   }, []);
 
-  const setView = useCallback(
-    (newView: CalendarView) =>
-      patchField(props.view, setInternalView, newView, {
-        setStored: setStoredView,
-        persist: true,
-        onChange: props.onViewChange
-      }),
-    [props.view, props.onViewChange, setStoredView]
+  const setView = useControlledCalendarSetter(
+    props.view,
+    setInternalView,
+    setStoredView,
+    true,
+    props.onViewChange
   );
-
-  const setRangeDays = useCallback(
-    (newRangeDays: RangeDays) =>
-      patchField(props.rangeDays, setInternalRangeDays, newRangeDays, {
-        setStored: setStoredRangeDays,
-        persist: true,
-        onChange: props.onRangeDaysChange
-      }),
-    [props.rangeDays, props.onRangeDaysChange, setStoredRangeDays]
+  const setRangeDays = useControlledCalendarSetter(
+    props.rangeDays,
+    setInternalRangeDays,
+    setStoredRangeDays,
+    true,
+    props.onRangeDaysChange
   );
-
+  const applySelectedDate = useControlledCalendarSetter(
+    props.selectedDate,
+    setInternalSelectedDate,
+    undefined,
+    false,
+    props.onSelectedDateChange
+  );
   const setSelectedDate = useCallback(
     (date: Date | undefined) => {
-      if (!date) return;
-      patchField(props.selectedDate, setInternalSelectedDate, date, {
-        onChange: props.onSelectedDateChange
-      });
+      if (date) applySelectedDate(date);
     },
-    [props.selectedDate, props.onSelectedDateChange]
+    [applySelectedDate]
   );
-
-  const setSelectedUserId = useCallback(
-    (userId: string | 'all') =>
-      patchField(props.selectedUserId, setInternalSelectedUserId, userId, {
-        onChange: props.onSelectedUserIdChange
-      }),
-    [props.selectedUserId, props.onSelectedUserIdChange]
+  const setSelectedUserId = useControlledCalendarSetter(
+    props.selectedUserId,
+    setInternalSelectedUserId,
+    undefined,
+    false,
+    props.onSelectedUserIdChange
   );
 
   const setTimeZone = useCallback(
     (nextTimeZone: string) => {
       if (!nextTimeZone) return;
-      const currentSystemTimeZone = getSystemTimeZone();
-      const nextMode =
-        nextTimeZone === currentSystemTimeZone ? 'system' : 'manual';
+      const systemTz = getSystemTimeZone();
+      const mode = nextTimeZone === systemTz ? 'system' : 'manual';
 
-      setStoredTimeZone(nextTimeZone, nextMode);
-      syncCalendarPreferences();
-      if (nextMode === 'system') setSystemTimeZone(currentSystemTimeZone);
+      setStoredTimeZone(nextTimeZone, mode);
+      persistCalendarPreferences();
+      if (mode === 'system') setSystemTimeZone(systemTz);
     },
     [setStoredTimeZone]
   );

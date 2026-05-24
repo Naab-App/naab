@@ -1,16 +1,13 @@
+const noop = () => undefined;
+
 const noopStorage: Storage = {
   length: 0,
-  clear: () => undefined,
+  clear: noop,
   getItem: () => null,
   key: () => null,
-  removeItem: () => undefined,
-  setItem: () => undefined
+  removeItem: noop,
+  setItem: noop
 };
 
-export function createLocalStorageOrNoop(): Storage {
-  if (typeof window === 'undefined') {
-    return noopStorage;
-  }
-
-  return window.localStorage;
-}
+export const createLocalStorageOrNoop = (): Storage =>
+  typeof window === 'undefined' ? noopStorage : window.localStorage;

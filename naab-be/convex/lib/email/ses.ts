@@ -8,25 +8,13 @@ type SendSesEmailArgs = {
   html?: string;
 };
 
-function requireEnv(name: string) {
+function sesEnv(name: string) {
   const value = process.env[name]?.trim();
-
-  if (!value) {
-    throw new AppError(ERROR_CODES.SES_NOT_CONFIGURED);
-  }
-
+  if (!value) throw new AppError(ERROR_CODES.SES_NOT_CONFIGURED);
   return value;
 }
 
-function createSesClient() {
-  return new SESv2Client({
-    region: requireEnv('AWS_SES_REGION'),
-    credentials: {
-      accessKeyId: requireEnv('AWS_SES_ACCESS_KEY_ID'),
-      secretAccessKey: requireEnv('AWS_SES_SECRET_ACCESS_KEY')
-    }
-  });
-}
+const part = (Data: string) => ({ Charset: 'UTF-8' as const, Data });
 
 export async function sendSesEmail({
   to,
@@ -34,38 +22,30 @@ export async function sendSesEmail({
   text,
   html
 }: SendSesEmailArgs) {
-  const client = createSesClient();
-  const command = new SendEmailCommand({
-    FromEmailAddress: requireEnv('AWS_SES_FROM_EMAIL'),
-    Destination: {
-      ToAddresses: [to]
-    },
-    Content: {
-      Simple: {
-        Subject: {
-          Charset: 'UTF-8',
-          Data: subject
-        },
-        Body: {
-          Text: {
-            Charset: 'UTF-8',
-            Data: text
-          },
-          ...(html
-            ? {
-                Html: {
-                  Charset: 'UTF-8',
-                  Data: html
-                }
-              }
-            : {})
-        }
-      }
+  const client = new SESv2Client({
+    region: sesEnv('AWS_SES_REGION'),
+    credentials: {
+      accessKeyId: sesEnv('AWS_SES_ACCESS_KEY_ID'),
+      secretAccessKey: sesEnv('AWS_SES_SECRET_ACCESS_KEY')
     }
   });
 
   try {
-    return await client.send(command);
+    await client.send(
+      new SendEmailCommand({
+        FromEmailAddress: sesEnv('AWS_SES_FROM_EMAIL'),
+        Destination: { ToAddresses: [to] },
+        Content: {
+          Simple: {
+            Subject: part(subject),
+            Body: {
+              Text: part(text),
+              ...(html ? { Html: part(html) } : {})
+            }
+          }
+        }
+      })
+    );
   } catch {
     throw new AppError(ERROR_CODES.EMAIL_DELIVERY_FAILED);
   }

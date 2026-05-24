@@ -1,18 +1,15 @@
 import type { Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
-import { AppError, ERROR_CODES } from '../../lib/errors';
 import {
   DEFAULT_ROLE_PERMISSIONS,
   PERMISSION_CATALOG,
-  SYSTEM_ROLE_NAMES
-} from '../../lib/rbac/catalog';
-import { type SystemRole } from '../../lib/rbac/constants';
+  SYSTEM_ROLE_NAMES,
+  type SystemRole
+} from '../../lib/rbac/constants';
 import { replaceRolePermissions } from './rolePermissions';
 
-type WriteCtx = MutationCtx;
-
 async function upsertPermission(
-  ctx: WriteCtx,
+  ctx: MutationCtx,
   permission: (typeof PERMISSION_CATALOG)[number]
 ): Promise<void> {
   const existing = await ctx.db
@@ -32,7 +29,7 @@ async function upsertPermission(
 }
 
 async function upsertSystemRole(
-  ctx: WriteCtx,
+  ctx: MutationCtx,
   roleName: SystemRole
 ): Promise<Id<'roles'>> {
   const existing = await ctx.db
@@ -43,10 +40,7 @@ async function upsertSystemRole(
     .unique();
 
   if (existing) {
-    await ctx.db.patch(existing._id, {
-      clinicId: null,
-      isSystem: true
-    });
+    await ctx.db.patch(existing._id, { clinicId: null, isSystem: true });
     return existing._id;
   }
 
@@ -57,22 +51,17 @@ async function upsertSystemRole(
   });
 }
 
-export async function ensureRbacSeeded(ctx: WriteCtx): Promise<void> {
+export async function ensureRbacSeeded(ctx: MutationCtx): Promise<void> {
   for (const permission of PERMISSION_CATALOG) {
     await upsertPermission(ctx, permission);
   }
 
-  const systemRoleIds = new Map<SystemRole, Id<'roles'>>();
   for (const roleName of SYSTEM_ROLE_NAMES) {
-    systemRoleIds.set(roleName, await upsertSystemRole(ctx, roleName));
-  }
-
-  for (const roleName of SYSTEM_ROLE_NAMES) {
-    const roleId = systemRoleIds.get(roleName);
-    if (!roleId) {
-      throw new AppError(ERROR_CODES.INTERNAL);
-    }
-
-    await replaceRolePermissions(ctx, roleId, DEFAULT_ROLE_PERMISSIONS[roleName]);
+    const roleId = await upsertSystemRole(ctx, roleName);
+    await replaceRolePermissions(
+      ctx,
+      roleId,
+      DEFAULT_ROLE_PERMISSIONS[roleName]
+    );
   }
 }

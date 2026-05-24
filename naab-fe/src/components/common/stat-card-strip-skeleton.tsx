@@ -1,18 +1,16 @@
 import { ScrollableCardStrip } from '@/components/common/scrollable-card-strip';
 import { Skeleton } from '@/components/ui/skeleton';
 
-interface StatCardStripSkeletonProps {
+export function StatCardStripSkeleton(props: {
   count: number;
   className?: string;
-}
-
-export function StatCardStripSkeleton(props: StatCardStripSkeletonProps) {
+}) {
   return (
     <ScrollableCardStrip className={props.className}>
       {Array.from({ length: props.count }, (_, index) => (
         <Skeleton
           key={index}
-          className="h-28 w-[min(100%,18rem)] shrink-0 rounded-2xl"
+          className="h-28 shrink-0 snap-start flex-[1_0_100%] rounded-xl"
         />
       ))}
     </ScrollableCardStrip>

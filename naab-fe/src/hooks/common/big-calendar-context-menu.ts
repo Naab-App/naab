@@ -3,10 +3,7 @@ import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { isVisitPatientAttendanceToggleable } from '@/utils/common/visit-status';
 
-export function useEventContextMenu(
-  event: CalendarEvent,
-  isDraggingOverride?: boolean
-) {
+export function useEventContextMenu(event: CalendarEvent) {
   const calendar = useCalendarContext();
   const {
     patientId,
@@ -17,23 +14,20 @@ export function useEventContextMenu(
     invoiceStatus,
     id
   } = event;
-  const hasPatient = !!patientId;
-  const hasVisitId = !!visitId;
   const patientArrived = calendar.getEffectivePatientArrived(event);
-  const isDragging = isDraggingOverride ?? calendar.activeEventId !== null;
-  const canShowDetails = !!(calendar.onShowDetails && hasVisitId);
-  const canViewPatient = !!(calendar.onViewPatientPress && hasPatient);
+  const canShowDetails = Boolean(calendar.onShowDetails && visitId);
+  const canViewPatient = Boolean(calendar.onViewPatientPress && patientId);
   const canTogglePatientArrival =
-    !!calendar.onPatientArrivalChange &&
-    hasVisitId &&
+    Boolean(calendar.onPatientArrivalChange) &&
+    Boolean(visitId) &&
     isVisitPatientAttendanceToggleable(status) &&
     !isReadOnly;
   const canPayInvoice =
-    !!calendar.onPayInvoicePress &&
-    !!invoiceId &&
+    Boolean(calendar.onPayInvoicePress) &&
+    Boolean(invoiceId) &&
     !isOptimisticInvoiceId(invoiceId) &&
     invoiceStatus !== 'paid';
-  const canDelete = !!calendar.onEventsDelete && !isReadOnly;
+  const canDelete = Boolean(calendar.onEventsDelete) && !isReadOnly;
   const hasAnyAction =
     canShowDetails ||
     canViewPatient ||
@@ -48,12 +42,11 @@ export function useEventContextMenu(
     patientArrived,
     canPayInvoice,
     canDelete,
-    isDragging,
     hasAnyAction,
     handleShowDetails: () => calendar.onShowDetails?.(event),
     handleViewPatient: () => calendar.onViewPatientPress?.(event),
     handlePatientArrivalToggle: () => {
-      const next = !calendar.getEffectivePatientArrived(event);
+      const next = !patientArrived;
       calendar.setPendingPatientArrival(id, next);
       calendar.onPatientArrivalChange?.(event, next);
     },

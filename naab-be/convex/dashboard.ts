@@ -1,49 +1,50 @@
 import { v } from "convex/values";
 import type { Doc, Id } from "./_generated/dataModel";
-import type { ActiveClinicQueryCtx } from "./functions";
 import { activeClinicQuery } from "./functions";
 import { PERMISSIONS } from "./lib/rbac/constants";
 import { sortOrderValidator } from "./lib/validators";
 import { invoiceScopeFor, visitScopeFor } from "./model/authz/dentist";
 import { filterAccessiblePatients } from "./model/authz/patients";
-import { getBranchPublicId, requireBranchByExternalId } from "./model/branches";
-import { hasPermission } from "./model/authz/permissions";
+import { hasPermissionValue } from "@naab/shared/rbac";
+import { now } from "./lib/time";
 import {
-  matchesPatientActivity,
-  patientActivityFilterValidator,
-} from "./model/patientActivity";
+  accumulateCashFlowPayments,
+  toCashFlowResponse,
+} from "./model/dashboard/cashFlow";
 import {
-  getInvoiceByTreatmentPlan,
-  getInvoiceByVisit,
-} from "./model/billing/invoices";
-import { mapLegacyInvoiceStatus, mapVisitStatus } from "./model/readModels";
-import { now } from "./model/clinical/common";
-import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
+  collectClinicPaymentsInPaidAtBounds,
+  filterLiveInvoices,
+  sumInvoiceOutstanding,
+  sumLivePaymentFacts,
+  sumScopedPayments,
+} from "./model/dashboard/financial";
+import {
+  buildCashFlowPeriods,
+  computeDayBoundsMs,
+  computeMonthBoundsMs,
+  type CashFlowPeriod,
+} from "./model/dashboard/periods";
+import {
+  DEFAULT_DASHBOARD_PATIENTS_PAGE_SIZE,
+  parsePageCursor,
+  toDashboardPatientRow,
+  type DashboardPatientRow,
+} from "./model/dashboard/patients";
+import { getStockOverviewForClinic } from "./model/dashboard/stock";
+import {
+  hydrateTodayVisit,
+  type TodayVisitRow,
+} from "./model/dashboard/todayVisits";
 import {
   financialAggregatesReady,
   getFinancialCounter,
   listDentistPaymentFactsInPaidAtRange,
   listPaymentFactsInPaidAtRange,
 } from "./model/financialAggregates";
+import { matchesPatientActivity } from "@naab/shared/patient-activity";
+import { patientActivityFilterValidator } from "./model/patientActivity";
+import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
 
-function formatPatientName(patient: Doc<"patients">): string {
-  return patient.fullName.trim();
-}
-
-function toDashboardPatientRow(patient: Doc<"patients">): DashboardPatientRow {
-  return {
-    id: patient._id,
-    fullName: formatPatientName(patient),
-    customId: patient.customId ?? null,
-    phone: patient.phone ?? null,
-    gender: patient.gender ?? null,
-    lastVisitAt: patient.lastVisitAt ?? null,
-    createdAt: patient.createdAt,
-  };
-}
-
-const DEFAULT_LOW_STOCK_THRESHOLD = 5;
-const DEFAULT_DASHBOARD_PATIENTS_PAGE_SIZE = 10;
 const MAX_POPULAR_TREATMENTS = 10;
 const POPULAR_TREATMENT_VISIT_STATUSES = ["scheduled", "completed"] as const;
 
@@ -52,71 +53,9 @@ const cashFlowPeriodValidator = v.union(
   v.literal("monthly"),
 );
 
-type CashFlowPeriod = "weekly" | "monthly";
 type PopularTreatmentRow = { title: string; count: number };
-type PaymentFact = Doc<"treasuryPaymentFacts">;
 
-function canReadDashboardInformation(
-  permissions: ReadonlySet<string>,
-): boolean {
-  return hasPermission(permissions, PERMISSIONS.DASHBOARD_READ);
-}
-
-async function collectClinicPaymentsInPaidAtBounds(
-  ctx: Pick<ActiveClinicQueryCtx, "db" | "clinicId">,
-  startMs: number | null,
-  endMs: number | null,
-): Promise<Doc<"payments">[]> {
-  if (startMs !== null && endMs !== null) {
-    return ctx.db
-      .query("payments")
-      .withIndex("by_clinic_paid_at", (q) =>
-        q
-          .eq("clinicId", ctx.clinicId)
-          .gte("paidAt", startMs)
-          .lte("paidAt", endMs),
-      )
-      .collect();
-  }
-  if (startMs !== null) {
-    return ctx.db
-      .query("payments")
-      .withIndex("by_clinic_paid_at", (q) =>
-        q.eq("clinicId", ctx.clinicId).gte("paidAt", startMs),
-      )
-      .collect();
-  }
-  if (endMs !== null) {
-    return ctx.db
-      .query("payments")
-      .withIndex("by_clinic_paid_at", (q) =>
-        q.eq("clinicId", ctx.clinicId).lte("paidAt", endMs),
-      )
-      .collect();
-  }
-
-  return ctx.db
-    .query("payments")
-    .withIndex("by_clinic_paid_at", (q) => q.eq("clinicId", ctx.clinicId))
-    .collect();
-}
-
-function sumLivePaymentFacts(facts: PaymentFact[]): {
-  total: number;
-  count: number;
-} {
-  let total = 0;
-  let count = 0;
-  for (const fact of facts) {
-    if (fact.invoiceDeletedAt !== undefined || fact.effectiveAmount <= 0) {
-      continue;
-    }
-    total += fact.effectiveAmount;
-    count += 1;
-  }
-
-  return { total, count };
-}
+const EMPTY_POPULAR_TREATMENTS: PopularTreatmentRow[] = [];
 
 export const getKpiStats = activeClinicQuery({
   args: {},
@@ -153,41 +92,25 @@ export const getKpiStats = activeClinicQuery({
       outstandingCount =
         commissionFraction > 0 ? (counter?.outstandingCount ?? 0) : 0;
     } else if (invoiceScope !== "none") {
-      const invoices = await ctx.db
-        .query("invoices")
-        .withIndex("by_dentist", (q) => q.eq("dentistId", dentistId))
-        .collect();
-      const liveInvoices = invoices.filter(
-        (invoice) => invoice.deletedAt === undefined,
+      const liveInvoices = filterLiveInvoices(
+        await ctx.db
+          .query("invoices")
+          .withIndex("by_dentist", (q) => q.eq("dentistId", dentistId))
+          .collect(),
       );
-
-      for (const invoice of liveInvoices) {
-        const outstandingGross = Math.max(
-          invoice.totalAmount - invoice.paidAmount,
-          0,
-        );
-        const outstandingShare = outstandingGross * commissionFraction;
-        if (outstandingShare > 0) {
-          outstandingTotal += outstandingShare;
-          outstandingCount += 1;
-        }
-      }
-
-      const invoiceIdSet = new Set(liveInvoices.map((invoice) => invoice._id));
-      const allPayments = await collectClinicPaymentsInPaidAtBounds(
-        ctx,
-        null,
-        null,
+      const outstanding = sumInvoiceOutstanding(
+        liveInvoices,
+        commissionFraction,
       );
-      for (const payment of allPayments) {
-        if (!invoiceIdSet.has(payment.invoiceId)) {
-          continue;
-        }
-        if (payment.effectiveAmount > 0) {
-          revenueTotal += payment.effectiveAmount * commissionFraction;
-          paymentsCount += 1;
-        }
-      }
+      outstandingTotal = outstanding.total;
+      outstandingCount = outstanding.count;
+      const revenue = sumScopedPayments(
+        await collectClinicPaymentsInPaidAtBounds(ctx, null, null),
+        new Set(liveInvoices.map((invoice) => invoice._id)),
+        commissionFraction,
+      );
+      revenueTotal = revenue.total;
+      paymentsCount = revenue.count;
     }
 
     const uniquePatientIds = new Set<Id<"patients">>();
@@ -230,13 +153,14 @@ export const getSalesStats = activeClinicQuery({
       args.timezoneOffsetMinutes,
     );
     const scope = invoiceScopeFor(ctx);
+    const emptyPeriod = { start: periodStart, end: periodEnd };
 
     if (scope === "none") {
       return {
         totalSales: 0,
         totalPayments: 0,
         totalUnpaid: 0,
-        period: { start: periodStart, end: periodEnd },
+        period: emptyPeriod,
       };
     }
 
@@ -253,49 +177,27 @@ export const getSalesStats = activeClinicQuery({
         totalSales: rangePayments.total,
         totalPayments: rangePayments.count,
         totalUnpaid: counter?.outstandingTotal ?? 0,
-        period: { start: periodStart, end: periodEnd },
+        period: emptyPeriod,
       };
     }
 
     if (scope === "all") {
-      const invoices = await ctx.db
-        .query("invoices")
-        .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
-        .collect();
-      const liveInvoices = invoices.filter(
-        (invoice) => invoice.deletedAt === undefined,
+      const liveInvoices = filterLiveInvoices(
+        await ctx.db
+          .query("invoices")
+          .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
+          .collect(),
       );
-
-      let totalUnpaidAll = 0;
-      for (const invoice of liveInvoices) {
-        totalUnpaidAll += Math.max(invoice.totalAmount - invoice.paidAmount, 0);
-      }
-
-      const invoiceIdSet = new Set(liveInvoices.map((invoice) => invoice._id));
-      const rangePayments = await collectClinicPaymentsInPaidAtBounds(
-        ctx,
-        startMs,
-        endMs,
+      const rangePayments = sumScopedPayments(
+        await collectClinicPaymentsInPaidAtBounds(ctx, startMs, endMs),
+        new Set(liveInvoices.map((invoice) => invoice._id)),
       );
-
-      let totalSalesAll = 0;
-      let totalPaymentsAll = 0;
-      for (const payment of rangePayments) {
-        if (!invoiceIdSet.has(payment.invoiceId)) {
-          continue;
-        }
-        if (payment.effectiveAmount <= 0) {
-          continue;
-        }
-        totalSalesAll += payment.effectiveAmount;
-        totalPaymentsAll += 1;
-      }
 
       return {
-        totalSales: totalSalesAll,
-        totalPayments: totalPaymentsAll,
-        totalUnpaid: totalUnpaidAll,
-        period: { start: periodStart, end: periodEnd },
+        totalSales: rangePayments.total,
+        totalPayments: rangePayments.count,
+        totalUnpaid: sumInvoiceOutstanding(liveInvoices).total,
+        period: emptyPeriod,
       };
     }
 
@@ -308,7 +210,7 @@ export const getSalesStats = activeClinicQuery({
         totalSales: 0,
         totalPayments: 0,
         totalUnpaid: 0,
-        period: { start: periodStart, end: periodEnd },
+        period: emptyPeriod,
       };
     }
 
@@ -332,55 +234,27 @@ export const getSalesStats = activeClinicQuery({
         totalSales: rangePayments.total * commissionFraction,
         totalPayments: rangePayments.count,
         totalUnpaid: (counter?.outstandingTotal ?? 0) * commissionFraction,
-        period: { start: periodStart, end: periodEnd },
+        period: emptyPeriod,
       };
     }
 
-    const invoices = await ctx.db
-      .query("invoices")
-      .withIndex("by_dentist", (q) => q.eq("dentistId", dentistId))
-      .collect();
-    const liveInvoices = invoices.filter(
-      (invoice) => invoice.deletedAt === undefined,
+    const liveInvoices = filterLiveInvoices(
+      await ctx.db
+        .query("invoices")
+        .withIndex("by_dentist", (q) => q.eq("dentistId", dentistId))
+        .collect(),
     );
-
-    let totalUnpaid = 0;
-    for (const invoice of liveInvoices) {
-      const outstandingGross = Math.max(
-        invoice.totalAmount - invoice.paidAmount,
-        0,
-      );
-      const outstandingShare = outstandingGross * commissionFraction;
-      if (outstandingShare > 0) {
-        totalUnpaid += outstandingShare;
-      }
-    }
-
-    const invoiceIdSet = new Set(liveInvoices.map((invoice) => invoice._id));
-    const rangePayments = await collectClinicPaymentsInPaidAtBounds(
-      ctx,
-      startMs,
-      endMs,
+    const rangePayments = sumScopedPayments(
+      await collectClinicPaymentsInPaidAtBounds(ctx, startMs, endMs),
+      new Set(liveInvoices.map((invoice) => invoice._id)),
+      commissionFraction,
     );
-
-    let totalSales = 0;
-    let totalPayments = 0;
-    for (const payment of rangePayments) {
-      if (!invoiceIdSet.has(payment.invoiceId)) {
-        continue;
-      }
-      if (payment.effectiveAmount <= 0) {
-        continue;
-      }
-      totalSales += payment.effectiveAmount * commissionFraction;
-      totalPayments += 1;
-    }
 
     return {
-      totalSales,
-      totalPayments,
-      totalUnpaid,
-      period: { start: periodStart, end: periodEnd },
+      totalSales: rangePayments.total,
+      totalPayments: rangePayments.count,
+      totalUnpaid: sumInvoiceOutstanding(liveInvoices, commissionFraction).total,
+      period: emptyPeriod,
     };
   },
 });
@@ -388,13 +262,13 @@ export const getSalesStats = activeClinicQuery({
 export const getPopularTreatments = activeClinicQuery({
   args: {},
   handler: async (ctx) => {
-    if (!canReadDashboardInformation(ctx.permissions)) {
-      return { data: [] as PopularTreatmentRow[] };
+    if (!hasPermissionValue(ctx.permissions, PERMISSIONS.DASHBOARD_READ)) {
+      return { data: EMPTY_POPULAR_TREATMENTS };
     }
 
     const dentistId = ctx.dentistId;
     if (dentistId === null || visitScopeFor(ctx) === "none") {
-      return { data: [] as PopularTreatmentRow[] };
+      return { data: EMPTY_POPULAR_TREATMENTS };
     }
 
     const visitGroups = await Promise.all(
@@ -415,7 +289,7 @@ export const getPopularTreatments = activeClinicQuery({
       .filter((visit) => visit.deletedAt === undefined)
       .map((visit) => visit._id);
     if (performedVisitIds.length === 0) {
-      return { data: [] as PopularTreatmentRow[] };
+      return { data: EMPTY_POPULAR_TREATMENTS };
     }
 
     const treatmentCounts = new Map<Id<"treatments">, number>();
@@ -441,7 +315,7 @@ export const getPopularTreatments = activeClinicQuery({
       }
     }
     if (treatmentCounts.size === 0) {
-      return { data: [] as PopularTreatmentRow[] };
+      return { data: EMPTY_POPULAR_TREATMENTS };
     }
 
     const entries = await Promise.all(
@@ -486,17 +360,7 @@ export const getCashFlow = activeClinicQuery({
       dentistId === null ||
       invoiceScopeFor(ctx) === "none"
     ) {
-      return {
-        data: periods.map((bucket) => ({
-          periodStart: bucket.periodStart,
-          periodEnd: bucket.periodEnd,
-          label: bucket.label,
-          amount: 0,
-          expense: 0,
-        })) as CashFlowBucket[],
-        total: 0,
-        totalExpense: 0,
-      };
+      return toCashFlowResponse(periods, new Map());
     }
 
     const rangeStart = periods[0]!.startMs;
@@ -510,91 +374,28 @@ export const getCashFlow = activeClinicQuery({
         rangeStart,
         rangeEnd,
       );
-      const paymentsByPeriod = new Map<string, number>();
-      for (const fact of rangeFacts) {
-        if (fact.invoiceDeletedAt !== undefined || fact.effectiveAmount <= 0) {
-          continue;
-        }
-
-        const bucket = pickBucket(periods, fact.paidAt);
-        if (!bucket) continue;
-
-        const share = fact.effectiveAmount * commissionFraction;
-        paymentsByPeriod.set(
-          bucket.periodStart,
-          (paymentsByPeriod.get(bucket.periodStart) ?? 0) + share,
-        );
-      }
-
-      let total = 0;
-      let totalExpense = 0;
-      const data: CashFlowBucket[] = periods.map((bucket) => {
-        const amount = paymentsByPeriod.get(bucket.periodStart) ?? 0;
-        const expense = 0;
-        total += amount;
-        totalExpense += expense;
-        return {
-          periodStart: bucket.periodStart,
-          periodEnd: bucket.periodEnd,
-          label: bucket.label,
-          amount,
-          expense,
-        };
-      });
-
-      return { data, total, totalExpense };
-    }
-
-    const invoices = await ctx.db
-      .query("invoices")
-      .withIndex("by_dentist", (q) => q.eq("dentistId", dentistId))
-      .collect();
-    const liveInvoices = invoices.filter(
-      (invoice) => invoice.deletedAt === undefined,
-    );
-
-    const invoiceIdSet = new Set(liveInvoices.map((invoice) => invoice._id));
-    const paymentsByPeriod = new Map<string, number>();
-    const rangePayments = await collectClinicPaymentsInPaidAtBounds(
-      ctx,
-      rangeStart,
-      rangeEnd,
-    );
-    for (const payment of rangePayments) {
-      if (!invoiceIdSet.has(payment.invoiceId)) {
-        continue;
-      }
-      if (payment.effectiveAmount <= 0) continue;
-
-      const bucket = pickBucket(periods, payment.paidAt);
-      if (!bucket) continue;
-
-      const share = payment.effectiveAmount * commissionFraction;
-      paymentsByPeriod.set(
-        bucket.periodStart,
-        (paymentsByPeriod.get(bucket.periodStart) ?? 0) + share,
+      return toCashFlowResponse(
+        periods,
+        accumulateCashFlowPayments(periods, rangeFacts, commissionFraction),
       );
     }
 
-    const expensesByPeriod = new Map<string, number>();
+    const invoiceIds = new Set(
+      filterLiveInvoices(
+        await ctx.db
+          .query("invoices")
+          .withIndex("by_dentist", (q) => q.eq("dentistId", dentistId))
+          .collect(),
+      ).map((invoice) => invoice._id),
+    );
+    const rangePayments = (
+      await collectClinicPaymentsInPaidAtBounds(ctx, rangeStart, rangeEnd)
+    ).filter((payment) => invoiceIds.has(payment.invoiceId));
 
-    let total = 0;
-    let totalExpense = 0;
-    const data: CashFlowBucket[] = periods.map((bucket) => {
-      const amount = paymentsByPeriod.get(bucket.periodStart) ?? 0;
-      const expense = expensesByPeriod.get(bucket.periodStart) ?? 0;
-      total += amount;
-      totalExpense += expense;
-      return {
-        periodStart: bucket.periodStart,
-        periodEnd: bucket.periodEnd,
-        label: bucket.label,
-        amount,
-        expense,
-      };
-    });
-
-    return { data, total, totalExpense };
+    return toCashFlowResponse(
+      periods,
+      accumulateCashFlowPayments(periods, rangePayments, commissionFraction),
+    );
   },
 });
 
@@ -654,11 +455,9 @@ export const getTodayVisits = activeClinicQuery({
       })
       .sort((a, b) => (a.scheduledAt ?? 0) - (b.scheduledAt ?? 0));
 
-    const rows = await Promise.all(
-      todayVisits.map(async (visit) => hydrateTodayVisit(ctx, visit)),
+    return Promise.all(
+      todayVisits.map((visit) => hydrateTodayVisit(ctx, visit)),
     );
-
-    return rows;
   },
 });
 
@@ -775,11 +574,12 @@ export const listPatients = activeClinicQuery({
       }
 
       if (
-        !matchesPatientActivity(
-          patient,
-          args.activityFilter,
+        !matchesPatientActivity({
+          visitCount: patient.visitCount,
+          lastVisitAt: patient.lastVisitAt,
+          activityFilter: args.activityFilter,
           referenceTimestamp,
-        )
+        })
       ) {
         return false;
       }
@@ -832,378 +632,3 @@ export const listPatients = activeClinicQuery({
     };
   },
 });
-
-function parsePageCursor(cursor: string | null): number {
-  if (cursor === null || cursor === "") {
-    return 0;
-  }
-  const parsed = Number.parseInt(cursor, 10);
-  if (!Number.isFinite(parsed) || parsed < 0) {
-    return 0;
-  }
-  return parsed;
-}
-
-type CashFlowBucket = {
-  periodStart: string;
-  periodEnd: string;
-  label: string;
-  amount: number;
-  expense: number;
-};
-
-type StockCriticalItem = {
-  stockItemId: Id<"stockItems">;
-  stockItemName: string;
-  branchId: string;
-  branchName: string;
-  quantity: number;
-  assetValue: string;
-  status: "low_stock" | "out_of_stock";
-};
-
-type DashboardPatientRow = {
-  id: Id<"patients">;
-  fullName: string;
-  customId: string | null;
-  phone: string | null;
-  gender: "male" | "female" | "other" | null;
-  lastVisitAt: number | null;
-  createdAt: number;
-};
-
-type TodayVisitRow = {
-  id: Id<"visits">;
-  patientId: Id<"patients">;
-  dentistId: Id<"dentists">;
-  branchId: string;
-  organizationId: Id<"clinics">;
-  treatmentPlanId: Id<"treatmentPlans"> | null;
-  patientName: string;
-  dentistName: string;
-  status: ReturnType<typeof mapVisitStatus>;
-  scheduledAt: number;
-  endTime: number | null;
-  patientArrived: boolean;
-  patientArrivedAt: number | null;
-  title: string | null;
-  notes: string | null;
-  totalPrice: number;
-  invoiceId: Id<"invoices"> | null;
-  invoiceStatus: ReturnType<typeof mapLegacyInvoiceStatus>;
-  invoicePaidAmount: number | null;
-};
-
-async function hydrateTodayVisit(
-  ctx: ActiveClinicQueryCtx,
-  visit: Doc<"visits">,
-): Promise<TodayVisitRow> {
-  const [patient, dentist, branch, invoice] = await Promise.all([
-    ctx.db.get(visit.patientId),
-    ctx.db.get(visit.dentistId),
-    ctx.db.get(visit.branchId),
-    visit.treatmentPlanId
-      ? getInvoiceByTreatmentPlan(ctx, visit.treatmentPlanId)
-      : getInvoiceByVisit(ctx, visit._id),
-  ]);
-  const dentistMember = dentist ? await ctx.db.get(dentist.memberId) : null;
-  const dentistUser = dentistMember
-    ? await ctx.db.get(dentistMember.userId)
-    : null;
-  const dentistName = dentistUser
-    ? [dentistUser.firstName, dentistUser.lastName]
-        .filter((v) => !!v)
-        .join(" ")
-        .trim() ||
-      dentistUser.name ||
-      dentistUser.email ||
-      ""
-    : "";
-
-  return {
-    id: visit._id,
-    patientId: visit.patientId,
-    dentistId: visit.dentistId,
-    branchId: branch ? getBranchPublicId(branch) : visit.branchId,
-    organizationId: visit.clinicId,
-    treatmentPlanId: visit.treatmentPlanId ?? null,
-    patientName: patient ? formatPatientName(patient) : "",
-    dentistName,
-    status: mapVisitStatus(visit),
-    scheduledAt: visit.scheduledAt ?? 0,
-    endTime: visit.endTime ?? null,
-    patientArrived:
-      visit.patientArrived ?? typeof visit.patientArrivedAt === "number",
-    patientArrivedAt: null,
-    title: visit.title ?? null,
-    notes: visit.notes ?? null,
-    totalPrice: visit.totalPrice,
-    invoiceId: invoice?._id ?? null,
-    invoiceStatus: mapLegacyInvoiceStatus(invoice),
-    invoicePaidAmount: invoice?.paidAmount ?? null,
-  };
-}
-
-function buildCashFlowPeriods(
-  period: CashFlowPeriod,
-  referenceTimestamp: number,
-): {
-  periodStart: string;
-  periodEnd: string;
-  label: string;
-  startMs: number;
-  endMs: number;
-}[] {
-  const PERIODS_COUNT = 12;
-  const now = new Date(referenceTimestamp);
-  const periods: {
-    periodStart: string;
-    periodEnd: string;
-    label: string;
-    startMs: number;
-    endMs: number;
-  }[] = [];
-
-  if (period === "weekly") {
-    for (let i = PERIODS_COUNT - 1; i >= 0; i -= 1) {
-      const weekStart = startOfWeek(subDays(now, i * 7));
-      const weekEnd = new Date(weekStart.getTime());
-      weekEnd.setDate(weekEnd.getDate() + 6);
-      weekEnd.setHours(23, 59, 59, 999);
-      periods.push({
-        periodStart: formatDate(weekStart),
-        periodEnd: formatDate(weekEnd),
-        label: formatLabel(weekStart, "short"),
-        startMs: weekStart.getTime(),
-        endMs: weekEnd.getTime(),
-      });
-    }
-  } else {
-    for (let i = PERIODS_COUNT - 1; i >= 0; i -= 1) {
-      const monthStart = startOfMonth(subMonths(now, i));
-      const monthEnd = endOfMonth(monthStart);
-      periods.push({
-        periodStart: formatDate(monthStart),
-        periodEnd: formatDate(monthEnd),
-        label: formatLabel(monthStart, "month"),
-        startMs: monthStart.getTime(),
-        endMs: monthEnd.getTime(),
-      });
-    }
-  }
-
-  return periods;
-}
-
-function pickBucket<
-  T extends { startMs: number; endMs: number; periodStart: string },
->(periods: T[], timestamp: number): T | null {
-  for (const bucket of periods) {
-    if (timestamp >= bucket.startMs && timestamp <= bucket.endMs) {
-      return bucket;
-    }
-  }
-  return null;
-}
-
-function computeMonthBoundsMs(
-  referenceTimestamp: number,
-  timezoneOffsetMinutes: number | undefined,
-): { startMs: number; endMs: number; periodStart: string; periodEnd: string } {
-  const offsetMinutes = timezoneOffsetMinutes ?? 0;
-  const localNow = referenceTimestamp - offsetMinutes * 60 * 1000;
-  const anchor = new Date(localNow);
-  const y = anchor.getUTCFullYear();
-  const m = anchor.getUTCMonth();
-  const startUtc = Date.UTC(y, m, 1, 0, 0, 0, 0);
-  const endUtc = new Date(Date.UTC(y, m + 1, 0, 23, 59, 59, 999)).getTime();
-  const startMs = startUtc + offsetMinutes * 60 * 1000;
-  const endMs = endUtc + offsetMinutes * 60 * 1000;
-  const lastDay = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  return {
-    startMs,
-    endMs,
-    periodStart: `${y}-${String(m + 1).padStart(2, "0")}-01`,
-    periodEnd: `${y}-${String(m + 1).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`,
-  };
-}
-
-function computeDayBoundsMs(
-  referenceTimestamp: number,
-  timezoneOffsetMinutes: number | undefined,
-): { startMs: number; endMs: number } {
-  const offsetMinutes = timezoneOffsetMinutes ?? 0;
-  const localNow = referenceTimestamp - offsetMinutes * 60 * 1000;
-  const local = new Date(localNow);
-  local.setUTCHours(0, 0, 0, 0);
-  const startLocalMs = local.getTime();
-  const startMs = startLocalMs + offsetMinutes * 60 * 1000;
-  const endMs = startMs + 24 * 60 * 60 * 1000;
-  return { startMs, endMs };
-}
-
-function startOfWeek(date: Date): Date {
-  const result = new Date(date.getTime());
-  const day = result.getDay();
-  result.setDate(result.getDate() - day);
-  result.setHours(0, 0, 0, 0);
-  return result;
-}
-
-function startOfMonth(date: Date): Date {
-  const result = new Date(date.getFullYear(), date.getMonth(), 1);
-  result.setHours(0, 0, 0, 0);
-  return result;
-}
-
-function endOfMonth(date: Date): Date {
-  const result = new Date(date.getFullYear(), date.getMonth() + 1, 0);
-  result.setHours(23, 59, 59, 999);
-  return result;
-}
-
-function subDays(date: Date, days: number): Date {
-  const result = new Date(date.getTime());
-  result.setDate(result.getDate() - days);
-  return result;
-}
-
-function subMonths(date: Date, months: number): Date {
-  const result = new Date(date.getTime());
-  result.setMonth(result.getMonth() - months);
-  return result;
-}
-
-function formatDate(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${year}-${month}-${day}`;
-}
-
-function formatLabel(date: Date, kind: "short" | "month"): string {
-  const month = date.toLocaleString("en-US", { month: "short" });
-  if (kind === "short") {
-    return `${month} ${date.getDate()}`;
-  }
-  return `${month} ${date.getFullYear()}`;
-}
-
-async function getStockOverviewForClinic(
-  ctx: Pick<ActiveClinicQueryCtx, "clinicId" | "permissions" | "db">,
-  args?: {
-    branchId?: string;
-  },
-) {
-  if (!canReadDashboardInformation(ctx.permissions)) {
-    return {
-      counts: { total: 0, available: 0, lowStock: 0, outOfStock: 0 },
-      criticalItems: [] as StockCriticalItem[],
-      branches: [] as {
-        id: string;
-        name: string;
-        code: string;
-        address: string | null;
-      }[],
-    };
-  }
-
-  const branchFilter = args?.branchId
-    ? await requireBranchByExternalId(ctx, ctx.clinicId, args.branchId)
-    : null;
-  const [stockItems, branches, branchStockRows] = await Promise.all([
-    ctx.db
-      .query("stockItems")
-      .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
-      .collect(),
-    ctx.db
-      .query("branches")
-      .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
-      .collect(),
-    ctx.db
-      .query("branchStock")
-      .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
-      .collect(),
-  ]);
-
-  const activeBranches = branches.filter(
-    (branch) => branch.deletedAt === undefined,
-  );
-  const scopedBranches = branchFilter ? [branchFilter] : activeBranches;
-  const activeStockItems = stockItems.filter(
-    (item) => item.deletedAt === undefined,
-  );
-
-  const branchSummaries = activeBranches.map((branch) => ({
-    id: getBranchPublicId(branch),
-    name: branch.name,
-    code: branch.code,
-    address: branch.address ?? null,
-  }));
-
-  let total = 0;
-  let available = 0;
-  let lowStock = 0;
-  let outOfStock = 0;
-  const criticalItems: StockCriticalItem[] = [];
-
-  const stockByItemAndBranch = new Map<string, number>();
-  for (const row of branchStockRows) {
-    stockByItemAndBranch.set(
-      `${row.stockItemId}:${row.branchId}`,
-      row.physicalQuantity,
-    );
-  }
-
-  for (const item of activeStockItems) {
-    const threshold = item.lowStockThreshold ?? DEFAULT_LOW_STOCK_THRESHOLD;
-    const assetValue = String(item.assetValue ?? 0);
-
-    for (const branch of scopedBranches) {
-      const quantity =
-        stockByItemAndBranch.get(`${item._id}:${branch._id}`) ?? 0;
-      total += 1;
-      if (quantity <= 0) {
-        outOfStock += 1;
-        criticalItems.push({
-          stockItemId: item._id,
-          stockItemName: item.name,
-          branchId: getBranchPublicId(branch),
-          branchName: branch.name,
-          quantity,
-          assetValue,
-          status: "out_of_stock",
-        });
-      } else if (quantity <= threshold) {
-        lowStock += 1;
-        criticalItems.push({
-          stockItemId: item._id,
-          stockItemName: item.name,
-          branchId: getBranchPublicId(branch),
-          branchName: branch.name,
-          quantity,
-          assetValue,
-          status: "low_stock",
-        });
-      } else {
-        available += 1;
-      }
-    }
-  }
-
-  criticalItems.sort((a, b) => {
-    if (a.status !== b.status) {
-      return a.status === "out_of_stock" ? -1 : 1;
-    }
-    if (a.quantity !== b.quantity) {
-      return a.quantity - b.quantity;
-    }
-    return a.stockItemName.localeCompare(b.stockItemName);
-  });
-
-  return {
-    counts: { total, available, lowStock, outOfStock },
-    criticalItems,
-    branches: branchSummaries,
-  };
-}

@@ -1,6 +1,9 @@
 import { useCallback, useState } from 'react';
 import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
-import { applyOptimisticCurrentUserImageToCache } from '@/lib/convex/optimistics';
+import {
+  applyOptimisticCurrentUserImageToCache,
+  runWithOptimisticSnapshot
+} from '@/lib/convex/optimistics';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -25,62 +28,61 @@ export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
   const saveCurrentUserAvatar = uploadsHooks.useSaveCurrentUserAvatar();
   const removeCurrentUserAvatar = uploadsHooks.useRemoveCurrentUserAvatar();
 
+  const assertUserReady = useCallback(() => {
+    if (!props.userId) {
+      throw new Error(t('errors.default'));
+    }
+  }, [props.userId, t]);
+
   const uploadAvatar = useCallback(
     async (file: File, previewUrl: string) => {
-      if (!props.userId) {
-        throw new Error(t('errors.default'));
-      }
-
+      assertUserReady();
       setIsUploading(true);
-      const optimisticUpdate = applyOptimisticCurrentUserImageToCache(
+      const snapshot = applyOptimisticCurrentUserImageToCache(
         queryClient,
         previewUrl
       );
 
       try {
-        return await uploadImageAsset({
-          file,
-          category: 'user-avatar',
-          validateFile,
-          generateUploadUrl: generateUploadUrl.mutateAsync,
-          saveImage: saveCurrentUserAvatar.mutateAsync,
-          getImageUrl: (result) => result.imageUrl
-        });
-      } catch (error) {
-        optimisticUpdate.rollback();
-        throw error;
+        return await runWithOptimisticSnapshot(snapshot, () =>
+          uploadImageAsset({
+            file,
+            category: 'user-avatar',
+            validateFile,
+            generateUploadUrl: generateUploadUrl.mutateAsync,
+            saveImage: saveCurrentUserAvatar.mutateAsync,
+            getImageUrl: (result) => result.imageUrl
+          })
+        );
       } finally {
         setIsUploading(false);
       }
     },
     [
+      assertUserReady,
       generateUploadUrl.mutateAsync,
-      props.userId,
       queryClient,
       saveCurrentUserAvatar.mutateAsync,
-      t,
       validateFile
     ]
   );
 
-  const canUpload = !!props.userId;
-
   const deleteAvatar = useCallback(async () => {
+    assertUserReady();
     setIsDeleting(true);
-    const optimisticUpdate = applyOptimisticCurrentUserImageToCache(
+    const snapshot = applyOptimisticCurrentUserImageToCache(
       queryClient,
       undefined
     );
 
     try {
-      await removeCurrentUserAvatar.mutateAsync({});
-    } catch (error) {
-      optimisticUpdate.rollback();
-      throw error;
+      await runWithOptimisticSnapshot(snapshot, () =>
+        removeCurrentUserAvatar.mutateAsync({})
+      );
     } finally {
       setIsDeleting(false);
     }
-  }, [queryClient, removeCurrentUserAvatar.mutateAsync]);
+  }, [assertUserReady, queryClient, removeCurrentUserAvatar.mutateAsync]);
 
   return {
     accept,
@@ -89,6 +91,6 @@ export function useUserAvatarUpload(props: UserAvatarUploadPropsHook) {
     validateFile,
     isUploading,
     isDeleting,
-    canUpload
+    canUpload: !!props.userId
   };
 }

@@ -3,14 +3,12 @@ import type {
   NavigatorUserAgentData
 } from '@/@types/common/utils/client-environment-summary';
 
-export type { ClientEnvironmentSummary } from '@/@types/common/utils/client-environment-summary';
-
-function getNavigatorUserAgentData(): NavigatorUserAgentData | undefined {
+function userAgentData(): NavigatorUserAgentData | undefined {
   return (navigator as Navigator & { userAgentData?: NavigatorUserAgentData })
     .userAgentData;
 }
 
-const OS_LABELS = [
+const OS_FROM_UA = [
   [/Windows NT/i, 'Windows'],
   [/Mac OS X|Macintosh/i, 'macOS'],
   [/CrOS/i, 'Chrome OS'],
@@ -19,49 +17,45 @@ const OS_LABELS = [
   [/Linux/i, 'Linux']
 ] as const;
 
-function getOsSummary(): string {
-  const ud = getNavigatorUserAgentData();
-  if (ud?.platform && ud.platform.trim().length > 0) {
-    return ud.platform;
-  }
+function osSummary(): string {
+  const platform = userAgentData()?.platform?.trim();
+  if (platform) return platform;
 
   const ua = navigator.userAgent;
-  const osMatch = OS_LABELS.find(([pattern]) => pattern.test(ua));
-  if (osMatch) return osMatch[1];
+  const match = OS_FROM_UA.find(([pattern]) => pattern.test(ua));
+  if (match) return match[1];
 
-  return typeof navigator.platform === 'string' && navigator.platform.length > 0
-    ? navigator.platform
-    : '—';
+  return navigator.platform || '—';
 }
 
-function getBrowserSummary(): string {
-  const ud = getNavigatorUserAgentData();
-  if (ud?.brands?.length) {
-    const filtered = ud.brands.filter(
+function browserSummary(): string {
+  const brands = userAgentData()?.brands;
+  if (brands?.length) {
+    const notable = brands.filter(
       (b) =>
-        !/^Not$/i.test(b.brand) &&
         b.brand !== 'Not;A=Brand' &&
+        !/^Not$/i.test(b.brand) &&
         !/^Chromium$/i.test(b.brand)
     );
-    const list = filtered.length > 0 ? filtered : ud.brands;
+    const list = notable.length > 0 ? notable : brands;
 
     return list.map((b) => `${b.brand} ${b.version}`).join(', ');
   }
 
   const ua = navigator.userAgent;
   if (ua.includes('Firefox/')) {
-    const match = /Firefox\/(\d+)/.exec(ua);
+    const version = /Firefox\/(\d+)/.exec(ua)?.[1];
 
-    return match ? `Firefox ${match[1]}` : 'Firefox';
+    return version ? `Firefox ${version}` : 'Firefox';
   }
   if (
     ua.includes('Safari/') &&
     !ua.includes('Chrome') &&
     !ua.includes('Chromium')
   ) {
-    const match = /Version\/([\d.]+)/.exec(ua);
+    const version = /Version\/([\d.]+)/.exec(ua)?.[1];
 
-    return match ? `Safari ${match[1]}` : 'Safari';
+    return version ? `Safari ${version}` : 'Safari';
   }
 
   return ua.length > 160 ? `${ua.slice(0, 157)}…` : ua;
@@ -73,14 +67,12 @@ function formatUiLanguage(
 ): string {
   try {
     const primary = i18nLanguage.split('-')[0] ?? i18nLanguage;
-    const display = new Intl.DisplayNames([resolvedLocale], {
+    const label = new Intl.DisplayNames([resolvedLocale], {
       type: 'language'
     }).of(primary);
-    if (display) {
-      return `${display} (${i18nLanguage})`;
-    }
+    if (label) return `${label} (${i18nLanguage})`;
   } catch {
-    void 0;
+    /* invalid locale for Intl */
   }
 
   return i18nLanguage;
@@ -90,35 +82,23 @@ export function buildClientEnvironmentSummary(
   resolvedLocale: string,
   i18nLanguage: string
 ): ClientEnvironmentSummary {
-  const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone ?? '—';
-
-  const dateTime = new Intl.DateTimeFormat(resolvedLocale, {
-    dateStyle: 'full',
-    timeStyle: 'long'
-  }).format(new Date());
-
-  const scr =
-    typeof globalThis.screen !== 'undefined' ? globalThis.screen : null;
-  const screenW = scr ? String(scr.width) : '—';
-  const screenH = scr ? String(scr.height) : '—';
-  const screenDimensions = `${screenW}×${screenH}`;
-
-  const viewport = `${String(window.innerWidth)}×${String(window.innerHeight)}`;
-
-  const browserLanguages =
-    navigator.languages?.length && navigator.languages.length > 0
-      ? navigator.languages.join(', ')
-      : navigator.language;
+  const screen = globalThis.screen;
+  const languages = navigator.languages;
 
   return {
-    os: getOsSummary(),
-    browser: getBrowserSummary(),
-    dateTime,
-    timeZone,
+    os: osSummary(),
+    browser: browserSummary(),
+    dateTime: new Intl.DateTimeFormat(resolvedLocale, {
+      dateStyle: 'full',
+      timeStyle: 'long'
+    }).format(new Date()),
+    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone ?? '—',
     pageUrl: window.location.href,
-    screen: screenDimensions,
-    viewport,
+    screen: screen != null ? `${screen.width}×${screen.height}` : '—',
+    viewport: `${window.innerWidth}×${window.innerHeight}`,
     uiLanguage: formatUiLanguage(resolvedLocale, i18nLanguage),
-    browserLanguages
+    browserLanguages: languages?.length
+      ? languages.join(', ')
+      : navigator.language
   };
 }

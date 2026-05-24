@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { hooks as branchesHooks } from '@/lib/convex/data/branches';
 import type { BranchCollectionResponse } from '@/lib/convex/data/branches';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
@@ -26,6 +27,7 @@ function resolveClinicBranchCount(
 
 export function useClinicSwitcher() {
   const { t } = useTranslation();
+  const { bindPress } = useMouseImmediatePress();
   const navigate = useNavigate();
   const activeClinicQuery = clinicHooks.useGetActiveClinicSelection();
   const activeClinic = activeClinicQuery.data;
@@ -42,6 +44,7 @@ export function useClinicSwitcher() {
   const handleSwitchClinic = () => {
     navigate({ to: '/select-clinic' });
   };
+  const switchClinicPress = bindPress(handleSwitchClinic);
 
   const isActiveClinicLoading = activeClinicQuery.isPending;
   const branchCount = resolveClinicBranchCount(
@@ -69,6 +72,7 @@ export function useClinicSwitcher() {
     clinicImageLoadingStatus,
     setClinicImageLoadingStatus,
     iconTransition,
-    handleSwitchClinic
+    handleSwitchClinic,
+    switchClinicPress
   };
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import { getErrorMessage } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import {
   type RefundBalanceDialogFormSchema,
   createRefundBalanceFormSchema,
@@ -26,6 +26,7 @@ interface RefundBalanceDialogOptions {
 export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
   const { t } = useTranslation();
   const permissions = usePermissions();
+  const patientId = options.patientId;
   const [isOpen, setIsOpen] = useState(false);
   const amountInputRef = useRef<HTMLInputElement | null>(null);
   const permissionCloseToastShownRef = useRef(false);
@@ -46,7 +47,11 @@ export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
     reValidateMode: 'onChange'
   });
   const refundBalanceMutation = patientsHooks.useRefundPatientBalance();
-  const refundBalance = refundBalanceMutation.mutateAsync;
+
+  const closeDialog = useCallback(() => {
+    setIsOpen(false);
+    form.reset({ amount: '' });
+  }, [form]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -85,13 +90,12 @@ export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
       return;
     }
 
-    setIsOpen(false);
-    form.reset({ amount: '' });
+    closeDialog();
     if (!permissionCloseToastShownRef.current) {
       permissionCloseToastShownRef.current = true;
       toast.error(t('errors.permissionDenied'));
     }
-  }, [canRefund, form, isOpen, permissions.isPermissionsReady, t]);
+  }, [canRefund, closeDialog, isOpen, permissions.isPermissionsReady, t]);
 
   const openDialog = useCallback(() => {
     if (!canRefund) {
@@ -108,79 +112,53 @@ export function useRefundBalanceDialog(options: RefundBalanceDialogOptions) {
     setIsOpen(true);
   }, [availableBalance, canRefund, permissions.isPermissionsReady, t]);
 
-  const handleOpenChange = useCallback((open: boolean) => {
-    setIsOpen(open);
-  }, []);
-
-  const submitHandler = useCallback(
-    (values: RefundBalanceDialogFormSchema) => {
-      if (!canRefund) {
-        setIsOpen(false);
-        toast.error(t('errors.permissionDenied'));
+  const handleOpenChange = useCallback(
+    (open: boolean) => {
+      if (open) {
+        setIsOpen(true);
 
         return;
       }
 
-      const amount = parseRefundBalanceAmount(values.amount);
-      if (amount > availableBalance) {
-        form.setError('amount', {
-          type: 'max',
-          message: t('patientDetail.refundBalanceDialog.validation.max')
-        });
+      closeDialog();
+    },
+    [closeDialog]
+  );
 
-        return;
-      }
+  const onSubmit = form.handleSubmit((values) => {
+    const amount = parseRefundBalanceAmount(values.amount);
 
-      setIsOpen(false);
-      form.reset({ amount: '' });
-      void refundBalance({
-        patientId: options.patientId,
+    closeDialog();
+    refundBalanceMutation.mutate(
+      {
+        patientId,
         body: { amount }
-      })
-        .then(() => {
+      },
+      {
+        onSuccess: () => {
           toast.success(
             t('patientDetail.refundBalanceDialog.success', {
               amount: formatCurrency(amount)
             })
           );
-        })
-        .catch((error) => {
-          toast.error(getErrorMessage(error));
-        });
-    },
-    [availableBalance, canRefund, form, options.patientId, refundBalance, t]
-  );
+        },
+        onError: (error) => handleError(error, { forceToast: true })
+      }
+    );
+  });
 
-  const onSubmit = useMemo(
-    () => form.handleSubmit(submitHandler),
-    [form, submitHandler]
-  );
-
-  return useMemo(
-    () => ({
-      isOpen,
-      form,
-      amountInputRef,
-      availableBalance,
-      canRefund,
-      isSubmitting:
-        form.formState.isSubmitting || refundBalanceMutation.isPending,
-      openDialog,
-      handleOpenChange,
-      onSubmit
-    }),
-    [
-      availableBalance,
-      canRefund,
-      form,
-      form.formState.isSubmitting,
-      handleOpenChange,
-      isOpen,
-      onSubmit,
-      openDialog,
-      refundBalanceMutation.isPending
-    ]
-  );
+  return {
+    isOpen,
+    form,
+    amountInputRef,
+    availableBalance,
+    canRefund,
+    isSubmitting:
+      form.formState.isSubmitting || refundBalanceMutation.isPending,
+    openDialog,
+    handleOpenChange,
+    onSubmit
+  };
 }
 
 export type RefundBalanceDialogHook = ReturnType<typeof useRefundBalanceDialog>;

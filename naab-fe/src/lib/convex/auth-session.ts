@@ -35,7 +35,6 @@ const BETTER_AUTH_SESSION_COOKIE_NAMES = [
   '__Secure-better-auth.session_token'
 ] as const;
 
-let isClientLogoutState = false;
 let signInEntryCleanupPromise: Promise<void> | null = null;
 let cachedConvexAuthSessionSnapshot: ConvexAuthSession | null = null;
 let isPerformingConvexAuthLogout = false;
@@ -196,12 +195,11 @@ function clearPersistedConvexAuthSession(): void {
 }
 
 export function setClientLogoutState(value: boolean): void {
-  isClientLogoutState = value;
   useAuthStore.getState().setLoggingOut(value);
 }
 
 export function isClientLogoutInProgress(): boolean {
-  return isClientLogoutState;
+  return useAuthStore.getState().isLoggingOut;
 }
 
 function clearBetterAuthCookieCache(): void {

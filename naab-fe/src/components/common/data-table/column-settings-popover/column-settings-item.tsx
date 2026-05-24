@@ -16,31 +16,28 @@ interface ColumnSettingsItemProps {
 }
 
 export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
-  const { columnSettingsItem, inDrawer } = props;
-
   const sortable = useSortable({
-    id: columnSettingsItem.column.id,
-    disabled: columnSettingsItem.sortableDisabled
+    id: props.columnSettingsItem.column.id,
+    disabled: props.columnSettingsItem.sortableDisabled
   });
-
-  const style = {
-    transform: CSS.Transform.toString(sortable.transform),
-    transition: sortable.transition,
-    zIndex: sortable.isDragging ? 50 : undefined
-  };
 
   return (
     <div
       ref={sortable.setNodeRef}
-      data-column-settings-item-id={columnSettingsItem.column.id}
-      style={style}
+      data-column-settings-item-id={props.columnSettingsItem.column.id}
+      style={{
+        transform: CSS.Transform.toString(sortable.transform),
+        transition: sortable.transition
+      }}
       className={cn(
-        'group flex items-center gap-2 rounded-md touch-none transition-colors',
-        inDrawer ? 'min-h-9 px-3 py-2.5 gap-3' : 'min-h-7 px-2 py-2',
+        'flex touch-none items-center rounded-md transition-colors',
+        props.inDrawer
+          ? 'min-h-9 gap-3 px-3 py-2.5'
+          : 'min-h-7 gap-2 px-2 py-2',
         sortable.isDragging
           ? 'pointer-events-none opacity-0 outline-none ring-0'
           : 'hover:bg-background-surface',
-        columnSettingsItem.sortableDisabled
+        props.columnSettingsItem.sortableDisabled
           ? 'cursor-default'
           : 'cursor-grab active:cursor-grabbing'
       )}
@@ -49,23 +46,22 @@ export function ColumnSettingsItem(props: ColumnSettingsItemProps) {
     >
       <span
         className={cn(
-          'rounded p-0.5 text-text-tertiary transition-colors',
-          columnSettingsItem.sortableDisabled && 'opacity-40',
-          sortable.isDragging && 'text-text-primary'
+          'rounded p-0.5 text-text-tertiary',
+          props.columnSettingsItem.sortableDisabled && 'opacity-40'
         )}
       >
         <DotsSixVerticalIcon
-          className={inDrawer ? 'size-5' : 'size-4'}
+          className={props.inDrawer ? 'size-5' : 'size-4'}
           weight="bold"
         />
       </span>
       <TruncateText
         className={cn(
           'flex-1 font-medium text-text-primary',
-          inDrawer ? 'text-base' : 'text-sm'
+          props.inDrawer ? 'text-base' : 'text-sm'
         )}
       >
-        {columnSettingsItem.column.header}
+        {props.columnSettingsItem.column.header}
       </TruncateText>
     </div>
   );

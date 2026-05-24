@@ -1,2 +1,3 @@
-export type { AdminUser } from '../users.tsx';
-export { useAdminUsers } from '../users.tsx';
+export type { AdminUser, AdminUserAgeGroup } from '@/@types/pages/_admin/admin-user';
+export { buildAdminUsersColumns } from './admin-users-columns';
+export { useAdminUsers } from './use-admin-users';

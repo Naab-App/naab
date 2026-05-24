@@ -3,10 +3,8 @@ import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import { action } from "./_generated/server";
 import { authedQuery, clinicQuery } from "./functions";
-import { collectAdminWarmup } from "./model/warmup/collect";
+import { collectAdminWarmup, collectAppWarmup } from "./model/warmup/collect";
 import { userIsSuperAdminOrTemporaryBootstrap } from "./model/superAdminBootstrap";
-import { ERROR_CODES, isAppErrorWithCode } from "./lib/errors";
-import { collectAppWarmup } from "./model/warmup/collect";
 import {
   warmupClientHintsValidator,
   warmupForPathsResultValidator,
@@ -24,14 +22,6 @@ export const forAppPaths = clinicQuery({
   },
 });
 
-function isWarmupAuthOrClinicError(error: unknown): boolean {
-  return (
-    isAppErrorWithCode(error, ERROR_CODES.UNAUTHENTICATED) ||
-    isAppErrorWithCode(error, ERROR_CODES.CLINIC_NOT_FOUND) ||
-    isAppErrorWithCode(error, ERROR_CODES.NOT_A_CLINIC_MEMBER)
-  );
-}
-
 /** Action entrypoint for clients where bundled clinic queries fail on self-hosted Convex. */
 export const forAppPathsAction = action({
   args: {
@@ -45,19 +35,11 @@ export const forAppPathsAction = action({
       return { entries: [], skippedPaths: args.paths };
     }
 
-    try {
-      return await ctx.runQuery(internal.internal.warmup.forAppPathsCollect, {
-        userId,
-        paths: args.paths,
-        clientHints: args.clientHints,
-      });
-    } catch (error) {
-      if (isWarmupAuthOrClinicError(error)) {
-        return { entries: [], skippedPaths: args.paths };
-      }
-
-      throw error;
-    }
+    return await ctx.runQuery(internal.internal.warmup.forAppPathsCollect, {
+      userId,
+      paths: args.paths,
+      clientHints: args.clientHints,
+    });
   },
 });
 

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
 import type {
   DataTableAction,
   DataTableRowActionsConfig
@@ -17,33 +18,22 @@ import {
   PlusIcon,
   TrashIcon
 } from '@phosphor-icons/react';
-import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { TruncateText } from '@/components/common/truncate-text';
-import { Badge, type BadgeProps } from '@/components/ui/badge';
-import { PERMISSIONS } from '@/constants/core/permissions';
+import {
+  PRESCRIPTION_CREATE_REQUIREMENT,
+  PRESCRIPTION_EDIT_REQUIREMENT
+} from '@/constants/core/prescription-requirements';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import {
-  getPrescriptionDialogPermission,
-  getPrescriptionEditPermission
-} from '@/hooks/pages/_app/patient-detail/prescription-permissions';
+import { buildPrescriptionColumns } from '@/hooks/pages/_app/patient-detail/prescriptions-table-columns';
 import { downloadPrescriptionOnDemand as previewPrescription } from '@/utils/pages/_app/patient-detail/download-prescription-loader';
 
 interface PrescriptionsTablePropsHook {
   patientDetail: PatientDetailHook;
 }
-
-const prescriptionStatusBadgeVariants: Partial<
-  Record<string, BadgeProps['variant']>
-> = {
-  active: 'default',
-  completed: 'secondary',
-  cancelled: 'destructive'
-};
 
 export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   const { t } = useTranslation();
@@ -52,10 +42,10 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
   const permissions = usePermissions();
   const canCreatePrescriptions =
     permissions.isPermissionsReady &&
-    permissions.hasPermission(PERMISSIONS.PRESCRIPTIONS_CREATE);
+    permissions.canAccess(PRESCRIPTION_CREATE_REQUIREMENT);
   const canEditPrescriptions =
     permissions.isPermissionsReady &&
-    permissions.hasPermission(PERMISSIONS.PRESCRIPTIONS_UPDATE);
+    permissions.canAccess(PRESCRIPTION_EDIT_REQUIREMENT);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPrescription, setEditingPrescription] =
@@ -64,7 +54,7 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     null
   );
   const permissionCloseToastShownRef = useRef(false);
-  const isEditDialog = !!editingPrescription;
+  const isEditDialog = editingPrescription !== null;
   const hasDialogPermission = isEditDialog
     ? canEditPrescriptions
     : canCreatePrescriptions;
@@ -79,88 +69,8 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     }
   });
 
-  const columns = useMemo<ColumnDef<PrescriptionResponse, unknown>[]>(
-    () => [
-      {
-        accessorKey: 'clinicalDiagnosis',
-        header: t('patientDetail.prescriptions.columns.clinicalDiagnosis'),
-        meta: { filterType: 'string' },
-        cell: ({ row }) => {
-          const diagnosis = row.original.clinicalDiagnosis;
-          if (!diagnosis) return '\u2014';
-
-          return (
-            <TruncateText className="text-text-primary">
-              {diagnosis}
-            </TruncateText>
-          );
-        }
-      },
-      {
-        accessorKey: 'medicationCount',
-        header: t('patientDetail.prescriptions.columns.medications'),
-        meta: { filterable: false },
-        cell: ({ row }) => {
-          return t('patientDetail.prescriptions.medicationCount', {
-            count: row.original.medicationCount
-          });
-        }
-      },
-      {
-        accessorKey: 'dentistName',
-        header: t('patientDetail.prescriptions.columns.dentist'),
-        meta: { filterable: false },
-        cell: ({ row }) => (
-          <TruncateText className="text-text-primary">
-            {row.original.dentistName ?? '\u2014'}
-          </TruncateText>
-        )
-      },
-      {
-        accessorKey: 'status',
-        header: t('patientDetail.prescriptions.columns.status'),
-        meta: {
-          filterType: 'enum',
-          filterOptions: (['active', 'completed', 'cancelled'] as const).map(
-            (value) => ({
-              label: t(`patientDetail.prescriptions.status.${value}`),
-              value
-            })
-          )
-        },
-        cell: ({ row }) => {
-          const status = row.original.status;
-
-          return (
-            <Badge
-              variant={prescriptionStatusBadgeVariants[status] ?? 'outline'}
-            >
-              {t(`patientDetail.prescriptions.status.${status}`)}
-            </Badge>
-          );
-        }
-      },
-      {
-        accessorKey: 'createdAt',
-        header: t('patientDetail.prescriptions.columns.date'),
-        meta: { filterType: 'date' },
-        cell: ({ row }) => {
-          const date = new Date(row.original.createdAt);
-
-          return date.toLocaleDateString();
-        }
-      },
-      {
-        id: 'actions',
-        header: '',
-        enableSorting: false,
-        meta: { actionsWidth: 120 }
-      }
-    ],
-    [t]
-  );
-
-  const prescriptionFilterFields = useTableFilterFields(columns, []);
+  const columns = useMemo(() => buildPrescriptionColumns(t), [t]);
+  const prescriptionFilterFields = useTableFilterFields(columns);
   const prescriptionTableFilters = useServerAdvancedFilters({
     fields: prescriptionFilterFields,
     feature: 'patient-prescriptions'
@@ -300,22 +210,18 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     [props.patientDetail.patient, t]
   );
 
-  const rowActions = useMemo(() => {
-    type RowAction = ReturnType<
-      NonNullable<DataTableRowActionsConfig<PrescriptionResponse>['getActions']>
-    >[number];
-
-    return {
-      mode: 'inline' as const,
-      inlineStyle: 'icon' as const,
+  const rowActions = useMemo(
+    (): DataTableRowActionsConfig<PrescriptionResponse> => ({
+      mode: 'inline',
+      inlineStyle: 'icon',
       enableRowContextMenu: true,
       actionsColumnWidth: 120,
-      getActions: (row: PrescriptionResponse): RowAction[] => [
+      getActions: (row) => [
         {
           key: 'edit',
           label: t('common.edit'),
           icon: PencilSimpleIcon,
-          permission: getPrescriptionEditPermission(),
+          permission: PRESCRIPTION_EDIT_REQUIREMENT,
           onClick: () => openEditDialog(row)
         },
         {
@@ -334,8 +240,9 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
           destructive: true
         }
       ]
-    } satisfies DataTableRowActionsConfig<PrescriptionResponse>;
-  }, [t, openEditDialog, openDeleteDialog, handlePreview]);
+    }),
+    [handlePreview, openDeleteDialog, openEditDialog, t]
+  );
 
   const action = useMemo<DataTableAction>(
     () => ({
@@ -346,7 +253,7 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
       disabledReason: isMedicineCatalogEmpty
         ? t('patientDetail.prescriptions.addDisabledNoMedicines')
         : undefined,
-      permission: getPrescriptionDialogPermission('create')
+      permission: PRESCRIPTION_CREATE_REQUIREMENT
     }),
     [isMedicineCatalogEmpty, openCreateDialog, t]
   );
@@ -366,21 +273,46 @@ export function usePrescriptionsTable(props: PrescriptionsTablePropsHook) {
     [t]
   );
 
+  const handleRetry = useCallback(() => {
+    void prescriptionsQuery.refetch();
+  }, [prescriptionsQuery.refetch]);
+
+  const dataTablePageProps = useMemo(
+    (): DataTablePageProps<PrescriptionResponse, unknown> => ({
+      tableId: 'patient-prescriptions',
+      columns,
+      data,
+      isLoading,
+      isFetching,
+      action,
+      rowActions,
+      labels,
+      isSourceEmpty,
+      isError: prescriptionsQuery.isError,
+      onRetry: handleRetry,
+      advancedFilters: prescriptionTableFilters.advancedFilters,
+      onSearchChange: setSearch,
+      containerClassName: 'px-0',
+      initialSorting: [{ id: 'createdAt', desc: true }],
+      serverSideSearch: true
+    }),
+    [
+      action,
+      columns,
+      data,
+      handleRetry,
+      isFetching,
+      isLoading,
+      isSourceEmpty,
+      labels,
+      prescriptionTableFilters.advancedFilters,
+      prescriptionsQuery.isError,
+      rowActions
+    ]
+  );
+
   return {
-    data,
-    columns,
-    advancedFilters: prescriptionTableFilters.advancedFilters,
-    rowActions,
-    action,
-    labels,
-    isSourceEmpty,
-    onSearchChange: setSearch,
-    isLoading,
-    isFetching,
-    isError: prescriptionsQuery.isError,
-    onRetry: () => {
-      void prescriptionsQuery.refetch();
-    },
+    dataTablePageProps,
     dialogOpen,
     editingPrescription,
     openCreateDialog,

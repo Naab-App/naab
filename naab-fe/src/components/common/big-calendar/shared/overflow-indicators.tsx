@@ -20,6 +20,19 @@ import {
 } from '@/utils/common/rtl-scroll';
 
 const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
+const SCROLL_OBSERVER_MS = 100;
+
+const EMPTY_COLUMN_OVERFLOW: ColumnOverflowState = {
+  columnsWithAbove: new Set(),
+  columnsWithBelow: new Set(),
+  hasAnyAbove: false,
+  hasAnyBelow: false
+};
+
+const EMPTY_HORIZONTAL_OVERFLOW: HorizontalOverflowState = {
+  hasAnyLeft: false,
+  hasAnyRight: false
+};
 
 function getScrollViewport(
   scrollAreaRef: RefObject<HTMLDivElement | null>
@@ -29,14 +42,14 @@ function getScrollViewport(
   );
 }
 
-function createThrottledCallback(callback: () => void, wait: number) {
+function throttle(callback: () => void, waitMs: number) {
   let lastRun = 0;
   let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
   const run = () => {
     const now = Date.now();
     const elapsed = now - lastRun;
-    if (elapsed >= wait || lastRun === 0) {
+    if (elapsed >= waitMs || lastRun === 0) {
       lastRun = now;
       callback();
       if (timeoutId !== null) {
@@ -51,7 +64,7 @@ function createThrottledCallback(callback: () => void, wait: number) {
       timeoutId = null;
       lastRun = Date.now();
       callback();
-    }, wait - elapsed);
+    }, waitMs - elapsed);
   };
 
   return {
@@ -68,7 +81,7 @@ function createThrottledCallback(callback: () => void, wait: number) {
 function useViewportScrollObserver(
   enabled: boolean,
   getViewport: () => HTMLElement | null,
-  update: () => void
+  onChange: () => void
 ) {
   useEffect(() => {
     if (!enabled) return;
@@ -76,23 +89,19 @@ function useViewportScrollObserver(
     const viewport = getViewport();
     if (!viewport) return;
 
-    update();
+    onChange();
+    const throttled = throttle(onChange, SCROLL_OBSERVER_MS);
 
-    const scroll = createThrottledCallback(update, 100);
-    const resize = createThrottledCallback(update, 150);
-
-    viewport.addEventListener('scroll', scroll.run, { passive: true });
-
-    const resizeObserver = new ResizeObserver(resize.run);
+    viewport.addEventListener('scroll', throttled.run, { passive: true });
+    const resizeObserver = new ResizeObserver(throttled.run);
     resizeObserver.observe(viewport);
 
     return () => {
-      viewport.removeEventListener('scroll', scroll.run);
+      viewport.removeEventListener('scroll', throttled.run);
       resizeObserver.disconnect();
-      scroll.cancel();
-      resize.cancel();
+      throttled.cancel();
     };
-  }, [enabled, getViewport, update]);
+  }, [enabled, getViewport, onChange]);
 }
 
 function getEventPixelBounds(
@@ -100,43 +109,40 @@ function getEventPixelBounds(
   earliestEventHour: number,
   pixelsPerHour = DEFAULT_PIXELS_PER_HOUR
 ): { topPixels: number; bottomPixels: number } {
-  const firstHourMinutes = earliestEventHour * 60;
+  const originMinutes = earliestEventHour * 60;
+  const pixelsPerMinute = pixelsPerHour / 60;
 
-  const topPixels =
-    ((event.startMinutes - firstHourMinutes) / 60) * pixelsPerHour;
-  const bottomPixels =
-    ((event.endMinutes - firstHourMinutes) / 60) * pixelsPerHour;
-
-  return { topPixels, bottomPixels };
+  return {
+    topPixels: (event.startMinutes - originMinutes) * pixelsPerMinute,
+    bottomPixels: (event.endMinutes - originMinutes) * pixelsPerMinute
+  };
 }
 
-const EMPTY_STATE: ColumnOverflowState = {
-  columnsWithAbove: new Set<string>(),
-  columnsWithBelow: new Set<string>(),
-  hasAnyAbove: false,
-  hasAnyBelow: false
-};
+function columnOverflowResult(
+  hasAnyAbove: boolean,
+  hasAnyBelow: boolean
+): ColumnOverflowState {
+  if (!hasAnyAbove && !hasAnyBelow) return EMPTY_COLUMN_OVERFLOW;
+
+  return {
+    columnsWithAbove: EMPTY_COLUMN_OVERFLOW.columnsWithAbove,
+    columnsWithBelow: EMPTY_COLUMN_OVERFLOW.columnsWithBelow,
+    hasAnyAbove,
+    hasAnyBelow
+  };
+}
 
 export function useColumnOverflow(
   props: ColumnOverflowPropsHook
 ): ColumnOverflowState {
-  const {
-    scrollAreaRef,
-    eventsByColumnId,
-    earliestEventHour,
-    headerOffset = 0,
-    pixelsPerHour = DEFAULT_PIXELS_PER_HOUR,
-    scrollState: externalScrollState
-  } = props;
-
   const [scrollState, setScrollState] = useState({
     scrollTop: 0,
     viewportHeight: 0
   });
 
   const getViewport = useCallback(
-    () => getScrollViewport(scrollAreaRef),
-    [scrollAreaRef]
+    () => getScrollViewport(props.scrollAreaRef),
+    [props.scrollAreaRef]
   );
 
   const updateScrollState = useCallback(() => {
@@ -144,84 +150,60 @@ export function useColumnOverflow(
     if (!viewport) return;
 
     setScrollState((prev) => {
-      const nextScrollTop = viewport.scrollTop;
-      const nextViewportHeight = viewport.clientHeight;
+      const scrollTop = viewport.scrollTop;
+      const viewportHeight = viewport.clientHeight;
       if (
-        prev.scrollTop === nextScrollTop &&
-        prev.viewportHeight === nextViewportHeight
+        prev.scrollTop === scrollTop &&
+        prev.viewportHeight === viewportHeight
       ) {
         return prev;
       }
 
-      return { scrollTop: nextScrollTop, viewportHeight: nextViewportHeight };
+      return { scrollTop, viewportHeight };
     });
   }, [getViewport]);
 
   useViewportScrollObserver(
-    externalScrollState === undefined,
+    props.scrollState === undefined,
     getViewport,
     updateScrollState
   );
 
-  const pixelBoundsByColumn = useMemo(() => {
-    const result = new Map<
-      string,
-      Array<{ topPixels: number; bottomPixels: number }>
-    >();
-    for (const [columnId, events] of eventsByColumnId) {
-      result.set(
-        columnId,
-        events.map((event) =>
-          getEventPixelBounds(event, earliestEventHour, pixelsPerHour)
-        )
-      );
-    }
-
-    return result;
-  }, [eventsByColumnId, earliestEventHour, pixelsPerHour]);
-
   return useMemo(() => {
-    const activeScrollState = externalScrollState ?? scrollState;
-    const { scrollTop, viewportHeight } = activeScrollState;
-    if (viewportHeight === 0 || pixelBoundsByColumn.size === 0) {
-      return EMPTY_STATE;
+    const { scrollTop, viewportHeight } = props.scrollState ?? scrollState;
+    if (viewportHeight === 0 || props.eventsByColumnId.size === 0) {
+      return EMPTY_COLUMN_OVERFLOW;
     }
 
-    const safeHeaderOffset = Math.max(0, headerOffset);
-    const effectiveScrollTop = Math.max(0, scrollTop);
-    const effectiveBottom = Math.max(
-      effectiveScrollTop,
-      scrollTop + viewportHeight - safeHeaderOffset
-    );
+    const headerOffset = Math.max(0, props.headerOffset ?? 0);
+    const pixelsPerHour = props.pixelsPerHour ?? DEFAULT_PIXELS_PER_HOUR;
+    const visibleBottom = scrollTop + viewportHeight - headerOffset;
 
-    const above = new Set<string>();
-    const below = new Set<string>();
+    let hasAnyAbove = false;
+    let hasAnyBelow = false;
 
-    for (const [columnId, positions] of pixelBoundsByColumn) {
-      let hasAbove = false;
-      let hasBelow = false;
-
-      for (const { topPixels, bottomPixels } of positions) {
-        if (!hasAbove && bottomPixels <= effectiveScrollTop) {
-          hasAbove = true;
-        }
-        if (!hasBelow && topPixels >= effectiveBottom) {
-          hasBelow = true;
-        }
-        if (hasAbove && hasBelow) break;
+    columnLoop: for (const events of props.eventsByColumnId.values()) {
+      for (const event of events) {
+        const { topPixels, bottomPixels } = getEventPixelBounds(
+          event,
+          props.earliestEventHour,
+          pixelsPerHour
+        );
+        if (!hasAnyAbove && bottomPixels <= scrollTop) hasAnyAbove = true;
+        if (!hasAnyBelow && topPixels >= visibleBottom) hasAnyBelow = true;
+        if (hasAnyAbove && hasAnyBelow) break columnLoop;
       }
-
-      if (hasAbove) above.add(columnId);
-      if (hasBelow) below.add(columnId);
     }
 
-    return {
-      columnsWithAbove: above,
-      columnsWithBelow: below,
-      hasAnyAbove: above.size > 0,
-      hasAnyBelow: below.size > 0
-    };
-  }, [pixelBoundsByColumn, scrollState, externalScrollState, headerOffset]);
+    return columnOverflowResult(hasAnyAbove, hasAnyBelow);
+  }, [
+    props.eventsByColumnId,
+    props.earliestEventHour,
+    props.headerOffset,
+    props.pixelsPerHour,
+    props.scrollState,
+    scrollState
+  ]);
 }
 
 function hasEventsInPhysicalRange(
@@ -232,44 +214,30 @@ function hasEventsInPhysicalRange(
   doctors: Array<{ id: string }>,
   eventsByColumnId: Map<string, CalendarEvent[]>
 ): boolean {
-  for (let j = physicalStart; j < physicalStart + physicalCount; j++) {
-    const doctorIndex = isRtl ? doctorCount - 1 - j : j;
-    const doctor = doctors[doctorIndex];
-    if (!doctor) continue;
-    const events = eventsByColumnId.get(doctor.id);
+  for (let i = 0; i < physicalCount; i++) {
+    const doctorIndex = isRtl
+      ? doctorCount - 1 - (physicalStart + i)
+      : physicalStart + i;
+    const doctorId = doctors[doctorIndex]?.id;
+    if (!doctorId) continue;
+    const events = eventsByColumnId.get(doctorId);
     if (events && events.length > 0) return true;
   }
 
   return false;
 }
 
-const EMPTY_HORIZONTAL_STATE: HorizontalOverflowState = {
-  hasAnyLeft: false,
-  hasAnyRight: false
-};
-
 export function useHorizontalColumnOverflow(
   props: HorizontalColumnOverflowPropsHook
 ): HorizontalOverflowState {
-  const {
-    scrollAreaRef,
-    doctors,
-    eventsByColumnId,
-    columnWidth,
-    stickyColumnWidth,
-    isRtl,
-    scrollState: externalScrollState
-  } = props;
-
   const [scrollState, setScrollState] = useState({
     normalizedScrollLeft: 0,
-    viewportWidth: 0,
-    maxScrollLeft: 0
+    viewportWidth: 0
   });
 
   const getViewport = useCallback(
-    () => getScrollViewport(scrollAreaRef),
-    [scrollAreaRef]
+    () => getScrollViewport(props.scrollAreaRef),
+    [props.scrollAreaRef]
   );
 
   const updateHorizontalScroll = useCallback(() => {
@@ -277,49 +245,42 @@ export function useHorizontalColumnOverflow(
     if (!viewport) return;
 
     setScrollState((prev) => {
-      const normalized = getNormalizedScrollLeft(viewport);
-      const width = viewport.clientWidth;
-      const max = Math.max(0, viewport.scrollWidth - viewport.clientWidth);
-
+      const normalizedScrollLeft = getNormalizedScrollLeft(viewport);
+      const viewportWidth = viewport.clientWidth;
       if (
-        Math.abs(prev.normalizedScrollLeft - normalized) < 1 &&
-        prev.viewportWidth === width &&
-        prev.maxScrollLeft === max
+        Math.abs(prev.normalizedScrollLeft - normalizedScrollLeft) < 1 &&
+        prev.viewportWidth === viewportWidth
       ) {
         return prev;
       }
 
-      return {
-        normalizedScrollLeft: normalized,
-        viewportWidth: width,
-        maxScrollLeft: max
-      };
+      return { normalizedScrollLeft, viewportWidth };
     });
   }, [getViewport]);
 
   useViewportScrollObserver(
-    externalScrollState === undefined,
+    props.scrollState === undefined,
     getViewport,
     updateHorizontalScroll
   );
 
   return useMemo(() => {
-    const viewport = getViewport();
     const normalizedScrollLeft =
-      externalScrollState?.scrollLeft ?? scrollState.normalizedScrollLeft;
+      props.scrollState?.scrollLeft ?? scrollState.normalizedScrollLeft;
     const viewportWidth =
-      externalScrollState?.viewportWidth ?? scrollState.viewportWidth;
-    const maxScrollLeft =
-      viewport !== null
-        ? Math.max(0, viewport.scrollWidth - viewport.clientWidth)
-        : scrollState.maxScrollLeft;
+      props.scrollState?.viewportWidth ?? scrollState.viewportWidth;
+    const viewport = getViewport();
+    const maxScrollLeft = viewport
+      ? Math.max(0, viewport.scrollWidth - viewport.clientWidth)
+      : 0;
+
     if (
       viewportWidth === 0 ||
       maxScrollLeft <= 0 ||
-      doctors.length === 0 ||
-      columnWidth <= 0
+      props.doctors.length === 0 ||
+      props.columnWidth <= 0
     ) {
-      return EMPTY_HORIZONTAL_STATE;
+      return EMPTY_HORIZONTAL_OVERFLOW;
     }
 
     const hasScrollLeft = normalizedScrollLeft > SCROLL_EDGE_EPSILON;
@@ -327,58 +288,58 @@ export function useHorizontalColumnOverflow(
       normalizedScrollLeft < maxScrollLeft - SCROLL_EDGE_EPSILON;
 
     if (!hasScrollLeft && !hasScrollRight) {
-      return EMPTY_HORIZONTAL_STATE;
+      return EMPTY_HORIZONTAL_OVERFLOW;
     }
 
-    const visibleWidth = Math.max(0, viewportWidth - stickyColumnWidth);
+    const visibleWidth = Math.max(
+      0,
+      viewportWidth - props.stickyColumnWidth
+    );
     const physicalColumnsOffLeft = Math.max(
       0,
-      Math.floor(normalizedScrollLeft / columnWidth)
+      Math.floor(normalizedScrollLeft / props.columnWidth)
     );
     const firstOffRightIndex = Math.ceil(
-      (normalizedScrollLeft + visibleWidth) / columnWidth
+      (normalizedScrollLeft + visibleWidth) / props.columnWidth
     );
     const physicalColumnsOffRight = Math.max(
       0,
-      doctors.length - firstOffRightIndex
+      props.doctors.length - firstOffRightIndex
     );
-
-    const doctorCount = doctors.length;
-    const hasEventsLeft =
-      hasScrollLeft &&
-      physicalColumnsOffLeft > 0 &&
-      hasEventsInPhysicalRange(
-        0,
-        physicalColumnsOffLeft,
-        doctorCount,
-        isRtl,
-        doctors,
-        eventsByColumnId
-      );
-    const hasEventsRight =
-      hasScrollRight &&
-      physicalColumnsOffRight > 0 &&
-      hasEventsInPhysicalRange(
-        doctorCount - physicalColumnsOffRight,
-        physicalColumnsOffRight,
-        doctorCount,
-        isRtl,
-        doctors,
-        eventsByColumnId
-      );
+    const doctorCount = props.doctors.length;
 
     return {
-      hasAnyLeft: hasEventsLeft,
-      hasAnyRight: hasEventsRight
+      hasAnyLeft:
+        hasScrollLeft &&
+        physicalColumnsOffLeft > 0 &&
+        hasEventsInPhysicalRange(
+          0,
+          physicalColumnsOffLeft,
+          doctorCount,
+          props.isRtl,
+          props.doctors,
+          props.eventsByColumnId
+        ),
+      hasAnyRight:
+        hasScrollRight &&
+        physicalColumnsOffRight > 0 &&
+        hasEventsInPhysicalRange(
+          doctorCount - physicalColumnsOffRight,
+          physicalColumnsOffRight,
+          doctorCount,
+          props.isRtl,
+          props.doctors,
+          props.eventsByColumnId
+        )
     };
   }, [
     getViewport,
     scrollState,
-    externalScrollState,
-    doctors,
-    eventsByColumnId,
-    columnWidth,
-    stickyColumnWidth,
-    isRtl
+    props.scrollState,
+    props.doctors,
+    props.eventsByColumnId,
+    props.columnWidth,
+    props.stickyColumnWidth,
+    props.isRtl
   ]);
 }

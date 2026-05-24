@@ -9,26 +9,6 @@ import { IconButton } from '@/components/ui/icon-button';
 import type { ColumnSettingsResultHook } from '@/hooks/common/column-settings';
 import { cn } from '@/utils/common/cn';
 
-function ColumnSettingsPopoverHeader() {
-  const { t } = useTranslation();
-  const inDrawer = useInDrawer();
-
-  if (inDrawer) {
-    return null;
-  }
-
-  return (
-    <div className="md:hidden px-4 py-3 border-b border-border-default">
-      <TruncateText
-        as="span"
-        className="text-base font-semibold text-text-primary"
-      >
-        {t('common.dataTable.columnSettings')}
-      </TruncateText>
-    </div>
-  );
-}
-
 interface ColumnSettingsPopoverProps {
   columnSettings: ColumnSettingsResultHook;
 }
@@ -43,10 +23,6 @@ export function ColumnSettingsPopover(_props: ColumnSettingsPopoverProps) {
   } = useDynamicPopoverTrigger('columns', 1);
   const pointerToggleRef = useRef(false);
 
-  const handleOpenRequest = useCallback(() => {
-    toggle();
-  }, [toggle]);
-
   const handlePointerDown = useCallback(
     (event: React.PointerEvent<HTMLButtonElement>) => {
       if (event.button !== 0) {
@@ -54,9 +30,9 @@ export function ColumnSettingsPopover(_props: ColumnSettingsPopoverProps) {
       }
 
       pointerToggleRef.current = true;
-      handleOpenRequest();
+      toggle();
     },
-    [handleOpenRequest]
+    [toggle]
   );
 
   const handleClick = useCallback(
@@ -68,10 +44,10 @@ export function ColumnSettingsPopover(_props: ColumnSettingsPopoverProps) {
       }
 
       if (event.button === 0) {
-        handleOpenRequest();
+        toggle();
       }
     },
-    [handleOpenRequest]
+    [toggle]
   );
 
   return (
@@ -89,7 +65,7 @@ export function ColumnSettingsPopover(_props: ColumnSettingsPopoverProps) {
         onClick={handleClick}
         onKeyDown={(event) =>
           (event.key === 'Enter' || event.key === ' ') &&
-          (event.preventDefault(), handleOpenRequest())
+          (event.preventDefault(), toggle())
         }
         {...triggerProps}
       />
@@ -100,9 +76,21 @@ export function ColumnSettingsPopover(_props: ColumnSettingsPopoverProps) {
 export function ColumnSettingsPopoverContent(
   props: ColumnSettingsPopoverProps
 ) {
+  const { t } = useTranslation();
+  const inDrawer = useInDrawer();
+
   return (
     <>
-      <ColumnSettingsPopoverHeader />
+      {!inDrawer && (
+        <div className="md:hidden px-4 py-3 border-b border-border-default">
+          <TruncateText
+            as="span"
+            className="text-base font-semibold text-text-primary"
+          >
+            {t('common.dataTable.columnSettings')}
+          </TruncateText>
+        </div>
+      )}
       <ColumnSettingsContent columnSettings={props.columnSettings} />
     </>
   );

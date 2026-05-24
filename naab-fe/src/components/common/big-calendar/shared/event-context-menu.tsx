@@ -35,7 +35,7 @@ function areEventContextMenuPropsEqual(
   return (
     prev.event === next.event &&
     prev.children === next.children &&
-    !!prev.isDragging === !!next.isDragging
+    prev.isDragging === next.isDragging
   );
 }
 
@@ -43,10 +43,10 @@ export const EventContextMenu = memo(function EventContextMenu(
   props: EventContextMenuProps
 ) {
   const { t } = useTranslation();
-  const eventContextMenu = useEventContextMenu(props.event, props.isDragging);
+  const eventContextMenu = useEventContextMenu(props.event);
 
-  if (!eventContextMenu.hasAnyAction || eventContextMenu.isDragging) {
-    return <>{props.children}</>;
+  if (props.isDragging || !eventContextMenu.hasAnyAction) {
+    return props.children;
   }
 
   return (

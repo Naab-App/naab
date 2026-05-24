@@ -1,35 +1,29 @@
 import type { TreatmentFormInputSchema } from '@/schemas/pages/_app/treatments/treatment-dialog';
 
-function getRandomTreatmentColorHex(): string {
-  const hue = Math.floor(Math.random() * 360);
-  const saturation = 60 + Math.floor(Math.random() * 25);
-  const lightness = 45 + Math.floor(Math.random() * 15);
+const TREATMENT_CREATE_COLOR_PALETTE = [
+  '#2E6ACD',
+  '#4F46E5',
+  '#2563EB',
+  '#0D9488',
+  '#059669',
+  '#CA8A04',
+  '#EA580C',
+  '#DC2626',
+  '#DB2777',
+  '#9333EA'
+] as const;
 
-  return hslToHex(hue, saturation, lightness);
-}
+function pickRandomTreatmentColorHex(): string {
+  const index = Math.floor(Math.random() * TREATMENT_CREATE_COLOR_PALETTE.length);
 
-function hslToHex(h: number, s: number, l: number): string {
-  const sNorm = s / 100;
-  const lNorm = l / 100;
-  const a = sNorm * Math.min(lNorm, 1 - lNorm);
-
-  const f = (n: number) => {
-    const k = (n + h / 30) % 12;
-    const color = lNorm - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
-
-    return Math.round(255 * color)
-      .toString(16)
-      .padStart(2, '0');
-  };
-
-  return `#${f(0)}${f(8)}${f(4)}`.toUpperCase();
+  return TREATMENT_CREATE_COLOR_PALETTE[index]!;
 }
 
 export function getTreatmentCreateFormDefaults(): TreatmentFormInputSchema {
   return {
     name: '',
     price: '',
-    color: getRandomTreatmentColorHex(),
+    color: pickRandomTreatmentColorHex(),
     isActive: true,
     sortOrder: 0
   };

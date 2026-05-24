@@ -1,21 +1,10 @@
-import {
-  createPhoneSchema,
-  normalizePhoneForSubmission,
-  validatePhone
-} from '@/schemas/common/phone';
+import { normalizePhoneForSubmission, validatePhone } from '@naab/shared/phone';
+import { createPhoneSchema } from '@/schemas/common/phone';
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-interface CreatePatientFormSchemaOptions {
-  allowUnchangedLegacyPhone?: boolean;
-  originalPhone?: string | null;
-}
-
-const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
+const ISO_DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_AGE_YEARS = 150;
-
-const normalizePhone = (value: string | null | undefined) =>
-  value?.trim() ?? '';
 
 function isValidIsoBirthDate(value: string): boolean {
   const match = ISO_DATE_REGEX.exec(value);
@@ -24,15 +13,14 @@ function isValidIsoBirthDate(value: string): boolean {
   const year = Number(match[1]);
   const month = Number(match[2]);
   const day = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31) return false;
-
   const date = new Date(year, month - 1, day);
   if (
     date.getFullYear() !== year ||
     date.getMonth() !== month - 1 ||
     date.getDate() !== day
-  )
+  ) {
     return false;
+  }
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -44,21 +32,11 @@ function isValidIsoBirthDate(value: string): boolean {
   return date >= minDate;
 }
 
-function buildPatientDateOfBirthSchema(invalidMessage: string) {
-  return z
-    .string()
-    .nullable()
-    .refine((value) => value === null || isValidIsoBirthDate(value), {
-      message: invalidMessage
-    });
-}
-
 function buildPatientPhoneSchema(
   invalidMessage: string,
-  allowUnchangedLegacyPhone: boolean,
   originalPhone: string
 ) {
-  if (!allowUnchangedLegacyPhone || originalPhone === '') {
+  if (originalPhone === '') {
     return createPhoneSchema({ invalidMessage });
   }
 
@@ -67,9 +45,8 @@ function buildPatientPhoneSchema(
     .optional()
     .refine(
       (value) => {
-        const normalized = normalizePhone(value);
-        if (normalized === '') return true;
-        if (normalized === originalPhone) return true;
+        const normalized = value?.trim() ?? '';
+        if (normalized === '' || normalized === originalPhone) return true;
 
         return validatePhone(normalized).valid;
       },
@@ -80,34 +57,30 @@ function buildPatientPhoneSchema(
 
 export function createPatientFormSchema(
   t: TFunction,
-  options?: CreatePatientFormSchemaOptions
+  options?: { originalPhone?: string | null }
 ) {
-  const allowUnchangedLegacyPhone = options?.allowUnchangedLegacyPhone ?? false;
-  const originalPhone = normalizePhone(options?.originalPhone);
+  const originalPhone = options?.originalPhone?.trim() ?? '';
   const phoneInvalidMessage = t(
     'patients.patientDialog.validation.phoneInvalid'
   );
 
   return z.object({
     name: z
-      .string({
-        message: t('patients.patientDialog.validation.nameRequired')
-      })
+      .string()
       .trim()
       .min(1, {
         message: t('patients.patientDialog.validation.nameRequired')
       })
       .min(3, { message: t('patients.patientDialog.validation.nameMin') })
       .max(100, { message: t('patients.patientDialog.validation.nameMax') }),
-    phone: buildPatientPhoneSchema(
-      phoneInvalidMessage,
-      allowUnchangedLegacyPhone,
-      originalPhone
-    ),
-    gender: z.enum(['male', 'female']).nullable().optional(),
-    dateOfBirth: buildPatientDateOfBirthSchema(
-      t('patients.patientDialog.validation.dateOfBirthInvalid')
-    )
+    phone: buildPatientPhoneSchema(phoneInvalidMessage, originalPhone),
+    gender: z.enum(['male', 'female']).nullish(),
+    dateOfBirth: z
+      .string()
+      .nullable()
+      .refine((value) => value === null || isValidIsoBirthDate(value), {
+        message: t('patients.patientDialog.validation.dateOfBirthInvalid')
+      })
   });
 }
 

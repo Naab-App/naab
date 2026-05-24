@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
+import { useAuthTranslatedPageHeader } from '@/hooks/pages/_auth/auth-page-header';
 import { cn } from '@/utils/common/cn';
 
 interface AuthPageHeaderProps {
@@ -40,14 +40,14 @@ interface AuthTranslatedPageHeaderProps extends Omit<
 }
 
 export function AuthTranslatedPageHeader(props: AuthTranslatedPageHeaderProps) {
-  const { t } = useTranslation();
-  const { translationPrefix, ...headerProps } = props;
+  const authPageHeader = useAuthTranslatedPageHeader(props);
 
   return (
     <AuthPageHeader
-      {...headerProps}
-      title={t(`${translationPrefix}.title`)}
-      subtitle={t(`${translationPrefix}.subtitle`)}
+      variant={props.variant}
+      subtitleClassName={props.subtitleClassName}
+      title={authPageHeader.title}
+      subtitle={authPageHeader.subtitle}
     />
   );
 }

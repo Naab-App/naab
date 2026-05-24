@@ -20,7 +20,6 @@ interface FormContentProps {
 
 export function FormContent(props: FormContentProps) {
   const { t } = useTranslation();
-  const isLoading = props.signUp.isEmailLoading || props.signUp.isGoogleLoading;
 
   return (
     <Form<SignUpFormSchema>
@@ -42,7 +41,7 @@ export function FormContent(props: FormContentProps) {
                     size="lg"
                     placeholder={t('signUp.formContent.firstNamePlaceholder')}
                     autoFocus
-                    disabled={isLoading}
+                    disabled={props.signUp.isLoading}
                     {...field}
                   />
                 </FormControl>
@@ -61,7 +60,7 @@ export function FormContent(props: FormContentProps) {
                     id="lastName"
                     size="lg"
                     placeholder={t('signUp.formContent.lastNamePlaceholder')}
-                    disabled={isLoading}
+                    disabled={props.signUp.isLoading}
                     {...field}
                   />
                 </FormControl>
@@ -83,7 +82,7 @@ export function FormContent(props: FormContentProps) {
                   size="lg"
                   placeholder={t('signUp.formContent.emailPlaceholder')}
                   autoComplete="email"
-                  disabled={isLoading}
+                  disabled={props.signUp.isLoading}
                   {...field}
                 />
               </FormControl>
@@ -103,10 +102,11 @@ export function FormContent(props: FormContentProps) {
                   placeholder={t('signUp.formContent.passwordPlaceholder')}
                   autoComplete="new-password"
                   size="lg"
-                  disabled={isLoading}
+                  disabled={props.signUp.isLoading}
                   {...field}
                 />
               </FormControl>
+              <FormMessage />
             </FormItem>
           )}
         />
@@ -117,17 +117,16 @@ export function FormContent(props: FormContentProps) {
         size="lgTall"
         layout="full"
         className="font-medium"
-        disabled={isLoading}
+        disabled={props.signUp.isLoading}
         loading={props.signUp.isEmailLoading}
       >
         {t('signUp.formContent.submitButton')}
       </Button>
       <AuthGoogleButton
         label={t('signUp.formContent.googleButton')}
-        logoAlt={t('signUp.formContent.googleLogoAlt')}
         separatorLabel={t('signUp.formContent.separator')}
         googleText="continue_with"
-        disabled={isLoading}
+        disabled={props.signUp.isLoading}
         loading={props.signUp.isGoogleLoading}
         onSuccess={props.signUp.onGoogleLogin}
         onError={props.signUp.onGoogleLoginError}

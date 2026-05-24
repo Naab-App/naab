@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   type InvoiceListItem,
   hooks as invoiceHooks
@@ -16,42 +16,64 @@ export function useDeleteInvoiceDialog() {
   const { t } = useTranslation();
   const entityDialogState = useEntityDialogState<InvoiceListItem>();
   const deleteInvoice = invoiceHooks.useDeleteInvoice();
+  const deleteInFlightRef = useRef(false);
   const [transferPaidAmountToBalance, setTransferPaidAmountToBalance] =
     useState(false);
-  const invoice = entityDialogState.item;
-  const openDialog = (nextInvoice: InvoiceListItem) => {
+
+  const resetTransferOption = useCallback(() => {
     setTransferPaidAmountToBalance(false);
-    entityDialogState.open(nextInvoice);
-  };
-  const closeDialog = () => {
-    setTransferPaidAmountToBalance(false);
+  }, []);
+
+  const openDialog = useCallback(
+    (nextInvoice: InvoiceListItem) => {
+      resetTransferOption();
+      entityDialogState.open(nextInvoice);
+    },
+    [entityDialogState.open, resetTransferOption]
+  );
+
+  const closeDialog = useCallback(() => {
+    resetTransferOption();
     entityDialogState.close();
-  };
-  const confirmDelete = () => {
-    if (!invoice) {
+  }, [entityDialogState.close, resetTransferOption]);
+
+  const confirmDelete = useCallback(() => {
+    const selectedInvoice = entityDialogState.item;
+    if (deleteInFlightRef.current || !selectedInvoice) {
       return;
     }
 
-    const invoiceId = invoice.id;
+    const invoiceId = selectedInvoice.id;
+    const shouldTransferPaidAmount = transferPaidAmountToBalance;
+
+    deleteInFlightRef.current = true;
     closeDialog();
 
     void deleteInvoice
       .mutateAsync({
         invoiceId,
-        transferPaidAmountToBalance
+        transferPaidAmountToBalance: shouldTransferPaidAmount
       })
       .then(() => {
         toast.success(t('sales.deleteInvoiceDialog.success'));
       })
       .catch((error: unknown) => {
         handleError(error);
+      })
+      .finally(() => {
+        deleteInFlightRef.current = false;
       });
-  };
+  }, [
+    closeDialog,
+    deleteInvoice,
+    entityDialogState.item,
+    t,
+    transferPaidAmountToBalance
+  ]);
 
   return {
     isOpen: entityDialogState.isOpen,
-    invoice,
-    canDelete: !!invoice,
+    invoice: entityDialogState.item,
     transferPaidAmountToBalance,
     openDialog,
     closeDialog,

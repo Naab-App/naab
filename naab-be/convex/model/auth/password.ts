@@ -1,4 +1,3 @@
-import type { ConvexCredentials } from '@convex-dev/auth/providers/ConvexCredentials';
 import {
   createAccount,
   invalidateSessions,
@@ -6,43 +5,48 @@ import {
   retrieveAccount,
   signInViaProvider
 } from '@convex-dev/auth/server';
-import type { Value } from 'convex/values';
+import { Scrypt } from 'lucia';
+import type { GenericActionCtx, GenericDataModel } from 'convex/server';
+import type { Doc, Id } from '../../_generated/dataModel';
 import { internal } from '../../_generated/api';
-import type { DataModel } from '../../_generated/dataModel';
 import {
   getPasswordValidationFailure,
   passwordValidationFailureToErrorCode,
 } from '@naab/shared/validation';
 import { AppError, ERROR_CODES, type ErrorCode } from '../../lib/errors';
 import { assertUserCanAuthenticate } from '../users';
+import {
+  readAuthStringParam,
+  type AuthProviderParams,
+  type AuthorizeCtx
+} from './params';
 import { SesOTP } from './sesOtp';
 
-export type PasswordProfileParams = Record<string, Value | undefined>;
+const passwordScrypt = new Scrypt();
 
-type AuthorizeCtx = Parameters<
-  NonNullable<Parameters<typeof ConvexCredentials<DataModel>>[0]['authorize']>
->[1];
+export const passwordCredentialsCrypto = {
+  hashSecret(password: string) {
+    return passwordScrypt.hash(password);
+  },
+  verifySecret(password: string, hash: string) {
+    return passwordScrypt.verify(hash, password);
+  }
+};
 
 function readTrimmedString(
-  params: PasswordProfileParams,
+  params: AuthProviderParams,
   key: string
 ): string | undefined {
-  const value = params[key];
-  if (typeof value !== 'string') {
-    return undefined;
-  }
-
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : undefined;
+  const value = readAuthStringParam(params, key)?.trim();
+  return value && value.length > 0 ? value : undefined;
 }
 
 function readRequiredName(
-  params: PasswordProfileParams,
+  params: AuthProviderParams,
   key: 'firstName' | 'lastName',
   missingCode: ErrorCode
 ): string {
   const value = readTrimmedString(params, key);
-
   if (!value) {
     throw new AppError(missingCode);
   }
@@ -50,9 +54,17 @@ function readRequiredName(
   return value;
 }
 
-export function buildPasswordProfile(params: PasswordProfileParams) {
-  const email = readTrimmedString(params, 'email')?.toLowerCase();
+function requirePassword(params: AuthProviderParams): string {
+  const password = readTrimmedString(params, 'password');
+  if (!password) {
+    throw new AppError(ERROR_CODES.PASSWORD_REQUIRED);
+  }
 
+  return password;
+}
+
+export function buildPasswordProfile(params: AuthProviderParams) {
+  const email = readTrimmedString(params, 'email')?.toLowerCase();
   if (!email) {
     throw new AppError(ERROR_CODES.EMAIL_REQUIRED);
   }
@@ -60,34 +72,27 @@ export function buildPasswordProfile(params: PasswordProfileParams) {
   const flow = readTrimmedString(params, 'flow');
   const firstName = readTrimmedString(params, 'firstName');
   const lastName = readTrimmedString(params, 'lastName');
-  const requiresNames =
-    flow === 'signUp' || firstName !== undefined || lastName !== undefined;
-
-  const normalizedFirstName = requiresNames
-    ? readRequiredName(params, 'firstName', ERROR_CODES.FIRST_NAME_REQUIRED)
-    : undefined;
-  const normalizedLastName = requiresNames
-    ? readRequiredName(params, 'lastName', ERROR_CODES.LAST_NAME_REQUIRED)
-    : undefined;
-
-  const profile: {
-    email: string;
-    firstName?: string;
-    lastName?: string;
-    name?: string;
-  } = { email };
-
-  if (normalizedFirstName) {
-    profile.firstName = normalizedFirstName;
-  }
-  if (normalizedLastName) {
-    profile.lastName = normalizedLastName;
-  }
-  if (normalizedFirstName && normalizedLastName) {
-    profile.name = `${normalizedFirstName} ${normalizedLastName}`;
+  if (flow !== 'signUp' && firstName === undefined && lastName === undefined) {
+    return { email };
   }
 
-  return profile;
+  const normalizedFirstName = readRequiredName(
+    params,
+    'firstName',
+    ERROR_CODES.FIRST_NAME_REQUIRED
+  );
+  const normalizedLastName = readRequiredName(
+    params,
+    'lastName',
+    ERROR_CODES.LAST_NAME_REQUIRED
+  );
+
+  return {
+    email,
+    firstName: normalizedFirstName,
+    lastName: normalizedLastName,
+    name: `${normalizedFirstName} ${normalizedLastName}`
+  };
 }
 
 export function validatePasswordRequirements(password: string) {
@@ -97,17 +102,45 @@ export function validatePasswordRequirements(password: string) {
   }
 }
 
-async function recycleUnverifiedPasswordSignup(
+async function finishPasswordSignIn(
   ctx: AuthorizeCtx,
-  email: string
+  params: AuthProviderParams,
+  retrieved: {
+    account: { _id: string; emailVerified?: string | null };
+    user: unknown;
+  }
 ) {
-  await ctx.runMutation(internal.internal.auth.recycleUnverifiedPasswordSignup, {
-    email
+  assertUserCanAuthenticate(retrieved.user);
+
+  if (!retrieved.account.emailVerified) {
+    return signInViaProvider(ctx, SesOTP, {
+      accountId: retrieved.account._id as Id<'authAccounts'>,
+      params
+    });
+  }
+
+  return { userId: retrieved.user._id };
+}
+
+async function startOtpForEmail(
+  ctx: AuthorizeCtx,
+  email: string,
+  params: AuthProviderParams
+) {
+  const { account, user } = await retrieveAccount(ctx, {
+    provider: 'password',
+    account: { id: email }
+  });
+  assertUserCanAuthenticate(user);
+
+  return signInViaProvider(ctx, SesOTP, {
+    accountId: account._id as Id<'authAccounts'>,
+    params
   });
 }
 
 export async function authorizePasswordSignIn(
-  params: PasswordProfileParams,
+  params: AuthProviderParams,
   ctx: AuthorizeCtx
 ) {
   const flow = readTrimmedString(params, 'flow');
@@ -119,40 +152,27 @@ export async function authorizePasswordSignIn(
   }
 
   if (flow === 'signUp') {
-    const password = readTrimmedString(params, 'password');
-
-    if (!password) {
-      throw new AppError(ERROR_CODES.PASSWORD_REQUIRED);
-    }
-
+    const password = requirePassword(params);
     validatePasswordRequirements(password);
-    await recycleUnverifiedPasswordSignup(ctx, profile.email);
+    await ctx.runMutation(internal.internal.auth.recycleUnverifiedPasswordSignup, {
+      email: profile.email
+    });
 
     const created = await createAccount(ctx, {
       provider: 'password',
       account: { id: profile.email, secret: password },
-      profile,
+      profile: Object.fromEntries(
+        Object.entries(profile).filter(([, value]) => value !== undefined)
+      ) as Record<string, string>,
       shouldLinkViaEmail: true,
       shouldLinkViaPhone: false
     });
 
-    if (!created.account.emailVerified) {
-      return await signInViaProvider(ctx, SesOTP, {
-        accountId: created.account._id,
-        params
-      });
-    }
-
-    return { userId: created.user._id };
+    return finishPasswordSignIn(ctx, params, created);
   }
 
   if (flow === 'signIn') {
-    const password = readTrimmedString(params, 'password');
-
-    if (!password) {
-      throw new AppError(ERROR_CODES.PASSWORD_REQUIRED);
-    }
-
+    const password = requirePassword(params);
     let retrieved;
     try {
       retrieved = await retrieveAccount(ctx, {
@@ -163,42 +183,11 @@ export async function authorizePasswordSignIn(
       throw new AppError(ERROR_CODES.INVALID_CREDENTIALS);
     }
 
-    assertUserCanAuthenticate(retrieved.user);
-
-    if (!retrieved.account.emailVerified) {
-      return await signInViaProvider(ctx, SesOTP, {
-        accountId: retrieved.account._id,
-        params
-      });
-    }
-
-    return { userId: retrieved.user._id };
+    return finishPasswordSignIn(ctx, params, retrieved);
   }
 
-  if (flow === 'email-verification') {
-    const { account, user } = await retrieveAccount(ctx, {
-      provider: 'password',
-      account: { id: profile.email }
-    });
-    assertUserCanAuthenticate(user);
-
-    return await signInViaProvider(ctx, SesOTP, {
-      accountId: account._id,
-      params
-    });
-  }
-
-  if (flow === 'reset') {
-    const { account, user } = await retrieveAccount(ctx, {
-      provider: 'password',
-      account: { id: profile.email }
-    });
-    assertUserCanAuthenticate(user);
-
-    return await signInViaProvider(ctx, SesOTP, {
-      accountId: account._id,
-      params
-    });
+  if (flow === 'email-verification' || flow === 'reset') {
+    return startOtpForEmail(ctx, profile.email, params);
   }
 
   if (flow === 'reset-verification') {
@@ -213,6 +202,7 @@ export async function authorizePasswordSignIn(
       account: { id: profile.email }
     });
     assertUserCanAuthenticate(resetUser);
+
     const result = await signInViaProvider(ctx, SesOTP, { params });
     if (!result) {
       throw new AppError(ERROR_CODES.INVALID_VERIFICATION_CODE);
@@ -227,13 +217,43 @@ export async function authorizePasswordSignIn(
       provider: 'password',
       account: { id: profile.email, secret: resetPassword }
     });
-    await invalidateSessions(ctx, {
-      userId,
-      except: [sessionId]
-    });
+    await invalidateSessions(ctx, { userId, except: [sessionId] });
 
     return { userId, sessionId };
   }
 
   throw new AppError(ERROR_CODES.INVALID_AUTH_FLOW);
+}
+
+export async function verifyUserPassword(
+  ctx: GenericActionCtx<GenericDataModel>,
+  user: Pick<Doc<'users'>, '_id' | 'email'>,
+  password: string
+): Promise<void> {
+  const email = user.email?.trim().toLowerCase();
+  if (!email) {
+    throw new AppError(ERROR_CODES.INVALID_CREDENTIALS);
+  }
+
+  const secret = password.trim();
+  if (secret.length === 0) {
+    throw new AppError(ERROR_CODES.PASSWORD_REQUIRED);
+  }
+
+  try {
+    const result = await retrieveAccount(ctx, {
+      provider: 'password',
+      account: { id: email, secret }
+    });
+
+    if (result.user._id !== user._id) {
+      throw new AppError(ERROR_CODES.INVALID_CREDENTIALS);
+    }
+  } catch (error) {
+    if (error instanceof AppError) {
+      throw error;
+    }
+
+    throw new AppError(ERROR_CODES.INVALID_CREDENTIALS);
+  }
 }

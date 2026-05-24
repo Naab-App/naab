@@ -7,11 +7,20 @@ import type { DentistListItem } from '@/lib/convex/data/dentists/types';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import { useQuery } from '@/lib/convex/hooks';
 import { handleError } from '@/lib/errors';
+import { EDITABLE_STAFF_ROLES } from '@/constants/pages/_app/staff';
 import {
   type EditStaffDialogFormSchema,
   type StaffRole,
   createEditStaffFormSchema
 } from '@/schemas/pages/_app/staff/edit-staff-dialog';
+
+function toEditStaffFormRole(
+  role: StaffRole
+): EditStaffDialogFormSchema['role'] {
+  return (EDITABLE_STAFF_ROLES as readonly StaffRole[]).includes(role)
+    ? (role as EditStaffDialogFormSchema['role'])
+    : 'dentist';
+}
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
@@ -91,7 +100,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
 
   const openDialog = (staff: EditStaffData) => {
     setSelectedStaff(staff);
-    form.reset({ role: staff.currentRole });
+    form.reset({ role: toEditStaffFormRole(staff.currentRole) });
     setShowRemoveConfirm(false);
     setIsOpen(true);
   };

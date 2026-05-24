@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   type InvoiceListItem,
   type InvoicePayment,
@@ -10,14 +10,14 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useInvoicePermissions } from '@/hooks/common/invoice-permissions';
 import { usePermissions } from '@/hooks/common/permissions';
-import type { PaymentRecord } from '@/hooks/pages/_app/sales/sales-table';
+import type { PaymentRecord } from '@/@types/pages/_app/sales/payment-record';
 import { parseNumeric } from '@/utils/common/currency';
 import {
   getInvoicePaymentReceiptNumber,
   getInvoicePaymentTimestamp,
   isPrintableInvoicePayment
 } from '@/utils/pages/_app/sales/invoice-payment-utils';
-import { previewPaymentReceipt } from '@/utils/pages/sales';
+import { previewPaymentReceiptOnDemand as previewPaymentReceipt } from '@/utils/pages/_app/sales/preview-payment-loader';
 
 interface InvoicePaymentsExpansionRowPropsHook {
   payments?: InvoicePayment[];
@@ -34,6 +34,44 @@ interface PendingUpdateAmount {
   currentAmount: number;
 }
 
+function useCloseDialogOnPermissionDenied(options: {
+  dialogOpen: boolean;
+  isAllowed: boolean;
+  isPermissionsReady: boolean;
+  onClose: () => void;
+  deniedMessage: string;
+}) {
+  const toastShownRef = useRef(false);
+
+  useEffect(() => {
+    if (!options.dialogOpen) {
+      toastShownRef.current = false;
+
+      return;
+    }
+    if (!options.isPermissionsReady) {
+      return;
+    }
+    if (options.isAllowed) {
+      toastShownRef.current = false;
+
+      return;
+    }
+
+    options.onClose();
+    if (!toastShownRef.current) {
+      toastShownRef.current = true;
+      toast.error(options.deniedMessage);
+    }
+  }, [
+    options.deniedMessage,
+    options.dialogOpen,
+    options.isAllowed,
+    options.isPermissionsReady,
+    options.onClose
+  ]);
+}
+
 function paymentEditWouldOverpayInvoice(
   invoice: InvoiceListItem,
   currentGrossAmount: number,
@@ -46,6 +84,21 @@ function paymentEditWouldOverpayInvoice(
   const parsedCents = Math.round(parsedAmount * 100);
 
   return parsedCents > maxAllowedCents;
+}
+
+function findPrintablePayment(
+  payments: InvoicePayment[],
+  paymentId: string
+): InvoicePayment | undefined {
+  const payment = payments.find((entry) => entry.id === paymentId);
+
+  return payment && isPrintableInvoicePayment(payment) ? payment : undefined;
+}
+
+function parsePaymentAmountInput(value: string): number | null {
+  const parsedAmount = parseFloat(value);
+
+  return Number.isNaN(parsedAmount) || parsedAmount <= 0 ? null : parsedAmount;
 }
 
 function mapInvoicePaymentToRecord(payment: InvoicePayment): PaymentRecord {
@@ -77,18 +130,17 @@ export function useInvoicePaymentsExpansionRow(
       enabled: !!props.invoice?.id
     }
   );
-  const invoice =
-    (invoiceDetailQuery.data as InvoiceListItem | undefined) ?? props.invoice;
+  const invoice = invoiceDetailQuery.data ?? props.invoice;
   const payments = invoice?.payments ?? props.payments ?? [];
   const hasFreshPayments = !!invoiceDetailQuery.data || !props.invoice?.id;
   const canRefundPayment = invoicePermissions.canRefundForDentist(
     invoice?.dentistId
   );
+  const permissionDeniedMessage = t('errors.permissionDenied');
 
   const deletePayment = invoiceHooks.useDeleteInvoicePayment();
   const updatePaymentAmount = invoiceHooks.useUpdateInvoicePayment();
 
-  const refundPermissionToastShownRef = useRef(false);
   const [refundDialogOpen, setRefundDialogOpen] = useState(false);
   const [pendingRefund, setPendingRefund] = useState<PendingRefund | null>(
     null
@@ -101,61 +153,79 @@ export function useInvoicePaymentsExpansionRow(
     null
   );
 
-  useEffect(() => {
-    if (!refundDialogOpen) {
-      refundPermissionToastShownRef.current = false;
-
-      return;
-    }
-    if (!permissions.isPermissionsReady) {
-      return;
-    }
-    if (canRefundPayment) {
-      refundPermissionToastShownRef.current = false;
-
-      return;
-    }
-
+  const closeRefundDialog = useCallback(() => {
     setRefundDialogOpen(false);
     setPendingRefund(null);
-    if (!refundPermissionToastShownRef.current) {
-      refundPermissionToastShownRef.current = true;
-      toast.error(t('errors.permissionDenied'));
-    }
-  }, [canRefundPayment, permissions.isPermissionsReady, refundDialogOpen, t]);
+  }, []);
 
-  const handleRefundClick = (paymentId: string) => {
-    if (!canRefundPayment) {
-      if (permissions.isPermissionsReady) {
-        toast.error(t('errors.permissionDenied'));
-      }
+  const closeUpdateDialog = useCallback(() => {
+    setUpdateDialogOpen(false);
+    setPendingUpdateAmount(null);
+    setNewAmount('');
+    setUpdateAmountError(null);
+  }, []);
 
-      return;
-    }
+  useCloseDialogOnPermissionDenied({
+    dialogOpen: refundDialogOpen,
+    isAllowed: canRefundPayment,
+    isPermissionsReady: permissions.isPermissionsReady,
+    onClose: closeRefundDialog,
+    deniedMessage: permissionDeniedMessage
+  });
 
-    const payment = payments.find((p: InvoicePayment) => p.id === paymentId);
-    if (payment && isPrintableInvoicePayment(payment)) {
-      setPendingRefund({
-        paymentId,
-        amount: parseNumeric(payment.amount)
-      });
-      setRefundDialogOpen(true);
+  useCloseDialogOnPermissionDenied({
+    dialogOpen: updateDialogOpen,
+    isAllowed: canRefundPayment,
+    isPermissionsReady: permissions.isPermissionsReady,
+    onClose: closeUpdateDialog,
+    deniedMessage: permissionDeniedMessage
+  });
+
+  const showPermissionDeniedIfReady = () => {
+    if (permissions.isPermissionsReady) {
+      toast.error(permissionDeniedMessage);
     }
   };
 
+  const requireRefundPermission = () => {
+    if (canRefundPayment) {
+      return true;
+    }
+
+    showPermissionDeniedIfReady();
+
+    return false;
+  };
+
+  const handleRefundClick = (paymentId: string) => {
+    if (!requireRefundPermission()) {
+      return;
+    }
+
+    const payment = findPrintablePayment(payments, paymentId);
+    if (!payment) {
+      return;
+    }
+
+    setPendingRefund({
+      paymentId,
+      amount: parseNumeric(payment.amount)
+    });
+    setRefundDialogOpen(true);
+  };
+
   const handleConfirmRefund = () => {
-    if (!pendingRefund) return;
-    if (!canRefundPayment) {
-      setRefundDialogOpen(false);
-      setPendingRefund(null);
-      toast.error(t('errors.permissionDenied'));
+    if (!pendingRefund) {
+      return;
+    }
+    if (!requireRefundPermission()) {
+      closeRefundDialog();
 
       return;
     }
 
     const paymentId = pendingRefund.paymentId;
-    setRefundDialogOpen(false);
-    setPendingRefund(null);
+    closeRefundDialog();
 
     void deletePayment
       .mutateAsync(paymentId)
@@ -168,27 +238,39 @@ export function useInvoicePaymentsExpansionRow(
   };
 
   const handleUpdateAmountClick = (paymentId: string) => {
-    const payment = payments.find((p: InvoicePayment) => p.id === paymentId);
-    if (payment && isPrintableInvoicePayment(payment)) {
-      const currentAmount = parseNumeric(payment.amount);
-      setPendingUpdateAmount({ paymentId, currentAmount });
-      setNewAmount(String(currentAmount));
-      setUpdateAmountError(null);
-      setUpdateDialogOpen(true);
+    if (!requireRefundPermission()) {
+      return;
     }
+
+    const payment = findPrintablePayment(payments, paymentId);
+    if (!payment) {
+      return;
+    }
+
+    const currentAmount = parseNumeric(payment.amount);
+    setPendingUpdateAmount({ paymentId, currentAmount });
+    setNewAmount(String(currentAmount));
+    setUpdateAmountError(null);
+    setUpdateDialogOpen(true);
   };
 
   const handleConfirmUpdateAmount = () => {
-    if (!pendingUpdateAmount) return;
+    if (!pendingUpdateAmount) {
+      return;
+    }
+    if (!requireRefundPermission()) {
+      closeUpdateDialog();
 
-    const parsedAmount = parseFloat(newAmount);
-    if (isNaN(parsedAmount) || parsedAmount <= 0) return;
+      return;
+    }
 
-    const paymentId = pendingUpdateAmount.paymentId;
+    const parsedAmount = parsePaymentAmountInput(newAmount);
+    if (parsedAmount === null) {
+      return;
+    }
 
     if (
       invoice &&
-      pendingUpdateAmount &&
       paymentEditWouldOverpayInvoice(
         invoice,
         pendingUpdateAmount.currentAmount,
@@ -200,10 +282,8 @@ export function useInvoicePaymentsExpansionRow(
       return;
     }
 
-    setUpdateDialogOpen(false);
-    setPendingUpdateAmount(null);
-    setNewAmount('');
-    setUpdateAmountError(null);
+    const paymentId = pendingUpdateAmount.paymentId;
+    closeUpdateDialog();
 
     void updatePaymentAmount
       .mutateAsync({
@@ -223,19 +303,19 @@ export function useInvoicePaymentsExpansionRow(
       });
   };
 
-  const isUpdateAmountValid = () => {
-    const parsedAmount = parseFloat(newAmount);
+  const isUpdateAmountValid = () => parsePaymentAmountInput(newAmount) !== null;
 
-    return !isNaN(parsedAmount) && parsedAmount > 0;
-  };
-
-  const records = payments
-    .slice()
-    .sort(
-      (a: InvoicePayment, b: InvoicePayment) =>
-        getInvoicePaymentTimestamp(b) - getInvoicePaymentTimestamp(a)
-    )
-    .map(mapInvoicePaymentToRecord);
+  const records = useMemo(
+    () =>
+      payments
+        .slice()
+        .sort(
+          (left, right) =>
+            getInvoicePaymentTimestamp(right) - getInvoicePaymentTimestamp(left)
+        )
+        .map(mapInvoicePaymentToRecord),
+    [payments]
+  );
 
   const handleUpdateDialogOpenChange = (open: boolean) => {
     setUpdateDialogOpen(open);
@@ -260,16 +340,19 @@ export function useInvoicePaymentsExpansionRow(
 
   const handlePreviewReceipt = useCallback(
     async (paymentId: string) => {
-      if (!invoice) return;
-
-      const payment = payments.find((p: InvoicePayment) => p.id === paymentId);
-      if (payment && !isPrintableInvoicePayment(payment)) {
+      if (!invoice) {
         return;
       }
+
+      const payment = findPrintablePayment(payments, paymentId);
+      if (!payment) {
+        return;
+      }
+
       try {
         await previewPaymentReceipt({
           invoice,
-          paymentHint: payment ? { paymentId: payment.id } : { paymentId }
+          paymentHint: { paymentId: payment.id }
         });
       } catch {
         toast.error(t('sales.previewPaymentReceiptError'));
@@ -282,8 +365,6 @@ export function useInvoicePaymentsExpansionRow(
     t,
     records,
     hasFreshPayments,
-    canDeletePayment: canRefundPayment,
-    canUpdatePayment: true,
     refundDialogOpen,
     setRefundDialogOpen: handleRefundDialogOpenChange,
     pendingRefund,
@@ -292,12 +373,16 @@ export function useInvoicePaymentsExpansionRow(
     newAmount,
     handleNewAmountChange,
     updateAmountError,
-    handleRefundClick,
     handleConfirmRefund,
-    handleUpdateAmountClick,
     handleConfirmUpdateAmount,
     isUpdateAmountValid,
     handlePreviewReceipt,
+    onRefund: canRefundPayment ? handleRefundClick : undefined,
+    onUpdateAmount: canRefundPayment ? handleUpdateAmountClick : undefined,
     isLoading: !!props.invoice?.id && invoiceDetailQuery.isPending
   };
 }
+
+export type InvoicePaymentsExpansionRowHook = ReturnType<
+  typeof useInvoicePaymentsExpansionRow
+>;

@@ -1,28 +1,22 @@
 import type { FunctionArgs, FunctionReference } from "convex/server";
+import type { WarmupQueryRef } from "./refs";
 import type { WarmupEntry } from "./types";
 
-export type WarmupQuery = FunctionReference<"query", "public">;
+type WarmupQuery = FunctionReference<"query", "public">;
 
-export interface WarmupQueryRunner {
+export type WarmupQueryRunner = {
   runQuery<Query extends WarmupQuery>(
     query: Query,
     args: FunctionArgs<Query>,
   ): Promise<unknown>;
-}
+};
 
 export async function runWarmupQuery<Query extends WarmupQuery>(
   runner: WarmupQueryRunner,
   entries: WarmupEntry[],
-  ref: string,
+  ref: WarmupQueryRef,
   query: Query,
   args: FunctionArgs<Query>,
 ): Promise<void> {
-  const data = await runner.runQuery(query, args);
-  entries.push({ ref, args, data });
-}
-
-export function createClinicWarmupRunner(
-  runQuery: WarmupQueryRunner["runQuery"],
-): WarmupQueryRunner {
-  return { runQuery };
+  entries.push({ ref, args, data: await runner.runQuery(query, args) });
 }

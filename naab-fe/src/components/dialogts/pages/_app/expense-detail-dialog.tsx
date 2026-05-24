@@ -39,13 +39,11 @@ export function ExpenseDetailDialog(props: ExpenseDetailDialogProps) {
       open={expenseDetailDialog.isOpen}
       onOpenChange={(open) => {
         if (!open) {
-          expenseDetailDialog.handleClose();
+          expenseDetailDialog.closeDialog();
         }
       }}
       title={t('clinic.expenseDetail.title')}
       icon={ShoppingCartIcon}
-      isLoading={expenseDetailDialog.isLoading}
-      showContentLoadingOverlay
       maxWidth="md:max-w-[500px]"
       hideFooter
     >

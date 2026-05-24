@@ -1,28 +1,11 @@
 import { v } from "convex/values";
-import type { Doc, Id } from "./_generated/dataModel";
-import { clinicMutation, clinicQuery, type ClinicQueryCtx } from "./functions";
+import type { Doc } from "./_generated/dataModel";
+import { clinicMutation, clinicQuery } from "./functions";
 import { AppError, ERROR_CODES } from "./lib/errors";
-import type { BackendFilterNode, BackendFilterRule } from "./lib/listing";
-import {
-  buildMeta,
-  clampLimit,
-  clampPage,
-  compareStrings,
-  matchesFilterNode,
-  matchesNumberRule,
-  matchesStringRule,
-  parseFilterNode,
-  type ListMeta,
-  type SortOrder,
-} from "./lib/listing";
-import { formatInvoiceDisplayId } from "./lib/invoiceDisplay";
 import { PERMISSIONS } from "./lib/rbac/constants";
-import { sortOrderValidator as listSortOrderValidator } from "./lib/validators";
 import {
   requireDentistScopedAccess,
-  requireDentistScopedReadAccess,
 } from "./model/authz/owned";
-import { invoiceScopeFor } from "./model/authz/dentist";
 import { requireAccessiblePatient } from "./model/authz/patients";
 import { requireInvoice, requirePatient } from "./model/clinical/records";
 import {
@@ -30,483 +13,23 @@ import {
   resolveInvoiceOwnership,
   softDeleteInvoice,
 } from "./model/billing/invoices";
+import {
+  buildInvoiceDetailedPage,
+  getInvoiceReadModel,
+  invoiceDetailedPageArgs,
+} from "./model/billing/invoiceListing";
 import { refreshInvoiceSearchText } from "./model/billing/invoiceSearch";
 import { recomputeInvoice, recomputePatient } from "./model/billing/recompute";
-import {
-  buildInvoiceListRowModel,
-  buildInvoiceReadModel,
-  mapLegacyInvoiceStatus,
-} from "./model/readModels";
-import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
-
-type InvoiceReadModel = Awaited<ReturnType<typeof buildInvoiceReadModel>>;
-type InvoiceListRowModel = Awaited<ReturnType<typeof buildInvoiceListRowModel>>;
-type InvoiceSortBy =
-  | "createdAt"
-  | "invoiceNumber"
-  | "totalAmount"
-  | "balance"
-  | "status"
-  | "patientName"
-  | "address"
-  | "branchName"
-  | "dentistName";
-
-interface InvoiceListResponse {
-  data: InvoiceListRowModel[];
-  meta: ListMeta;
-}
-
-const listStatusValidator = v.union(
-  v.literal("pending"),
-  v.literal("partial"),
-  v.literal("paid"),
-);
-
-const listSortByValidator = v.union(
-  v.literal("createdAt"),
-  v.literal("invoiceNumber"),
-  v.literal("totalAmount"),
-  v.literal("balance"),
-  v.literal("status"),
-  v.literal("patientName"),
-  v.literal("address"),
-  v.literal("branchName"),
-  v.literal("dentistName"),
-);
-
-async function listVisibleInvoices(
-  ctx: ClinicQueryCtx,
-  options?: { search?: string; patientId?: Id<"patients"> },
-) {
-  const scope = invoiceScopeFor(ctx);
-  if (scope === "none") {
-    return [];
-  }
-  const searchTerm = normalizeSearchTerm(options?.search);
-
-  if (searchTerm) {
-    if (scope === "all") {
-      const invoices = options?.patientId
-        ? await ctx.db
-            .query("invoices")
-            .withSearchIndex("search_text", (q) =>
-              q
-                .search("searchText", searchTerm)
-                .eq("clinicId", ctx.clinicId)
-                .eq("deletedAt", undefined)
-                .eq("patientId", options.patientId!),
-            )
-            .collect()
-        : await ctx.db
-            .query("invoices")
-            .withSearchIndex("search_text", (q) =>
-              q
-                .search("searchText", searchTerm)
-                .eq("clinicId", ctx.clinicId)
-                .eq("deletedAt", undefined),
-            )
-            .collect();
-
-      return invoices.filter((invoice) => invoice.deletedAt === undefined);
-    }
-
-    if (ctx.dentistId === null) {
-      return [];
-    }
-
-    const invoices = options?.patientId
-      ? await ctx.db
-          .query("invoices")
-          .withSearchIndex("search_text", (q) =>
-            q
-              .search("searchText", searchTerm)
-              .eq("clinicId", ctx.clinicId)
-              .eq("deletedAt", undefined)
-              .eq("dentistId", ctx.dentistId!)
-              .eq("patientId", options.patientId!),
-          )
-          .collect()
-      : await ctx.db
-          .query("invoices")
-          .withSearchIndex("search_text", (q) =>
-            q
-              .search("searchText", searchTerm)
-              .eq("clinicId", ctx.clinicId)
-              .eq("deletedAt", undefined)
-              .eq("dentistId", ctx.dentistId!),
-          )
-          .collect();
-
-    return invoices.filter((invoice) => invoice.deletedAt === undefined);
-  }
-
-  if (scope === "all") {
-    if (options?.patientId) {
-      const invoices = await ctx.db
-        .query("invoices")
-        .withIndex("by_patient", (q) => q.eq("patientId", options.patientId!))
-        .collect();
-
-      return invoices.filter(
-        (invoice) =>
-          invoice.clinicId === ctx.clinicId && invoice.deletedAt === undefined,
-      );
-    }
-
-    const invoices = await ctx.db
-      .query("invoices")
-      .withIndex("by_clinic_created_at", (q) => q.eq("clinicId", ctx.clinicId))
-      .order("desc")
-      .collect();
-
-    return invoices.filter((invoice) => invoice.deletedAt === undefined);
-  }
-
-  if (ctx.dentistId === null) {
-    return [];
-  }
-  const dentistId = ctx.dentistId;
-
-  const invoices = options?.patientId
-    ? await ctx.db
-        .query("invoices")
-        .withIndex("by_patient", (q) => q.eq("patientId", options.patientId!))
-        .collect()
-    : await ctx.db
-        .query("invoices")
-        .withIndex("by_dentist", (q) => q.eq("dentistId", dentistId))
-        .collect();
-
-  return invoices.filter(
-    (invoice) =>
-      invoice.clinicId === ctx.clinicId &&
-      invoice.deletedAt === undefined &&
-      invoice.dentistId === dentistId,
-  );
-}
-
-async function getReadableInvoice(
-  ctx: ClinicQueryCtx,
-  invoiceId: Doc<"invoices">["_id"],
-) {
-  const invoice = await requireInvoice(ctx, ctx.clinicId, invoiceId);
-  requireDentistScopedReadAccess(
-    ctx,
-    invoice.dentistId,
-    PERMISSIONS.MY_INVOICES_READ,
-    PERMISSIONS.OTHER_INVOICES_READ,
-    ERROR_CODES.INVOICE_NOT_FOUND,
-  );
-
-  return invoice;
-}
-
-function matchesInvoiceSearch(
-  invoice: InvoiceListRowModel,
-  search: string | undefined,
-): boolean {
-  const needle = normalizeSearchTerm(search);
-  if (needle === null) {
-    return true;
-  }
-
-  const rawInvoiceNumber = String(invoice.invoiceNumber);
-
-  return searchTextIncludes(
-    [
-      rawInvoiceNumber,
-      formatInvoiceDisplayId(rawInvoiceNumber),
-      invoice.title,
-      invoice.patient?.fullName ?? "",
-      invoice.branchName ?? "",
-      invoice.billingPatient?.address ?? "",
-      invoice.dentistName ?? "",
-      invoice.visitDetails?.dentistName ?? "",
-    ].join(" "),
-    needle,
-  );
-}
-
-function canUseRawInvoiceFilterNode(node: BackendFilterNode | null): boolean {
-  if (node === null) {
-    return true;
-  }
-  if (node.kind === "rule") {
-    switch (node.field) {
-      case "invoiceNumber":
-      case "status":
-      case "totalAmount":
-      case "balance":
-        return true;
-      case "title":
-      case "patientName":
-      default:
-        return false;
-    }
-  }
-
-  return node.children.every((child) => canUseRawInvoiceFilterNode(child));
-}
-
-function matchesRawInvoiceRule(
-  invoice: Doc<"invoices">,
-  rule: BackendFilterRule,
-): boolean {
-  switch (rule.field) {
-    case "invoiceNumber":
-      return matchesStringRule(
-        String(invoice.invoiceNumber),
-        rule.operator,
-        rule.value,
-      );
-    case "status":
-      return matchesStringRule(
-        mapLegacyInvoiceStatus(invoice) ?? "pending",
-        rule.operator,
-        rule.value,
-      );
-    case "totalAmount":
-      return matchesNumberRule(invoice.totalAmount, rule.operator, rule.value);
-    case "balance": {
-      const balance = invoice.totalAmount - invoice.paidAmount;
-      return matchesNumberRule(balance, rule.operator, rule.value);
-    }
-    default:
-      return true;
-  }
-}
-
-function compareRawInvoices(
-  left: Doc<"invoices">,
-  right: Doc<"invoices">,
-  sortBy: InvoiceSortBy | undefined,
-  sortOrder: SortOrder,
-): number {
-  if (!sortBy || sortBy === "createdAt") {
-    const diff = left.createdAt - right.createdAt;
-    return sortOrder === "asc" ? diff : -diff;
-  }
-
-  switch (sortBy) {
-    case "invoiceNumber":
-      return compareStrings(
-        String(left.invoiceNumber),
-        String(right.invoiceNumber),
-        sortOrder,
-      );
-    case "totalAmount": {
-      const diff = left.totalAmount - right.totalAmount;
-      return sortOrder === "asc" ? diff : -diff;
-    }
-    case "balance": {
-      const diff =
-        left.totalAmount -
-        left.paidAmount -
-        (right.totalAmount - right.paidAmount);
-      return sortOrder === "asc" ? diff : -diff;
-    }
-    case "status":
-      return compareStrings(
-        mapLegacyInvoiceStatus(left) ?? "pending",
-        mapLegacyInvoiceStatus(right) ?? "pending",
-        sortOrder,
-      );
-    case "patientName":
-    case "address":
-    case "branchName":
-    case "dentistName":
-    default: {
-      const diff = left.createdAt - right.createdAt;
-      return sortOrder === "asc" ? diff : -diff;
-    }
-  }
-}
-
-function matchesInvoiceRule(
-  invoice: InvoiceListRowModel,
-  rule: BackendFilterRule,
-): boolean {
-  switch (rule.field) {
-    case "invoiceNumber":
-      return matchesStringRule(
-        invoice.invoiceNumber,
-        rule.operator,
-        rule.value,
-      );
-    case "title":
-      return matchesStringRule(invoice.title, rule.operator, rule.value);
-    case "status":
-      return matchesStringRule(invoice.status, rule.operator, rule.value);
-    case "totalAmount":
-      return matchesNumberRule(
-        Number(invoice.totalAmount),
-        rule.operator,
-        rule.value,
-      );
-    case "balance":
-      return matchesNumberRule(
-        Number(invoice.balance),
-        rule.operator,
-        rule.value,
-      );
-    case "patientName":
-      return matchesStringRule(
-        invoice.patient?.fullName ?? null,
-        rule.operator,
-        rule.value,
-      );
-    default:
-      return true;
-  }
-}
-
-function compareInvoices(
-  left: InvoiceListRowModel,
-  right: InvoiceListRowModel,
-  sortBy: InvoiceSortBy | undefined,
-  sortOrder: SortOrder,
-): number {
-  if (!sortBy) {
-    return sortOrder === "asc"
-      ? left.createdAt.localeCompare(right.createdAt)
-      : right.createdAt.localeCompare(left.createdAt);
-  }
-
-  switch (sortBy) {
-    case "invoiceNumber":
-      return compareStrings(left.invoiceNumber, right.invoiceNumber, sortOrder);
-    case "totalAmount": {
-      const diff = Number(left.totalAmount) - Number(right.totalAmount);
-      return sortOrder === "asc" ? diff : -diff;
-    }
-    case "balance": {
-      const diff = Number(left.balance) - Number(right.balance);
-      return sortOrder === "asc" ? diff : -diff;
-    }
-    case "status":
-      return compareStrings(left.status, right.status, sortOrder);
-    case "patientName":
-      return compareStrings(
-        left.patient?.fullName ?? "",
-        right.patient?.fullName ?? "",
-        sortOrder,
-      );
-    case "address":
-    case "branchName":
-      return compareStrings(
-        left.branchName ?? "",
-        right.branchName ?? "",
-        sortOrder,
-      );
-    case "dentistName":
-      return compareStrings(
-        left.dentistName ?? left.visitDetails?.dentistName ?? "",
-        right.dentistName ?? right.visitDetails?.dentistName ?? "",
-        sortOrder,
-      );
-    case "createdAt":
-    default:
-      return sortOrder === "asc"
-        ? left.createdAt.localeCompare(right.createdAt)
-        : right.createdAt.localeCompare(left.createdAt);
-  }
-}
+import { buildInvoiceReadModel } from "./model/readModels";
 
 export const listDetailedPage = clinicQuery({
-  args: {
-    page: v.optional(v.number()),
-    limit: v.optional(v.number()),
-    patientId: v.optional(v.id("patients")),
-    status: v.optional(listStatusValidator),
-    search: v.optional(v.string()),
-    filter: v.optional(v.string()),
-    sortBy: v.optional(listSortByValidator),
-    sortOrder: v.optional(listSortOrderValidator),
-  },
-  handler: async (ctx, args): Promise<InvoiceListResponse> => {
+  args: invoiceDetailedPageArgs,
+  handler: async (ctx, args) => {
     if (args.patientId !== undefined) {
       await requireAccessiblePatient(ctx, args.patientId);
     }
 
-    const page = clampPage(args.page);
-    const limit =
-      args.limit === undefined && args.page === undefined
-        ? Number.MAX_SAFE_INTEGER
-        : clampLimit(args.limit, 10);
-    const sortOrder = args.sortOrder ?? "desc";
-    const filterNode = parseFilterNode(args.filter);
-    const sortBy = args.sortBy;
-
-    const useFastPath =
-      normalizeSearchTerm(args.search) === null &&
-      canUseRawInvoiceFilterNode(filterNode) &&
-      sortBy !== "patientName" &&
-      sortBy !== "address" &&
-      sortBy !== "branchName" &&
-      sortBy !== "dentistName";
-
-    if (useFastPath) {
-      let invoices = await listVisibleInvoices(ctx, {
-        patientId: args.patientId,
-      });
-      const filtered = invoices.filter(
-        (invoice) =>
-          (args.status === undefined ||
-            (mapLegacyInvoiceStatus(invoice) ?? "pending") === args.status) &&
-          matchesFilterNode(invoice, filterNode, matchesRawInvoiceRule),
-      );
-      const sorted = [...filtered].sort((left, right) =>
-        compareRawInvoices(left, right, sortBy, sortOrder),
-      );
-      const offset = (page - 1) * limit;
-      const pageDocs =
-        limit === Number.MAX_SAFE_INTEGER
-          ? sorted
-          : sorted.slice(offset, offset + limit);
-      const data = await Promise.all(
-        pageDocs.map((invoice) => buildInvoiceListRowModel(ctx, invoice)),
-      );
-      const metaLimit =
-        limit === Number.MAX_SAFE_INTEGER
-          ? Math.max(filtered.length, 1)
-          : limit;
-
-      return {
-        data,
-        meta: buildMeta(filtered.length, page, metaLimit),
-      };
-    }
-
-    const searchTerm = normalizeSearchTerm(args.search);
-    const scopedInvoices = await listVisibleInvoices(ctx, {
-      search: args.search,
-      patientId: args.patientId,
-    });
-    const detailedInvoices = await Promise.all(
-      scopedInvoices.map((invoice) => buildInvoiceListRowModel(ctx, invoice)),
-    );
-    const filtered = detailedInvoices.filter(
-      (invoice) =>
-        (args.status === undefined || invoice.status === args.status) &&
-        (searchTerm !== null || matchesInvoiceSearch(invoice, args.search)) &&
-        matchesFilterNode(invoice, filterNode, matchesInvoiceRule),
-    );
-    const sorted = [...filtered].sort((left, right) =>
-      compareInvoices(left, right, args.sortBy, sortOrder),
-    );
-    const offset = (page - 1) * limit;
-    const data =
-      limit === Number.MAX_SAFE_INTEGER
-        ? sorted
-        : sorted.slice(offset, offset + limit);
-    const metaLimit =
-      limit === Number.MAX_SAFE_INTEGER ? Math.max(sorted.length, 1) : limit;
-
-    return {
-      data,
-      meta: buildMeta(filtered.length, page, metaLimit),
-    };
+    return buildInvoiceDetailedPage(ctx, args);
   },
 });
 
@@ -514,11 +37,7 @@ export const getDetailed = clinicQuery({
   args: {
     invoiceId: v.id("invoices"),
   },
-  handler: async (ctx, args) => {
-    const invoice = await getReadableInvoice(ctx, args.invoiceId);
-
-    return await buildInvoiceReadModel(ctx, invoice);
-  },
+  handler: (ctx, args) => getInvoiceReadModel(ctx, args.invoiceId),
 });
 
 export const updateBillingPatient = clinicMutation({
@@ -569,7 +88,7 @@ export const updateBillingPatient = clinicMutation({
 
     const updated = await requireInvoice(ctx, ctx.clinicId, invoice._id);
 
-    return await buildInvoiceReadModel(ctx, updated);
+    return buildInvoiceReadModel(ctx, updated);
   },
 });
 
@@ -620,6 +139,7 @@ export const remove = clinicMutation({
     await softDeleteInvoice(ctx, invoice._id);
     await recomputeInvoice(ctx, ctx.clinicId, invoice._id, ctx.userId);
     await recomputePatient(ctx, ctx.clinicId, invoice.patientId);
+
     return { invoiceId: invoice._id };
   },
 });

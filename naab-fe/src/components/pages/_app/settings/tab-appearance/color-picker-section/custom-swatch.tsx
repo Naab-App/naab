@@ -8,7 +8,7 @@ import type {
   ColorPickerSectionHook,
   VisibleCustomColor
 } from '@/hooks/pages/_app/settings/color-picker-section';
-import { getContrastForeground } from '@/utils/common/apply-preferences';
+import { useCustomSwatch } from '@/hooks/pages/_app/settings/tab-appearance/custom-swatch';
 import { cn } from '@/utils/common/cn';
 
 interface CustomSwatchProps {
@@ -18,37 +18,26 @@ interface CustomSwatchProps {
 }
 
 export function CustomSwatch(props: CustomSwatchProps) {
-  const isStarred = props.customColor.source === 'starred';
-  const customSwatchForeground = getContrastForeground(props.customColor.color);
+  const customSwatch = useCustomSwatch(props);
 
   return (
     <SwatchFrame
       className="group"
       selectionColor={props.customColor.color}
-      ref={(element) => {
-        props.colorPickerSection.registerAnchorElement(
-          props.customColor.anchorKey,
-          element
-        );
-      }}
+      ref={customSwatch.registerAnchor}
     >
       <Button
         type="button"
         variant="ghost"
         size="equal"
         roundness="full"
-        onClick={(event) => {
-          props.colorPickerSection.handleCustomColorClick(
-            props.customColor,
-            event
-          );
-        }}
+        onClick={customSwatch.handleClick}
         className={cn(
           swatchButtonMotionClassName,
-          !isStarred &&
+          !customSwatch.isStarred &&
             cn(
               'border-2 border-dashed',
-              customSwatchForeground === '#ffffff'
+              customSwatch.customSwatchForeground === '#ffffff'
                 ? 'border-white/50'
                 : 'border-black/20'
             )
@@ -61,14 +50,14 @@ export function CustomSwatch(props: CustomSwatchProps) {
           <CheckIcon
             className="size-4"
             weight="bold"
-            style={{ color: customSwatchForeground }}
+            style={{ color: customSwatch.customSwatchForeground }}
           />
         ) : (
-          isStarred && (
+          customSwatch.isStarred && (
             <PencilSimpleIcon
               className="size-3.5 opacity-0 group-hover:opacity-70 transition-opacity"
               weight="bold"
-              style={{ color: customSwatchForeground }}
+              style={{ color: customSwatch.customSwatchForeground }}
             />
           )
         )}

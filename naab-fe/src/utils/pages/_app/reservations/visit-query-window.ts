@@ -1,17 +1,12 @@
 import type { CalendarView } from '@/@types/common/big-calendar';
-import { getReservationsInitialVisitListParams } from '@naab/shared/warmup-reservations';
 import { addDays, addMonths, startOfDay, startOfMonth } from 'date-fns';
 
 export type ReservationsCalendarView = Exclude<CalendarView, 'range'>;
-
-export { getReservationsInitialVisitListParams };
 
 export function getVisitQueryWindow(
   selectedDate: Date,
   view: ReservationsCalendarView
 ): { start: Date; end: Date } {
-  const dayStart = startOfDay(selectedDate);
-
   if (view === 'month') {
     const monthStart = startOfMonth(selectedDate);
 
@@ -20,6 +15,8 @@ export function getVisitQueryWindow(
       end: addDays(addMonths(monthStart, 1), 1)
     };
   }
+
+  const dayStart = startOfDay(selectedDate);
 
   return {
     start: addDays(dayStart, -1),

@@ -16,19 +16,20 @@ function truncateForWhatsAppUrl(text: string): string {
   return `${text.slice(0, WHATSAPP_TEXT_MAX_LENGTH - 1)}…`;
 }
 
-export function openWhatsApp() {
-  const digits = whatsappDigits(WHATSAPP_NUMBER);
-  if (digits) {
-    window.open(`https://wa.me/${digits}`, '_blank', 'noopener,noreferrer');
-  }
-}
-
-export function openWhatsAppWithText(fullMessage: string): void {
+function openWhatsAppUrl(path: string): void {
   const digits = whatsappDigits(WHATSAPP_NUMBER);
   if (!digits) {
     return;
   }
+
+  window.open(`https://wa.me/${digits}${path}`, '_blank', 'noopener,noreferrer');
+}
+
+export function openWhatsApp() {
+  openWhatsAppUrl('');
+}
+
+export function openWhatsAppWithText(fullMessage: string): void {
   const text = truncateForWhatsAppUrl(fullMessage);
-  const url = `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
-  window.open(url, '_blank', 'noopener,noreferrer');
+  openWhatsAppUrl(`?text=${encodeURIComponent(text)}`);
 }

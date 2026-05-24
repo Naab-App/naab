@@ -1,24 +1,32 @@
 import type { Id } from "../_generated/dataModel";
 import { normaliseImageContentType } from "../model/storage";
 
-export function extensionForImageContentType(contentType: string): string {
+const IMAGE_EXT: Record<string, string> = {
+  "image/jpeg": ".jpg",
+  "image/png": ".png",
+  "image/webp": ".webp",
+  "image/gif": ".gif",
+};
+
+function imageExtension(contentType: string): string {
   const normalized = normaliseImageContentType(contentType);
-  switch (normalized) {
-    case "image/jpeg":
-      return ".jpg";
-    case "image/png":
-      return ".png";
-    case "image/webp":
-      return ".webp";
-    case "image/gif":
-      return ".gif";
-    default:
-      return "";
-  }
+  return normalized ? (IMAGE_EXT[normalized] ?? "") : "";
 }
 
-export function randomObjectId(): string {
-  return crypto.randomUUID();
+function clinicKey(
+  clinicId: Id<"clinics">,
+  path: string,
+  contentType?: string,
+): string {
+  const base = `clinics/${clinicId}/${path}/${crypto.randomUUID()}`;
+  return contentType === undefined ? base : `${base}${imageExtension(contentType)}`;
+}
+
+function patientAttachmentPrefix(
+  clinicId: Id<"clinics">,
+  patientId: Id<"patients">,
+): string {
+  return `clinics/${clinicId}/patients/${patientId}/attachments/`;
 }
 
 export function buildUserAvatarKey(
@@ -26,16 +34,14 @@ export function buildUserAvatarKey(
   userId: Id<"users">,
   contentType: string,
 ): string {
-  const ext = extensionForImageContentType(contentType);
-  return `clinics/${clinicId}/users/${userId}/avatar/${randomObjectId()}${ext}`;
+  return clinicKey(clinicId, `users/${userId}/avatar`, contentType);
 }
 
 export function buildClinicLogoKey(
   clinicId: Id<"clinics">,
   contentType: string,
 ): string {
-  const ext = extensionForImageContentType(contentType);
-  return `clinics/${clinicId}/brand/logo/${randomObjectId()}${ext}`;
+  return clinicKey(clinicId, "brand/logo", contentType);
 }
 
 export function buildPatientPhotoKey(
@@ -43,23 +49,21 @@ export function buildPatientPhotoKey(
   patientId: Id<"patients">,
   contentType: string,
 ): string {
-  const ext = extensionForImageContentType(contentType);
-  return `clinics/${clinicId}/patients/${patientId}/profile-photo/${randomObjectId()}${ext}`;
+  return clinicKey(clinicId, `patients/${patientId}/profile-photo`, contentType);
 }
 
 export function buildStockImageKey(
   clinicId: Id<"clinics">,
   contentType: string,
 ): string {
-  const ext = extensionForImageContentType(contentType);
-  return `clinics/${clinicId}/stock/images/${randomObjectId()}${ext}`;
+  return clinicKey(clinicId, "stock/images", contentType);
 }
 
 export function buildPatientAttachmentKey(
   clinicId: Id<"clinics">,
   patientId: Id<"patients">,
 ): string {
-  return `clinics/${clinicId}/patients/${patientId}/attachments/${randomObjectId()}`;
+  return `${patientAttachmentPrefix(clinicId, patientId)}${crypto.randomUUID()}`;
 }
 
 export function isPatientAttachmentStorageKey(
@@ -67,15 +71,13 @@ export function isPatientAttachmentStorageKey(
   clinicId: Id<"clinics">,
   patientId: Id<"patients">,
 ): boolean {
-  return storageId.startsWith(
-    `clinics/${clinicId}/patients/${patientId}/attachments/`,
-  );
+  return storageId.startsWith(patientAttachmentPrefix(clinicId, patientId));
 }
 
 export function buildBugReportReplayKey(clinicId: Id<"clinics">): string {
-  return `clinics/${clinicId}/bug-replays/${randomObjectId()}`;
+  return clinicKey(clinicId, "bug-replays");
 }
 
 export function buildGoogleAvatarImportKey(userId: Id<"users">): string {
-  return `users/${userId}/google-avatar/${randomObjectId()}`;
+  return `users/${userId}/google-avatar/${crypto.randomUUID()}`;
 }

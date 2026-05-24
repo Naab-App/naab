@@ -20,18 +20,17 @@ function AccordionItem(props: AccordionPrimitive.Item.Props) {
         className
       )}
       data-slot="accordion-item"
-      {...itemProps}
       style={{ direction }}
+      {...itemProps}
     />
   );
 }
 
 function AccordionTrigger(props: AccordionPrimitive.Trigger.Props) {
   const { className, children, ...triggerProps } = props;
-  const direction = useDirection();
 
   return (
-    <AccordionPrimitive.Header className="flex" style={{ direction }}>
+    <AccordionPrimitive.Header className="flex">
       <AccordionPrimitive.Trigger
         className={cn(
           'group flex flex-1 cursor-pointer items-center justify-between gap-4 rounded-md py-4 text-start font-medium text-sm outline-none transition-all focus-visible:ring-[3px] focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-64',
@@ -41,9 +40,9 @@ function AccordionTrigger(props: AccordionPrimitive.Trigger.Props) {
         {...triggerProps}
       >
         {children}
-        <div className="size-6 rounded-md bg-muted flex items-center justify-center">
-          <CaretDownIcon className="pointer-events-none size-4 shrink-0 text-text-secondary transition-transform duration-200 ease-in-out group-data-panel-open:-scale-y-100" />
-        </div>
+        <span className="flex size-6 shrink-0 items-center justify-center rounded-md bg-muted">
+          <CaretDownIcon className="pointer-events-none size-4 text-text-secondary transition-transform duration-200 ease-in-out group-data-panel-open:-scale-y-100" />
+        </span>
       </AccordionPrimitive.Trigger>
     </AccordionPrimitive.Header>
   );
@@ -58,7 +57,7 @@ function AccordionPanel(props: AccordionPrimitive.Panel.Props) {
       data-slot="accordion-panel"
       {...panelProps}
     >
-      <div className={cn('pt-0 pb-4', className)}>{children}</div>
+      <div className={cn('pb-4', className)}>{children}</div>
     </AccordionPrimitive.Panel>
   );
 }

@@ -4,8 +4,7 @@ import type {
   DentistEarning,
   DentistSortBy,
   RecentTransaction,
-  TransactionSortBy,
-  TreasuryQueryParams
+  TransactionSortBy
 } from '@/lib/convex/data/treasury';
 import {
   mapConvexTreasurySummaryToResponse,
@@ -15,7 +14,6 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import {
   FINANCE_DENTIST_SORT_MAPPING,
   FINANCE_TRANSACTION_SORT_MAPPING,
-  buildFinanceDataTableProps,
   buildFinanceSummaryQueryParams
 } from '@/hooks/common/finance-summary-tables';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
@@ -60,8 +58,8 @@ export function useTreasuryPage() {
   const transactionFilterParam =
     tabFilter === 'transactions' ? filters : undefined;
 
-  const dentistFilterFields = useTableFilterFields(dentistColumns, []);
-  const transactionFilterFields = useTableFilterFields(transactionColumns, []);
+  const dentistFilterFields = useTableFilterFields(dentistColumns);
+  const transactionFilterFields = useTableFilterFields(transactionColumns);
 
   const dentistTableFilters = useServerAdvancedFilters({
     fields: dentistFilterFields,
@@ -79,11 +77,7 @@ export function useTreasuryPage() {
   });
 
   const summaryQueryParams = useMemo(() => {
-    return buildFinanceSummaryQueryParams<
-      DentistSortBy,
-      TransactionSortBy,
-      TreasuryQueryParams
-    >({
+    return buildFinanceSummaryQueryParams<DentistSortBy, TransactionSortBy>({
       isDentistTabActive: tabFilter === 'top-doctors',
       dentistSearch,
       transactionSearch,
@@ -164,7 +158,7 @@ export function useTreasuryPage() {
 
   const dentistDataTableProps = useMemo(
     (): DataTablePageProps<DentistEarning, unknown> =>
-      buildFinanceDataTableProps({
+      ({
         tableId: 'treasury-top-doctors',
         columns: dentistColumns,
         data: dentistsData,
@@ -196,7 +190,7 @@ export function useTreasuryPage() {
 
   const transactionDataTableProps = useMemo(
     (): DataTablePageProps<RecentTransaction, unknown> =>
-      buildFinanceDataTableProps({
+      ({
         tableId: 'treasury-transactions',
         columns: transactionColumns,
         data: transactionsData,

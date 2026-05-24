@@ -1,11 +1,13 @@
 import {
   type FormEventHandler,
+  type KeyboardEvent,
+  type RefObject,
   useCallback,
   useEffect,
   useRef,
   useState
 } from 'react';
-import type { FieldError, FieldValues, UseFormReturn } from 'react-hook-form';
+import type { FieldError, FieldPath, FieldValues, UseFormReturn } from 'react-hook-form';
 import { useFormContext, useFormState } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
@@ -20,53 +22,50 @@ import {
 } from '@/utils/common/form-error-focus';
 import { collectFieldErrorEntries } from '@/utils/common/form-error-tree';
 
-function getFormErrorFocusSignature(
-  entries: ReturnType<typeof collectFieldErrorEntries>
-): string {
-  return entries
-    .map((entry) => {
-      const message =
-        typeof entry.error.message === 'string' ? entry.error.message : '';
-      const type = typeof entry.error.type === 'string' ? entry.error.type : '';
+function hasTranslationKey(error: FieldError): boolean {
+  return typeof error.types?.i18nKey === 'string';
+}
 
-      return `${entry.path}:${type}:${message}`;
-    })
-    .sort()
-    .join('|');
+function collectRetainableSubmitErrors(value: unknown): RetainedSubmitErrors {
+  return Object.fromEntries(
+    collectFieldErrorEntries(value)
+      .filter(
+        (entry) =>
+          entry.error.type === 'server' || entry.error.type === 'manual'
+      )
+      .map((entry) => [entry.path, entry.error])
+  );
+}
+
+function retainableErrorsOrNull(errors: unknown): RetainedSubmitErrors | null {
+  const retained = collectRetainableSubmitErrors(errors);
+
+  return Object.keys(retained).length > 0 ? retained : null;
 }
 
 function FormErrorFocus(props: {
-  formRef: React.RefObject<HTMLFormElement | null>;
+  formRef: RefObject<HTMLFormElement | null>;
 }) {
   const form = useFormContext();
   const { submitCount, errors } = useFormState();
-  const focusedSubmitCountRef = useRef(0);
-  const previousFocusSignatureRef = useRef('');
+  const lastFocusedSubmitCountRef = useRef(0);
 
   useEffect(() => {
+    if (submitCount === 0) {
+      return;
+    }
+
     const errorEntries = collectFieldErrorEntries(errors);
-    if (submitCount === 0 || errorEntries.length === 0) {
-      previousFocusSignatureRef.current = '';
-
+    if (
+      errorEntries.length === 0 ||
+      lastFocusedSubmitCountRef.current === submitCount
+    ) {
       return;
     }
 
-    if (focusedSubmitCountRef.current === submitCount) {
-      return;
-    }
-
-    const focusSignature = `${submitCount}:${getFormErrorFocusSignature(
-      errorEntries
-    )}`;
-    if (focusSignature === previousFocusSignatureRef.current) {
-      return;
-    }
-
-    previousFocusSignatureRef.current = focusSignature;
-    focusedSubmitCountRef.current = submitCount;
+    lastFocusedSubmitCountRef.current = submitCount;
     const fieldNames = errorEntries.map((entry) => entry.path);
     const formElement = props.formRef.current;
-
     const cancelScheduled = scheduleFocusFirstFormError(
       formElement,
       fieldNames
@@ -86,9 +85,7 @@ function FormErrorFocus(props: {
 
       try {
         form.setFocus(fieldNames[0]);
-      } catch {
-        void 0;
-      }
+      } catch {}
     }, 0);
 
     return () => {
@@ -98,47 +95,6 @@ function FormErrorFocus(props: {
   }, [errors, form, props.formRef, submitCount]);
 
   return null;
-}
-
-function hasTranslationKey(error: FieldError): boolean {
-  const errorTypes = error.types;
-  if (!errorTypes || typeof errorTypes !== 'object') {
-    return false;
-  }
-
-  return 'i18nKey' in errorTypes && typeof errorTypes.i18nKey === 'string';
-}
-
-function collectRevalidatableErrorFields(
-  value: unknown,
-  parentPath = ''
-): string[] {
-  return collectFieldErrorEntries(value, parentPath)
-    .filter((entry) => !hasTranslationKey(entry.error))
-    .map((entry) => entry.path);
-}
-
-function isRetainableSubmitError(error: FieldError): boolean {
-  return error.type === 'server' || error.type === 'manual';
-}
-
-function collectRetainableSubmitErrors(
-  value: unknown,
-  parentPath = ''
-): RetainedSubmitErrors {
-  return collectFieldErrorEntries(
-    value,
-    parentPath
-  ).reduce<RetainedSubmitErrors>((acc, entry) => {
-    if (!isRetainableSubmitError(entry.error)) {
-      return acc;
-    }
-
-    return {
-      ...acc,
-      [entry.path]: entry.error
-    };
-  }, {});
 }
 
 function FormErrorLocaleSync() {
@@ -158,14 +114,14 @@ function FormErrorLocaleSync() {
       return;
     }
 
-    const fieldsToRefresh = collectRevalidatableErrorFields(errors).filter(
-      (v) => !!v
-    );
+    const fieldsToRefresh = collectFieldErrorEntries(errors)
+      .filter((entry) => !hasTranslationKey(entry.error))
+      .map((entry) => entry.path);
     if (fieldsToRefresh.length === 0) {
       return;
     }
 
-    void form.trigger(fieldsToRefresh as never);
+    void form.trigger(fieldsToRefresh as FieldPath<FieldValues>[]);
   }, [currentLanguage, errors, form, isSubmitting, isValidating]);
 
   return null;
@@ -195,7 +151,7 @@ export function Form<T extends FieldValues>(props: FormWrapperProps<T>) {
   }, []);
 
   const handleKeyDown = useCallback(
-    (event: React.KeyboardEvent<HTMLFormElement>) => {
+    (event: KeyboardEvent<HTMLFormElement>) => {
       if ((event.ctrlKey || event.metaKey) && event.key === 'Enter') {
         event.preventDefault();
         event.currentTarget.requestSubmit();
@@ -210,20 +166,15 @@ export function Form<T extends FieldValues>(props: FormWrapperProps<T>) {
         return;
       }
 
-      const submitToken = submitTokenRef.current + 1;
-      submitTokenRef.current = submitToken;
+      const submitToken = ++submitTokenRef.current;
 
       if (settleFrameRef.current !== null) {
         cancelAnimationFrame(settleFrameRef.current);
         settleFrameRef.current = null;
       }
 
-      const previousErrors = collectRetainableSubmitErrors(
-        props.form.formState.errors
-      );
-
       setRetainedSubmitErrors(
-        Object.keys(previousErrors).length > 0 ? previousErrors : null
+        retainableErrorsOrNull(props.form.formState.errors)
       );
 
       try {
@@ -236,12 +187,8 @@ export function Form<T extends FieldValues>(props: FormWrapperProps<T>) {
             return;
           }
 
-          const latestErrors = collectRetainableSubmitErrors(
-            props.form.formState.errors
-          );
-
           setRetainedSubmitErrors(
-            Object.keys(latestErrors).length > 0 ? latestErrors : null
+            retainableErrorsOrNull(props.form.formState.errors)
           );
 
           settleFrameRef.current = requestAnimationFrame(() => {

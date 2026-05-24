@@ -1,20 +1,16 @@
 import type { RtlScrollBehavior } from '@/@types/common/utils/rtl-scroll';
 
-let rtlScrollBehaviorCache: RtlScrollBehavior | null = null;
+export const SCROLL_EDGE_EPSILON = 2;
 
-const SCROLL_EDGE_EPSILON = 2;
+let rtlScrollBehaviorCache: RtlScrollBehavior | null = null;
 
 function detectRtlScrollBehavior(): RtlScrollBehavior {
   if (rtlScrollBehaviorCache) return rtlScrollBehaviorCache;
   if (typeof document === 'undefined') return 'default';
 
   const scrollContainer = document.createElement('div');
-  scrollContainer.style.width = '4px';
-  scrollContainer.style.height = '1px';
-  scrollContainer.style.position = 'absolute';
-  scrollContainer.style.top = '-9999px';
-  scrollContainer.style.overflow = 'scroll';
-  scrollContainer.style.direction = 'rtl';
+  scrollContainer.style.cssText =
+    'width:4px;height:1px;position:absolute;top:-9999px;overflow:scroll;direction:rtl';
 
   const content = document.createElement('div');
   content.style.width = '8px';
@@ -22,15 +18,17 @@ function detectRtlScrollBehavior(): RtlScrollBehavior {
   scrollContainer.appendChild(content);
   document.body.appendChild(scrollContainer);
 
-  if (scrollContainer.scrollLeft > 0) {
-    rtlScrollBehaviorCache = 'default';
-  } else {
-    scrollContainer.scrollLeft = 1;
-    rtlScrollBehaviorCache =
-      scrollContainer.scrollLeft === 0 ? 'negative' : 'reverse';
+  try {
+    if (scrollContainer.scrollLeft > 0) {
+      rtlScrollBehaviorCache = 'default';
+    } else {
+      scrollContainer.scrollLeft = 1;
+      rtlScrollBehaviorCache =
+        scrollContainer.scrollLeft === 0 ? 'negative' : 'reverse';
+    }
+  } finally {
+    scrollContainer.remove();
   }
-
-  document.body.removeChild(scrollContainer);
 
   return rtlScrollBehaviorCache;
 }
@@ -39,49 +37,36 @@ export function getMaxScrollLeft(container: HTMLElement): number {
   return Math.max(0, container.scrollWidth - container.clientWidth);
 }
 
-function normalizeRtlScrollLeft(
-  rawScrollLeft: number,
+function transformRtlScrollLeft(
+  value: number,
   maxScrollLeft: number,
-  rtlBehavior: RtlScrollBehavior
+  behavior: RtlScrollBehavior,
+  toNormalized: boolean
 ): number {
-  switch (rtlBehavior) {
+  switch (behavior) {
     case 'negative':
-      return rawScrollLeft + maxScrollLeft;
+      return toNormalized ? value + maxScrollLeft : value - maxScrollLeft;
     case 'reverse':
-      return maxScrollLeft - rawScrollLeft;
+      return maxScrollLeft - value;
     default:
-      return rawScrollLeft;
+      return value;
   }
 }
 
-function getRawRtlScrollLeft(
-  normalizedScrollLeft: number,
-  maxScrollLeft: number,
-  rtlBehavior: RtlScrollBehavior
-): number {
-  switch (rtlBehavior) {
-    case 'negative':
-      return normalizedScrollLeft - maxScrollLeft;
-    case 'reverse':
-      return maxScrollLeft - normalizedScrollLeft;
-    default:
-      return normalizedScrollLeft;
-  }
+function isRtlContainer(container: HTMLElement): boolean {
+  return getComputedStyle(container).direction === 'rtl';
 }
 
 export function getNormalizedScrollLeft(container: HTMLElement): number {
   const maxScrollLeft = getMaxScrollLeft(container);
   if (maxScrollLeft <= SCROLL_EDGE_EPSILON) return 0;
+  if (!isRtlContainer(container)) return container.scrollLeft;
 
-  const direction = getComputedStyle(container).direction;
-  if (direction !== 'rtl') return container.scrollLeft;
-
-  const rtlBehavior = detectRtlScrollBehavior();
-
-  return normalizeRtlScrollLeft(
+  return transformRtlScrollLeft(
     container.scrollLeft,
     maxScrollLeft,
-    rtlBehavior
+    detectRtlScrollBehavior(),
+    true
   );
 }
 
@@ -90,16 +75,16 @@ export function getRawScrollLeft(
   normalizedScrollLeft: number
 ): number {
   const maxScrollLeft = getMaxScrollLeft(container);
-  const clampedScrollLeft = Math.min(
+  const clamped = Math.min(
     maxScrollLeft,
     Math.max(0, normalizedScrollLeft)
   );
-  const direction = getComputedStyle(container).direction;
-  if (direction !== 'rtl') return clampedScrollLeft;
+  if (!isRtlContainer(container)) return clamped;
 
-  const rtlBehavior = detectRtlScrollBehavior();
-
-  return getRawRtlScrollLeft(clampedScrollLeft, maxScrollLeft, rtlBehavior);
+  return transformRtlScrollLeft(
+    clamped,
+    maxScrollLeft,
+    detectRtlScrollBehavior(),
+    false
+  );
 }
-
-export { SCROLL_EDGE_EPSILON };

@@ -2,19 +2,14 @@ import { scheduleFocusFirstFormError } from '@/utils/common/form-error-focus';
 
 let cleanupGlobalFormErrorFocus: (() => void) | null = null;
 
-function getSubmittedForm(event: Event): HTMLFormElement | null {
-  const target = event.target;
-
-  return target instanceof HTMLFormElement ? target : null;
-}
-
 export function installGlobalFormErrorFocus(): () => void {
   if (cleanupGlobalFormErrorFocus) {
     return cleanupGlobalFormErrorFocus;
   }
 
   const handleSubmit = (event: Event) => {
-    const formElement = getSubmittedForm(event);
+    const formElement =
+      event.target instanceof HTMLFormElement ? event.target : null;
     if (
       !formElement ||
       formElement.getAttribute('data-error-autofocus') === 'false'
@@ -27,12 +22,14 @@ export function installGlobalFormErrorFocus(): () => void {
     });
   };
 
-  document.addEventListener('submit', handleSubmit, false);
+  document.addEventListener('submit', handleSubmit);
 
-  cleanupGlobalFormErrorFocus = () => {
-    document.removeEventListener('submit', handleSubmit, false);
+  const uninstall = () => {
+    document.removeEventListener('submit', handleSubmit);
     cleanupGlobalFormErrorFocus = null;
   };
 
-  return cleanupGlobalFormErrorFocus;
+  cleanupGlobalFormErrorFocus = uninstall;
+
+  return uninstall;
 }

@@ -6,8 +6,6 @@ const STATUS_COLOR_MAP: Partial<Record<VisitStatus, EventColor>> = {
   scheduled: 'blue',
   confirmed: 'green',
   in_progress: 'purple',
-  completed: 'gray',
-  cancelled: 'red',
   no_show: 'orange',
   late: 'yellow'
 };
@@ -24,7 +22,10 @@ const ATTENDANCE_TOGGLE_STATUSES = new Set<VisitStatus>([
 export function isVisitPatientAttendanceToggleable(
   status: string | null | undefined
 ): boolean {
-  return !!(status && ATTENDANCE_TOGGLE_STATUSES.has(status as VisitStatus));
+  return (
+    status != null &&
+    ATTENDANCE_TOGGLE_STATUSES.has(status as VisitStatus)
+  );
 }
 
 export function isVisitLate(lateByMinutes?: number | null): boolean {
@@ -38,11 +39,9 @@ export function computeVisitLateByMinutes(
   now: Date,
   endAt: Date | null
 ): number | null {
-  if (status === 'cancelled' || status === 'completed') {
-    return null;
-  }
-
   if (
+    status === 'cancelled' ||
+    status === 'completed' ||
     patientArrived ||
     !scheduledAt ||
     now.getTime() <= scheduledAt.getTime() ||
@@ -52,10 +51,6 @@ export function computeVisitLateByMinutes(
   }
 
   return Math.floor((now.getTime() - scheduledAt.getTime()) / 60000);
-}
-
-function mapVisitStatusToColor(status: VisitStatus): EventColor {
-  return STATUS_COLOR_MAP[status] ?? 'blue';
 }
 
 export function deriveCalendarEventLateAndColor(params: {
@@ -103,5 +98,5 @@ export function mapVisitCalendarColor(
     return 'yellow';
   }
 
-  return mapVisitStatusToColor(status);
+  return STATUS_COLOR_MAP[status] ?? 'blue';
 }

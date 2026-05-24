@@ -1,13 +1,8 @@
-import {
-  CaretDoubleLeftIcon,
-  CaretDoubleRightIcon
-} from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 import { NaabLogo } from '@/assets/common/naab-logo';
 import { NaabTypographyLogo } from '@/assets/common/naab-typography-logo';
 import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stable';
 import { IconButton } from '@/components/ui/icon-button';
-import { useDirection } from '@/hooks/common/direction';
+import { useSidebarHeader } from '@/hooks/pages/_app/side-bar/sidebar-header';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { cn } from '@/utils/common/cn';
 
@@ -16,36 +11,29 @@ interface SideBarHeaderProps {
 }
 
 export function SideBarHeader(props: SideBarHeaderProps) {
-  const { t } = useTranslation();
-  const isExpanded = props.sidebar.isOpen || props.sidebar.isTablet;
-  const isCollapsedVisual = !isExpanded;
-  const sidebarActionLabel = props.sidebar.canExpand
-    ? t('sidebar.expandSidebar')
-    : t('sidebar.collapseSidebar');
-  const direction = useDirection();
-  const isRtl = direction === 'rtl';
-  const ExpandIcon = isRtl ? CaretDoubleLeftIcon : CaretDoubleRightIcon;
-  const CollapseIcon = isRtl ? CaretDoubleRightIcon : CaretDoubleLeftIcon;
+  const sidebarHeader = useSidebarHeader(props);
+  const ExpandIcon = sidebarHeader.ExpandIcon;
+  const CollapseIcon = sidebarHeader.CollapseIcon;
 
   const headerTrigger = (
     <div
       className="group/header flex justify-between items-center py-1 overflow-hidden cursor-pointer w-full"
-      onClick={props.sidebar.toggleOpen}
+      onClick={sidebarHeader.sidebar.toggleOpen}
     >
       <div className="p-0.5 flex flex-1 items-center justify-start gap-x-3">
         <div
           className={cn(
             'relative flex size-10 rounded-2xl bg-secondary text-secondary-foreground justify-center items-center',
-            isCollapsedVisual &&
+            sidebarHeader.isCollapsedVisual &&
               'group-hover/header:bg-secondary-hover group-active/header:bg-secondary-active'
           )}
         >
           <span
             className={cn(
               'absolute inset-0 flex items-center justify-center transition-opacity duration-300 ease-out',
-              props.sidebar.isOpen || props.sidebar.isTablet
-                ? 'pointer-events-none opacity-0'
-                : 'opacity-100'
+              sidebarHeader.showExpandIcon
+                ? 'opacity-100'
+                : 'pointer-events-none opacity-0'
             )}
           >
             <span className="inline-flex">
@@ -56,9 +44,7 @@ export function SideBarHeader(props: SideBarHeaderProps) {
             size={30}
             containerClassName={cn(
               'transition-opacity duration-300',
-              props.sidebar.isOpen || props.sidebar.isTablet
-                ? 'opacity-100'
-                : 'opacity-0'
+              sidebarHeader.showLogo ? 'opacity-100' : 'opacity-0'
             )}
           />
         </div>
@@ -81,8 +67,8 @@ export function SideBarHeader(props: SideBarHeaderProps) {
   return (
     <DynamicTooltipTrigger
       className="w-full"
-      disabled={props.sidebar.isOpen}
-      label={sidebarActionLabel}
+      disabled={sidebarHeader.tooltipDisabled}
+      label={sidebarHeader.sidebarActionLabel}
       render={headerTrigger}
     />
   );

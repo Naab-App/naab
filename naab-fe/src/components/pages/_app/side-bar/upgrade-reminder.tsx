@@ -21,36 +21,25 @@ interface UpgradeReminderProps {
 
 export function UpgradeReminder(props: UpgradeReminderProps) {
   const { t } = useTranslation();
-  const {
-    sidebar,
-    shouldAnimateOnExpand,
-    pricingDialog,
-    subscription,
-    sparkleColor,
-    handleOpenPricing,
-    shouldShow,
-    showTrialInfo,
-    showExpiredTrial,
-    showNoSubscription,
-    showCanceledNotice,
-    trialDays,
-    trialProgress
-  } = props.upgradeReminder;
-  const pricingDialogContent = <PricingDialog pricingDialog={pricingDialog} />;
+  const upgradeReminder = props.upgradeReminder;
+  const pricingDialogContent = (
+    <PricingDialog pricingDialog={upgradeReminder.pricingDialog} />
+  );
 
-  if (!shouldShow) {
-    return pricingDialog.open ? pricingDialogContent : null;
+  if (!upgradeReminder.shouldShow) {
+    return upgradeReminder.pricingDialog.open ? pricingDialogContent : null;
   }
 
-  const shouldRenderSparkles = sidebar.isMobile || sidebar.isOpen;
+  const shouldRenderSparkles =
+    upgradeReminder.sidebar.isMobile || upgradeReminder.sidebar.isOpen;
 
   const cardContent = (
     <Card
       className={cn(
         'flex items-start px-4 gap-y-2 overflow-hidden group/upgrade bg-background-base relative cursor-pointer',
-        sidebar.isMobile ? 'w-full' : 'w-64'
+        upgradeReminder.sidebar.isMobile ? 'w-full' : 'w-64'
       )}
-      onClick={handleOpenPricing}
+      onClick={upgradeReminder.handleOpenPricing}
     >
       <div className="absolute top-0 start-0 w-28 h-28 pointer-events-none opacity-60">
         {shouldRenderSparkles ? (
@@ -61,7 +50,7 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
             maxSize={1.5}
             particleDensity={1200}
             className="w-full h-full"
-            particleColor={sparkleColor}
+            particleColor={upgradeReminder.sparkleColor}
             speed={2}
           />
         ) : null}
@@ -74,23 +63,26 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
         />
       </CardHeader>
       <CardContent className="flex flex-col gap-y-3 w-full">
-        {showTrialInfo && (
+        {upgradeReminder.showTrialInfo && (
           <>
             <p className="text-md font-bold z-0">
               {t('sidebar.upgradeReminder.title')}
             </p>
-            <Progress value={trialProgress} className="h-1.5" />
+            <Progress
+              value={upgradeReminder.trialProgress}
+              className="h-1.5"
+            />
             <div className="text-text-secondary text-sm">
               <p>
                 {t('sidebar.upgradeReminder.daysLeft', {
-                  count: trialDays
+                  count: upgradeReminder.trialDays
                 })}
               </p>
               <p>{t('sidebar.upgradeReminder.prompt')}</p>
             </div>
           </>
         )}
-        {showExpiredTrial && (
+        {upgradeReminder.showExpiredTrial && (
           <>
             <p className="text-md font-bold z-0 text-warning">
               {t('sidebar.upgradeReminder.trialExpired')}
@@ -100,19 +92,20 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
             </div>
           </>
         )}
-        {showNoSubscription && !subscription.isTrialing && (
-          <>
-            <p className="text-md font-bold z-0">
-              {t('sidebar.upgradeReminder.noSubscription')}
-            </p>
-            <div className="text-text-secondary text-sm">
-              <p className="relative">
-                {t('sidebar.upgradeReminder.getStarted')}
+        {upgradeReminder.showNoSubscription &&
+          !upgradeReminder.subscription.isTrialing && (
+            <>
+              <p className="text-md font-bold z-0">
+                {t('sidebar.upgradeReminder.noSubscription')}
               </p>
-            </div>
-          </>
-        )}
-        {showCanceledNotice && (
+              <div className="text-text-secondary text-sm">
+                <p className="relative">
+                  {t('sidebar.upgradeReminder.getStarted')}
+                </p>
+              </div>
+            </>
+          )}
+        {upgradeReminder.showCanceledNotice && (
           <>
             <p className="text-md font-bold z-0 text-warning">
               {t('sidebar.upgradeReminder.canceledTitle')}
@@ -136,15 +129,17 @@ export function UpgradeReminder(props: UpgradeReminderProps) {
 
   return (
     <>
-      {sidebar.isMobile ? (
+      {upgradeReminder.sidebar.isMobile ? (
         <div className="shrink-0">{cardContent}</div>
       ) : (
         <AnimatePresence>
-          {sidebar.isOpen && (
+          {upgradeReminder.sidebar.isOpen && (
             <motion.div
               className="shrink-0"
               variants={cardAnimationVariants}
-              initial={shouldAnimateOnExpand ? 'hidden' : false}
+              initial={
+                upgradeReminder.shouldAnimateOnExpand ? 'hidden' : false
+              }
               animate="visible"
               exit="exit"
               transition={{ duration: 0.15, ease: 'easeOut' }}

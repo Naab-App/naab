@@ -47,29 +47,23 @@ interface AdvancedFiltersSnapshot {
   isActive: boolean;
   activeRuleCount: number;
   hasPendingChanges: boolean;
-  serializedFilter: string | undefined;
-  fields: FilterFieldDefinition[];
   savedFilter: SavedFilterRef | null;
   savedFilterSource: SavedFilterActivationSource | null;
   feature: string | undefined;
 }
 
 type StoreListener = () => void;
+
 interface FilterTransforms {
   group?: (group: FilterGroup) => FilterGroup;
   rule?: (rule: FilterRule) => FilterRule;
 }
 
 export interface AdvancedFiltersResultHook {
-  readonly root: FilterGroup;
   readonly isActive: boolean;
-  readonly activeRuleCount: number;
-  readonly hasPendingChanges: boolean;
-  readonly serializedFilter: string | undefined;
   readonly fields: FilterFieldDefinition[];
   readonly feature: string | undefined;
   readonly savedFilter: SavedFilterRef | null;
-  readonly savedFilterSource: SavedFilterActivationSource | null;
   initialize: () => void;
   addRule: (groupId: string) => void;
   addGroup: (parentGroupId: string) => void;
@@ -130,6 +124,10 @@ function cloneRootGroup(group: FilterGroup): FilterGroup {
   return { ...group, items: [...group.items] };
 }
 
+function rootsEqual(left: FilterGroup, right: FilterGroup): boolean {
+  return JSON.stringify(left) === JSON.stringify(right);
+}
+
 function deepCloneItem(item: FilterItem): FilterItem {
   if (item.type === 'rule') {
     return {
@@ -183,16 +181,6 @@ function updateRuleInGroup(
   }) as FilterGroup;
 }
 
-function forEachRule(
-  group: FilterGroup,
-  visitor: (rule: FilterRule) => void
-): void {
-  for (const item of group.items) {
-    if (item.type === 'rule') visitor(item);
-    else forEachRule(item, visitor);
-  }
-}
-
 function isRuleValid(rule: FilterRule): boolean {
   if (!rule.field || !rule.operator) return false;
   if (isNoValueOperator(rule.operator)) return true;
@@ -206,9 +194,16 @@ function isRuleValid(rule: FilterRule): boolean {
 
 function countRulesInGroup(group: FilterGroup): number {
   let count = 0;
-  forEachRule(group, (rule) => {
-    if (isRuleValid(rule)) count += 1;
-  });
+  const walk = (current: FilterGroup) => {
+    for (const item of current.items) {
+      if (item.type === 'rule') {
+        if (isRuleValid(item)) count += 1;
+      } else {
+        walk(item);
+      }
+    }
+  };
+  walk(group);
 
   return count;
 }
@@ -233,11 +228,6 @@ const NUMBER_OPS: Partial<
   greaterThanOrEqual: (cell, filter) => cell >= filter,
   lessThan: (cell, filter) => cell < filter,
   lessThanOrEqual: (cell, filter) => cell <= filter
-};
-
-const BOOL_OPS: Partial<Record<FilterOperator, (cell: boolean) => boolean>> = {
-  isTrue: (cell) => cell === true,
-  isFalse: (cell) => cell === false
 };
 
 const DATE_OPERATOR_TO_BACKEND: Partial<Record<FilterOperator, string>> = {
@@ -275,24 +265,13 @@ function evaluateNumberRule(
   return evaluate ? evaluate(cellValue, filter) : true;
 }
 
-function evaluateBooleanRule(
-  cellValue: boolean,
-  operator: FilterOperator
-): boolean {
-  const evaluate = BOOL_OPS[operator];
-
-  return evaluate ? evaluate(cellValue) : true;
-}
-
 function evaluateDateRule(
   cellValue: unknown,
   operator: FilterOperator,
   filterValue: string | number | boolean | string[]
 ): boolean {
   const backendOperator = DATE_OPERATOR_TO_BACKEND[operator];
-  if (!backendOperator) {
-    return true;
-  }
+  if (!backendOperator) return true;
 
   const cell =
     cellValue === null || cellValue === undefined ? '' : String(cellValue);
@@ -335,10 +314,10 @@ function evaluateRule<TData>(
   const { operator } = rule;
 
   if (operator === 'isEmpty') {
-    return rawValue == null || rawValue === '' || rawValue === undefined;
+    return rawValue == null || rawValue === '';
   }
   if (operator === 'isNotEmpty') {
-    return rawValue != null && rawValue !== '' && rawValue !== undefined;
+    return rawValue != null && rawValue !== '';
   }
 
   switch (field.type) {
@@ -349,7 +328,10 @@ function evaluateRule<TData>(
     case 'number':
       return evaluateNumberRule(Number(rawValue ?? 0), operator, rule.value);
     case 'boolean':
-      return evaluateBooleanRule(!!rawValue, operator);
+      if (operator === 'isTrue') return rawValue === true;
+      if (operator === 'isFalse') return rawValue === false;
+
+      return true;
     case 'enum':
       return evaluateEnumRule(String(rawValue ?? ''), operator, rule.value);
     default:
@@ -373,13 +355,6 @@ function evaluateGroup<TData>(
     : group.items.some(evaluateItem);
 }
 
-function serializedFilterFor(
-  root: FilterGroup,
-  isActive: boolean
-): string | undefined {
-  return isActive ? serializeFilterForBackend(root) : undefined;
-}
-
 function createSnapshot(
   state: AdvancedFiltersState,
   feature: string | undefined
@@ -389,10 +364,7 @@ function createSnapshot(
     appliedRoot: state.appliedRoot,
     isActive: state.isActive,
     activeRuleCount: countRulesInGroup(state.appliedRoot),
-    hasPendingChanges:
-      JSON.stringify(state.draftRoot) !== JSON.stringify(state.appliedRoot),
-    serializedFilter: serializedFilterFor(state.appliedRoot, state.isActive),
-    fields: state.fields,
+    hasPendingChanges: !rootsEqual(state.draftRoot, state.appliedRoot),
     savedFilter: state.savedFilter,
     savedFilterSource: state.savedFilterSource,
     feature
@@ -467,22 +439,8 @@ function createAdvancedFiltersController(
   };
 
   const controller: AdvancedFiltersController = {
-    get root() {
-      return state.draftRoot;
-    },
     get isActive() {
       return state.isActive;
-    },
-    get activeRuleCount() {
-      return countRulesInGroup(state.appliedRoot);
-    },
-    get hasPendingChanges() {
-      return (
-        JSON.stringify(state.draftRoot) !== JSON.stringify(state.appliedRoot)
-      );
-    },
-    get serializedFilter() {
-      return serializedFilterFor(state.appliedRoot, state.isActive);
     },
     get fields() {
       return state.fields;
@@ -493,16 +451,10 @@ function createAdvancedFiltersController(
     get savedFilter() {
       return state.savedFilter;
     },
-    get savedFilterSource() {
-      return state.savedFilterSource;
-    },
     initialize() {
       setState((previousState) => {
         const nextDraftRoot = cloneRootGroup(previousState.appliedRoot);
-        if (
-          JSON.stringify(nextDraftRoot) ===
-          JSON.stringify(previousState.draftRoot)
-        ) {
+        if (rootsEqual(nextDraftRoot, previousState.draftRoot)) {
           return previousState;
         }
 
@@ -675,12 +627,6 @@ export function useAdvancedFilters(
   return controllerRef.current;
 }
 
-function subscribeOptional(
-  advancedFilters: AdvancedFiltersResultHook | undefined
-): (listener: StoreListener) => () => void {
-  return advancedFilters?.subscribe ?? (() => () => undefined);
-}
-
 export function useAdvancedFiltersSelector<TSelected>(
   advancedFilters: AdvancedFiltersResultHook,
   selector: (snapshot: AdvancedFiltersSnapshot) => TSelected
@@ -697,7 +643,7 @@ export function useOptionalAdvancedFiltersSelector<TSelected>(
   selector: (snapshot: AdvancedFiltersSnapshot) => TSelected,
   fallback: TSelected
 ): TSelected {
-  const subscribe = subscribeOptional(advancedFilters);
+  const subscribe = advancedFilters?.subscribe ?? (() => () => undefined);
   const getSelected = () =>
     advancedFilters ? selector(advancedFilters.getSnapshot()) : fallback;
 

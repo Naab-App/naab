@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { hooks as adminUsersHooks } from '@/lib/convex/data/admin-users';
 import type { AdminUserClinicListItem } from '@/lib/convex/data/admin-users/types';
 import { hooks as subscriptionsHooks } from '@/lib/convex/data/subscriptions';
@@ -8,19 +8,76 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { useDebounce } from '@/hooks/common/debounce';
-import type { AdminUser } from '@/hooks/pages/_admin/users';
+import type { AdminUser } from '@/@types/pages/_admin/admin-user';
 import {
   isActiveFreeTrial,
   isClinicAccessBlocked
 } from '@/utils/pages/_admin/admin-user-subscription';
 
 const PLAN_OPTIONS = SUBSCRIPTION_PLAN_IDS;
+const CLINIC_SEARCH_THRESHOLD = 3;
+
 export type ManageClinicPlanOption = (typeof PLAN_OPTIONS)[number];
 
 interface UseManageClinicPlanDialogProps {
   isOpen: boolean;
   user: AdminUser;
   onClose: () => void;
+}
+
+function filterClinicsBySearch(
+  clinics: AdminUserClinicListItem[],
+  search: string
+): AdminUserClinicListItem[] {
+  const needle = search.trim().toLowerCase();
+  if (!needle) {
+    return clinics;
+  }
+
+  return clinics.filter((clinic) =>
+    clinic.name.toLowerCase().includes(needle)
+  );
+}
+
+function findAccountTrialClinicId(
+  clinics: AdminUserClinicListItem[]
+): string | null {
+  const trialingClinic = clinics.find((clinic) =>
+    isActiveFreeTrial(clinic.subscription)
+  );
+
+  return trialingClinic?.id ?? null;
+}
+
+function isClinicPlanDirty(
+  clinic: AdminUserClinicListItem,
+  pendingPlans: Record<string, ManageClinicPlanOption>
+): boolean {
+  const pending = pendingPlans[clinic.id];
+  if (!pending) {
+    return false;
+  }
+
+  return pending !== clinic.subscription?.plan;
+}
+
+function prunePendingPlans(
+  prev: Record<string, ManageClinicPlanOption>,
+  clinicIds: Iterable<string>
+): Record<string, ManageClinicPlanOption> {
+  const validIds = new Set(clinicIds);
+  let changed = false;
+  const next: Record<string, ManageClinicPlanOption> = {};
+
+  for (const [clinicId, plan] of Object.entries(prev)) {
+    if (validIds.has(clinicId)) {
+      next[clinicId] = plan;
+    } else {
+      changed = true;
+    }
+  }
+
+  return changed ? next : prev;
 }
 
 export function useManageClinicPlanDialog(
@@ -51,36 +108,20 @@ export function useManageClinicPlanDialog(
     setUserSubscriptionEnded.isPending ||
     extendUserTrial.isPending;
 
-  const accountTrialClinicId = useMemo(() => {
-    const trialingClinic = allClinics.find((clinic) =>
-      isActiveFreeTrial(clinic.subscription)
-    );
+  const accountTrialClinicId = useMemo(
+    () => findAccountTrialClinicId(allClinics),
+    [allClinics]
+  );
 
-    return trialingClinic?.id ?? null;
-  }, [allClinics]);
+  const filteredClinics = useMemo(
+    () => filterClinicsBySearch(allClinics, debouncedSearch),
+    [allClinics, debouncedSearch]
+  );
 
-  const filteredClinics = useMemo(() => {
-    const needle = debouncedSearch.trim().toLowerCase();
-    if (!needle) {
-      return allClinics;
-    }
-
-    return allClinics.filter((clinic) =>
-      clinic.name.toLowerCase().includes(needle)
-    );
-  }, [allClinics, debouncedSearch]);
-
-  const shouldShowSearch = allClinics.length >= 3;
-
-  const isClinicDirty = (clinic: AdminUserClinicListItem) => {
-    const pending = pendingPlans[clinic.id];
-    if (!pending) return false;
-
-    return pending !== clinic.subscription?.plan;
-  };
+  const shouldShowSearch = allClinics.length >= CLINIC_SEARCH_THRESHOLD;
 
   const dirtyClinics = useMemo(
-    () => allClinics.filter(isClinicDirty),
+    () => allClinics.filter((clinic) => isClinicPlanDirty(clinic, pendingPlans)),
     [allClinics, pendingPlans]
   );
 
@@ -92,39 +133,39 @@ export function useManageClinicPlanDialog(
     accountTrialClinicId !== null &&
     Number.isInteger(parsedExtendTrialDays) &&
     parsedExtendTrialDays >= 1 &&
-    !extendUserTrial.isPending;
+    !isProcessing;
 
   const canSave = dirtyClinics.length > 0 && !isProcessing;
+
+  const resetLocalState = useCallback(() => {
+    setSearch('');
+    setPendingPlans({});
+    setExtendTrialDays('');
+  }, []);
 
   useEffect(() => {
     if (!props.isOpen) {
       return;
     }
 
-    setPendingPlans({});
-    setExtendTrialDays('');
-    setSearch('');
-  }, [props.isOpen, props.user.id]);
+    resetLocalState();
+  }, [props.isOpen, props.user.id, resetLocalState]);
 
   useEffect(() => {
-    if (isClinicsListLoading) return;
-    setPendingPlans((prev) => {
-      const validIds = new Set<string>(
-        allClinics.map((clinic) => clinic.id as string)
-      );
-      let changed = false;
-      const next: Record<string, ManageClinicPlanOption> = {};
-      for (const [clinicId, plan] of Object.entries(prev)) {
-        if (validIds.has(clinicId)) {
-          next[clinicId] = plan;
-        } else {
-          changed = true;
-        }
-      }
+    if (isClinicsListLoading) {
+      return;
+    }
 
-      return changed ? next : prev;
-    });
+    setPendingPlans((prev) =>
+      prunePendingPlans(
+        prev,
+        allClinics.map((clinic) => clinic.id)
+      )
+    );
   }, [allClinics, isClinicsListLoading]);
+
+  const isClinicDirty = (clinic: AdminUserClinicListItem) =>
+    isClinicPlanDirty(clinic, pendingPlans);
 
   const handlePlanChange = (clinicId: string, plan: ManageClinicPlanOption) => {
     setPendingPlans((prev) => ({ ...prev, [clinicId]: plan }));
@@ -198,15 +239,15 @@ export function useManageClinicPlanDialog(
   };
 
   const handleSave = () => {
-    if (!canSave) return;
+    if (!canSave) {
+      return;
+    }
 
     const dirtyClinicsToSave = dirtyClinics;
     const pendingPlansToSave = pendingPlans;
 
     props.onClose();
-    setSearch('');
-    setPendingPlans({});
-    setExtendTrialDays('');
+    resetLocalState();
 
     void Promise.all(
       dirtyClinicsToSave.map((clinic) =>
@@ -232,9 +273,7 @@ export function useManageClinicPlanDialog(
   const handleOpenChange = (open: boolean) => {
     if (!open) {
       props.onClose();
-      setSearch('');
-      setPendingPlans({});
-      setExtendTrialDays('');
+      resetLocalState();
     }
   };
 

@@ -2,7 +2,11 @@ import { useMemo } from 'react';
 import { usePermissions } from '@/hooks/common/permissions';
 import { buildVisitsTreatmentPlansPermissionState } from '@/utils/core/permissions/visits-treatment-plans-permissions';
 
-export function useVisitsTreatmentPlansPermissions() {
+export type VisitsTreatmentPlansPermissionsState = ReturnType<
+  typeof buildVisitsTreatmentPlansPermissionState
+>;
+
+export function useVisitsTreatmentPlansPermissions(): VisitsTreatmentPlansPermissionsState {
   const { permissionsData, isPermissionsReady, dentistId } = usePermissions();
 
   return useMemo(
@@ -10,7 +14,7 @@ export function useVisitsTreatmentPlansPermissions() {
       buildVisitsTreatmentPlansPermissionState(
         permissionsData,
         isPermissionsReady,
-        dentistId ?? null
+        dentistId
       ),
     [dentistId, isPermissionsReady, permissionsData]
   );

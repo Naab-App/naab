@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { createElement, isValidElement, type ReactNode } from 'react';
 import type {
   DataTableRowActionIcon,
   DataTableRowActionsConfig,
@@ -15,29 +15,21 @@ function resolveActionFlag<TData>(
   value: boolean | ((row: TData) => boolean) | undefined,
   row: TData
 ): boolean {
-  if (typeof value === 'function') {
-    return value(row);
-  }
-
-  return !!value;
+  return typeof value === 'function' ? value(row) : Boolean(value);
 }
 
 export function renderActionIcon(
   icon?: DataTableRowActionIcon,
   className = 'size-4'
-) {
+): ReactNode {
   if (!icon) {
     return null;
   }
-
-  if (React.isValidElement(icon)) {
+  if (isValidElement(icon)) {
     return icon;
   }
-
   if (typeof icon === 'function' || typeof icon === 'object') {
-    const IconComponent = icon as Icon;
-
-    return <IconComponent className={className} weight="regular" />;
+    return createElement(icon as Icon, { className, weight: 'regular' });
   }
 
   return icon;
@@ -53,15 +45,12 @@ export function resolveDataTableRowActions<TData>(
     return [];
   }
 
-  const actions = rowActions.getActions(row) ?? [];
-
-  return actions
-    .filter((action) => !resolveActionFlag(action.hidden, row))
+  return (rowActions.getActions(row) ?? [])
     .filter((action) => {
-      if (!action.permission && !action.rowPermission) {
-        return true;
+      if (resolveActionFlag(action.hidden, row)) {
+        return false;
       }
-      if (!isPermissionsReady) {
+      if ((action.permission || action.rowPermission) && !isPermissionsReady) {
         return false;
       }
 
@@ -82,8 +71,8 @@ export function shouldShowDataTableRowContextMenu<TData>(
   rowActions: DataTableRowActionsConfig<TData> | undefined,
   actions: ResolvedDataTableRowAction<TData>[]
 ): boolean {
-  return !!(
-    rowActions?.enableRowContextMenu &&
+  return (
+    rowActions?.enableRowContextMenu === true &&
     actions.some((action) => !action.hideInDropdown && !action.disabled)
   );
 }

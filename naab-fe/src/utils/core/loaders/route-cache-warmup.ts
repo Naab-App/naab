@@ -26,6 +26,12 @@ let warmupRunId = 0;
 let warmupCompletedForRunId: number | null = null;
 let warmupInProgress = false;
 
+function clearWarmupRunState(): void {
+  warmupRunId += 1;
+  warmupCompletedForRunId = null;
+  warmupInProgress = false;
+}
+
 function isActiveClinicCached(): boolean {
   const activeClinic = queryClient.getQueryData<ActiveClinicResponse | null>(
     clinicQueries.active(undefined, true).queryKey
@@ -39,13 +45,11 @@ async function waitForActiveClinic(): Promise<boolean> {
     return true;
   }
 
-  try {
-    await queryClient.fetchQuery({
+  await queryClient
+    .fetchQuery({
       ...clinicQueries.active(undefined, true)
-    });
-  } catch {
-    void 0;
-  }
+    })
+    .catch(() => undefined);
 
   if (isActiveClinicCached()) {
     return true;
@@ -79,11 +83,13 @@ function shouldPauseRouteCacheWarmup(router: AnyRouter): boolean {
 function getRouteCacheWarmupScope(
   router: AnyRouter
 ): RouteCacheWarmupScope | null {
-  if (router.state.matches.some((match) => isAdminRouteMatch(match.routeId))) {
+  const { matches } = router.state;
+
+  if (matches.some((match) => isAdminRouteMatch(match.routeId))) {
     return 'admin';
   }
 
-  if (router.state.matches.some((match) => isAppRouteMatch(match.routeId))) {
+  if (matches.some((match) => isAppRouteMatch(match.routeId))) {
     return 'app';
   }
 
@@ -104,36 +110,36 @@ function warnRouteCacheWarmup(message: string, error?: unknown): void {
   console.warn(`[route-cache-warmup] ${message}`);
 }
 
-async function runRouteCacheWarmupAttempt(
-  scope: RouteCacheWarmupScope,
-  runId: number
-): Promise<WarmupPrefetchResult | null> {
-  if (scope === 'app') {
-    const hasActiveClinic = await waitForActiveClinic();
-    if (!hasActiveClinic) {
-      warnRouteCacheWarmup('skipped: active clinic not available');
-
-      return null;
-    }
-
-    const result = await prefetchDirectWarmupQueries();
-    if (runId !== warmupRunId) {
-      return null;
-    }
-
-    return result;
+function scheduleWarmupRetry(
+  runWarmup: (attempt: number) => void,
+  attempt: number
+): void {
+  if (attempt + 1 >= MAX_WARMUP_ATTEMPTS) {
+    return;
   }
 
-  warnRouteCacheWarmup('admin warmup not implemented via client prefetch');
+  window.setTimeout(() => {
+    runWarmup(attempt + 1);
+  }, WARMUP_RETRY_DELAY_MS);
+}
 
-  return null;
+async function runAppRouteCacheWarmup(
+  runId: number
+): Promise<WarmupPrefetchResult | null> {
+  if (!(await waitForActiveClinic())) {
+    warnRouteCacheWarmup('skipped: active clinic not available');
+
+    return null;
+  }
+
+  const result = await prefetchDirectWarmupQueries();
+
+  return runId === warmupRunId ? result : null;
 }
 
 export function resetRouteCacheWarmup(): void {
   activeSessionKey = null;
-  warmupRunId += 1;
-  warmupCompletedForRunId = null;
-  warmupInProgress = false;
+  clearWarmupRunState();
   resetDashboardRouteWarmup();
 }
 
@@ -150,13 +156,17 @@ export function startRouteCacheWarmup(
 
   if (activeSessionKey !== sessionKey) {
     activeSessionKey = sessionKey;
-    warmupRunId += 1;
-    warmupCompletedForRunId = null;
-    warmupInProgress = false;
+    clearWarmupRunState();
   }
 
   const scope = getRouteCacheWarmupScope(router);
   if (!scope) {
+    return;
+  }
+
+  if (scope === 'admin') {
+    warnRouteCacheWarmup('admin warmup not implemented via client prefetch');
+
     return;
   }
 
@@ -187,24 +197,18 @@ export function startRouteCacheWarmup(
 
       void (async () => {
         try {
-          const warmupResult = await runRouteCacheWarmupAttempt(scope, runId);
+          const warmupResult = await runAppRouteCacheWarmup(runId);
           const succeeded =
             warmupResult !== null &&
             warmupResult.fetched + warmupResult.cached > 0;
           if (succeeded) {
             warmupCompletedForRunId = runId;
-          } else if (attempt + 1 < MAX_WARMUP_ATTEMPTS) {
-            window.setTimeout(() => {
-              runWarmup(attempt + 1);
-            }, WARMUP_RETRY_DELAY_MS);
+          } else {
+            scheduleWarmupRetry(runWarmup, attempt);
           }
         } catch (error) {
           warnRouteCacheWarmup('failed', error);
-          if (attempt + 1 < MAX_WARMUP_ATTEMPTS) {
-            window.setTimeout(() => {
-              runWarmup(attempt + 1);
-            }, WARMUP_RETRY_DELAY_MS);
-          }
+          scheduleWarmupRetry(runWarmup, attempt);
         } finally {
           warmupInProgress = false;
         }

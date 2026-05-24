@@ -11,7 +11,6 @@ interface DoctorViewLayoutPropsHook {
   scrollAreaRef: React.RefObject<HTMLDivElement | null>;
   containerRef: React.RefObject<HTMLDivElement | null>;
   doctorCount: number;
-  isDraggingRef: React.RefObject<boolean>;
 }
 
 interface DoctorViewScrollState {
@@ -32,10 +31,7 @@ export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
 
   const commitScrollState = useCallback((next: DoctorViewScrollState) => {
     const prev = scrollStateRef.current;
-    if (
-      prev.scrollTop === next.scrollTop &&
-      prev.viewportHeight === next.viewportHeight
-    ) {
+    if (prev.scrollTop === next.scrollTop && prev.viewportHeight === next.viewportHeight) {
       return;
     }
     scrollStateRef.current = next;
@@ -63,7 +59,6 @@ export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
       const prev = scrollStateRef.current;
       const now = Date.now();
       if (
-        !props.isDraggingRef.current &&
         Math.abs(next.scrollTop - prev.scrollTop) < SCROLL_THRESHOLD_PX &&
         prev.viewportHeight === next.viewportHeight &&
         now - lastScrollUpdate < SCROLL_THROTTLE_MS
@@ -94,7 +89,7 @@ export function useDoctorViewLayout(props: DoctorViewLayoutPropsHook) {
       observer.disconnect();
       viewport.removeEventListener('scroll', onScroll);
     };
-  }, [commitScrollState, props.scrollAreaRef, props.isDraggingRef]);
+  }, [commitScrollState, props.scrollAreaRef]);
 
   useLayoutEffect(() => {
     const container = props.containerRef.current;

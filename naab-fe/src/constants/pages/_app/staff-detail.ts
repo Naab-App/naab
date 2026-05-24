@@ -40,6 +40,21 @@ export const STAFF_PERMISSION_ACTION_BUCKET: PermissionBucketMap = {
 
 export const PERMISSION_SECTION_COLUMN_COUNT = 3;
 
+export const PERMISSION_MATRIX_GRID_CLASS =
+  'grid min-w-[560px] grid-cols-[minmax(12rem,1.05fr)_repeat(3,minmax(7rem,1fr))]';
+
+export const STANDARD_ACCESS_SECTION_IDS = [
+  'view',
+  'create',
+  'edit'
+] as const;
+
+export const CLINIC_SECTION_IDS = [
+  'view',
+  'dentist_information',
+  'financials'
+] as const;
+
 export const STAFF_PERMISSION_ACTION_SECTION: PermissionStringMap = {
   read: 'view',
   dentist_information: 'dentist_information',

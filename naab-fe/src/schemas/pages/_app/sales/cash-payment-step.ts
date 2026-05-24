@@ -6,7 +6,7 @@ export function createCashPaymentSchema(t: TFunction) {
   return z.object({
     amount: z
       .number()
-      .gt(0, {
+      .positive({
         message: t('sales.paymentDialog.cashStep.amountMustBeGreaterThanZero')
       })
       .max(CASH_PAYMENT_MAX_AMOUNT, {
@@ -18,5 +18,3 @@ export function createCashPaymentSchema(t: TFunction) {
 export type CashPaymentFormSchema = z.infer<
   ReturnType<typeof createCashPaymentSchema>
 >;
-
-export { CASH_PAYMENT_MAX_AMOUNT } from '@/constants/pages/_app/sales';

@@ -1,7 +1,6 @@
 import { PencilSimpleIcon, UsersIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { GenderSelect } from '@/components/common/gender-select';
-import { LimitedButton } from '@/components/common/limited-button';
 import { PhoneInput } from '@/components/common/phone-input';
 import {
   DialogWrapper,
@@ -38,35 +37,17 @@ export function PatientDialog(props: PatientDialogProps) {
     ? t('common.saveChanges')
     : t('common.create');
 
-  const isLimitBlocked = !dialog.isEditMode && dialog.isLimitReached;
-
   return (
     <DialogWrapper
       open={dialog.isOpen}
-      onOpenChange={dialog.closeDialog}
+      onOpenChange={dialog.handleOpenChange}
       title={title}
       icon={icon}
       isLoading={dialog.isSubmitting}
       cancelLabel={t('common.cancel')}
+      confirmLabel={saveLabel}
       confirmType="submit"
-      confirmDisabled={
-        dialog.isSubmitting || (!dialog.isEditMode && dialog.isLimitReached)
-      }
-      renderConfirmButton={({ formId, disabled }) => (
-        <LimitedButton
-          form={formId}
-          type="submit"
-          variant="primary"
-          size="lgTall"
-          layout="dialogAction"
-          disabled={disabled}
-          disabledReason={
-            isLimitBlocked ? dialog.patientLimit.message : undefined
-          }
-        >
-          {saveLabel}
-        </LimitedButton>
-      )}
+      confirmDisabled={dialog.isSubmitting}
     >
       <DialogWrapperForm form={dialog.form} onSubmit={dialog.onSubmit}>
         <div className="grid gap-5 px-6">

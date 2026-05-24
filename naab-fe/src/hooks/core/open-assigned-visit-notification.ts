@@ -3,18 +3,8 @@ import type { NotificationResponse } from '@/lib/convex/data/notifications';
 import { getErrorMessage } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
+import { resolveAssignedVisitNotificationTarget } from '@/utils/core/notifications/notification-metadata';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
-
-const PATIENT_ACTION_URL_PATTERN = /^\/patients\/([^/?#]+)/;
-
-function metadataString(
-  metadata: Record<string, unknown> | null | undefined,
-  key: string
-): string | null {
-  const value = metadata?.[key];
-
-  return typeof value === 'string' && value.length > 0 ? value : null;
-}
 
 export function useOpenAssignedVisitNotification() {
   const navigate = useNavigate();
@@ -22,25 +12,16 @@ export function useOpenAssignedVisitNotification() {
   return useCallback(
     async (notification: NotificationResponse) => {
       try {
-        const metadata = notification.metadata as Record<
-          string,
-          unknown
-        > | null;
-        const visitId =
-          metadataString(metadata, 'visitId') ?? notification.entityId;
-        if (!visitId) return false;
+        const target = resolveAssignedVisitNotificationTarget(notification);
+        if (!target) {
+          return false;
+        }
 
-        const patientId =
-          metadataString(metadata, 'patientId') ??
-          PATIENT_ACTION_URL_PATTERN.exec(notification.actionUrl ?? '')?.[1] ??
-          null;
-        if (!patientId) return false;
-
-        preparePatientVisitHighlight(visitId);
+        preparePatientVisitHighlight(target.visitId);
         await navigate({
           to: '/patients/$patientId',
-          params: { patientId },
-          search: { tab: 'teeth-diagram', visitId }
+          params: { patientId: target.patientId },
+          search: { tab: 'teeth-diagram', visitId: target.visitId }
         });
 
         return true;

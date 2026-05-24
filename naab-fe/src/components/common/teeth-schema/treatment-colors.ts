@@ -1,114 +1,55 @@
 import type { ToothColorPalette } from '@/@types/common/components/teeth-schema/treatment-colors';
+import type { Rgb } from '@/@types/common/utils/accessible-accent-text';
 import type {
   ToothData,
   ToothTreatmentCatalogItem,
   ToothTreatmentCatalogMap
 } from '@/components/common/teeth-schema/types';
+import {
+  mixSrgb,
+  parseHexColor,
+  rgbToHex
+} from '@/utils/common/accessible-accent-text';
 
 export type { ToothColorPalette } from '@/@types/common/components/teeth-schema/treatment-colors';
 
-function clamp(value: number, min: number, max: number) {
-  return Math.min(max, Math.max(min, value));
-}
-
-function normalizeHex(color: string): string {
-  const trimmed = color.trim();
-  if (!trimmed.startsWith('#')) {
-    return `#${trimmed}`.toUpperCase();
-  }
-
-  return trimmed.toUpperCase();
-}
-
-function hexToRgb(hex: string): { r: number; g: number; b: number } | null {
-  const normalized = normalizeHex(hex);
-  const match = /^#([0-9A-F]{6})$/i.exec(normalized);
-  if (!match) {
-    return null;
-  }
-  const value = match[1];
-  if (!value) {
-    return null;
-  }
-  const r = Number.parseInt(value.slice(0, 2), 16);
-  const g = Number.parseInt(value.slice(2, 4), 16);
-  const b = Number.parseInt(value.slice(4, 6), 16);
-
-  return { r, g, b };
-}
-
-function rgbToHex(r: number, g: number, b: number): string {
-  const toHex = (value: number) =>
-    clamp(value, 0, 255).toString(16).padStart(2, '0');
-
-  return `#${toHex(r)}${toHex(g)}${toHex(b)}`.toUpperCase();
-}
-
-function blend(hexA: string, hexB: string, ratio: number): string {
-  const rgbA = hexToRgb(hexA);
-  const rgbB = hexToRgb(hexB);
-  if (!rgbA || !rgbB) {
-    return normalizeHex(hexA);
-  }
-
-  const weight = clamp(ratio, 0, 1);
-  const r = Math.round(rgbA.r * (1 - weight) + rgbB.r * weight);
-  const g = Math.round(rgbA.g * (1 - weight) + rgbB.g * weight);
-  const b = Math.round(rgbA.b * (1 - weight) + rgbB.b * weight);
-
-  return rgbToHex(r, g, b);
-}
+const WHITE: Rgb = { r: 255, g: 255, b: 255 };
+const FILL_TINT = 0.78;
 
 function createTreatmentToothPalette(color: string): ToothColorPalette {
-  const accent = normalizeHex(color);
+  const rgb = parseHexColor(color);
+  const accent = (rgb ? rgbToHex(rgb) : `#${color.trim().replace(/^#/, '')}`).toUpperCase();
 
   return {
-    fill: blend(accent, '#FFFFFF', 0.78),
-    accent
+    accent,
+    fill: rgb ? rgbToHex(mixSrgb(rgb, WHITE, FILL_TINT)).toUpperCase() : accent
   };
 }
 
 export function buildTreatmentCatalogMap(
   treatments: ToothTreatmentCatalogItem[]
 ): ToothTreatmentCatalogMap {
-  return treatments.reduce<ToothTreatmentCatalogMap>((map, treatment) => {
-    map[treatment.id] = treatment;
-
-    return map;
-  }, {});
-}
-
-function getLatestAssignedTreatment(
-  tooth: Pick<ToothData, 'treatmentIds'> | undefined,
-  catalogMap?: ToothTreatmentCatalogMap
-): ToothTreatmentCatalogItem | null {
-  if (!tooth?.treatmentIds?.length || !catalogMap) {
-    return null;
-  }
-
-  for (let index = tooth.treatmentIds.length - 1; index >= 0; index -= 1) {
-    const treatmentId = tooth.treatmentIds[index];
-    if (!treatmentId) {
-      continue;
-    }
-
-    const treatment = catalogMap[treatmentId];
-    if (treatment) {
-      return treatment;
-    }
-  }
-
-  return null;
+  return Object.fromEntries(
+    treatments.map((treatment) => [treatment.id, treatment])
+  );
 }
 
 export function resolveToothPaletteFromTreatments(
   tooth: Pick<ToothData, 'treatmentIds'> | undefined,
   catalogMap?: ToothTreatmentCatalogMap
 ): ToothColorPalette | undefined {
-  const latestTreatment = getLatestAssignedTreatment(tooth, catalogMap);
-  if (!latestTreatment) {
+  const treatmentIds = tooth?.treatmentIds;
+  if (!treatmentIds?.length || !catalogMap) {
     return undefined;
   }
 
-  return createTreatmentToothPalette(latestTreatment.color);
+  for (let index = treatmentIds.length - 1; index >= 0; index -= 1) {
+    const treatmentId = treatmentIds[index];
+    const treatment = treatmentId ? catalogMap[treatmentId] : undefined;
+    if (treatment) {
+      return createTreatmentToothPalette(treatment.color);
+    }
+  }
+
+  return undefined;
 }

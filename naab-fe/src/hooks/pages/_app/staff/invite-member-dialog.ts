@@ -7,7 +7,9 @@ import { useQuery } from '@/lib/convex/hooks';
 import { handleError } from '@/lib/errors';
 import {
   INVITABLE_STAFF_ROLES,
-  type InvitableStaffRole,
+  type InvitableStaffRole
+} from '@/constants/pages/_app/staff';
+import {
   type InviteMemberDialogFormSchema,
   createInviteMemberFormSchema
 } from '@/schemas/pages/_app/staff/invite-member-dialog';

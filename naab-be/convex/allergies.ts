@@ -11,14 +11,16 @@ import {
 } from "./lib/clinical";
 import { AppError, ERROR_CODES } from "./lib/errors";
 import {
+  compareStrings,
   matchesFilterNode,
   matchesStringRule,
   parseFilterNode,
   type BackendFilterRule,
+  type SortOrder,
 } from "./lib/listing";
 import { PERMISSIONS } from "./lib/rbac/constants";
 import { sortOrderValidator } from "./lib/validators";
-import { now } from "./model/clinical/common";
+import { now } from "./lib/time";
 import { requireAllergy } from "./model/clinical/records";
 import {
   buildSearchText,
@@ -39,20 +41,21 @@ const allergySortByValidator = v.union(
   v.literal("createdAt"),
 );
 
-export interface AllergyDTO {
-  id: Id<"allergies">;
-  name: string;
-  description: string | null;
-  dangerLevel: AllergyDangerLevel;
-  organizationId: Id<"clinics">;
-  createdAt: string;
-  updatedAt: string;
+const DANGER_LEVEL_RANK: Record<AllergyDangerLevel, number> = {
+  danger: 0,
+  normal: 1,
+};
+
+function allergyDangerLevel(
+  row: Pick<Doc<"allergies">, "dangerLevel">,
+): AllergyDangerLevel {
+  return row.dangerLevel ?? "normal";
 }
 
-function toAllergyDTO(allergy: Doc<"allergies">): AllergyDTO {
+function toAllergyDTO(allergy: Doc<"allergies">) {
   return {
     createdAt: new Date(allergy.createdAt).toISOString(),
-    dangerLevel: allergy.dangerLevel ?? "normal",
+    dangerLevel: allergyDangerLevel(allergy),
     description: allergy.description ?? null,
     id: allergy._id,
     name: allergy.name,
@@ -61,71 +64,7 @@ function toAllergyDTO(allergy: Doc<"allergies">): AllergyDTO {
   };
 }
 
-function buildAllergySearchText(allergy: {
-  name: string;
-  description?: string;
-}) {
-  return buildSearchText(allergy.name, allergy.description);
-}
-
-function compareStrings(a: string, b: string, order: "asc" | "desc"): number {
-  const cmp = a.localeCompare(b, undefined, { sensitivity: "base" });
-
-  return order === "asc" ? cmp : -cmp;
-}
-
-function compareDangerLevel(
-  a: AllergyDangerLevel,
-  b: AllergyDangerLevel,
-  order: "asc" | "desc",
-): number {
-  const weight: Record<AllergyDangerLevel, number> = { danger: 0, normal: 1 };
-  const diff = weight[a] - weight[b];
-
-  return order === "asc" ? diff : -diff;
-}
-
-function applyFilters(
-  rows: Doc<"allergies">[],
-  filters: {
-    dangerLevel?: AllergyDangerLevel;
-    filter?: string;
-    search?: string;
-  },
-): Doc<"allergies">[] {
-  const { dangerLevel, filter, search } = filters;
-  const needle = normalizeSearchTerm(search);
-  const filterNode = parseFilterNode(filter);
-  if (dangerLevel === undefined && needle === null && filterNode === null) {
-    return rows;
-  }
-
-  return rows.filter((row) => {
-    if (dangerLevel !== undefined) {
-      const level = row.dangerLevel ?? "normal";
-      if (level !== dangerLevel) {
-        return false;
-      }
-    }
-    if (needle !== null) {
-      if (
-        !searchTextIncludes(row.name, needle) &&
-        !searchTextIncludes(row.description, needle)
-      ) {
-        return false;
-      }
-    }
-    if (
-      !matchesFilterNode(row, filterNode, (item, rule) =>
-        matchesAllergyRule(item, rule),
-      )
-    ) {
-      return false;
-    }
-
-    return true;
-  });
-}
+export type AllergyDTO = ReturnType<typeof toAllergyDTO>;
 
 function matchesAllergyRule(
   row: Doc<"allergies">,
@@ -138,7 +77,7 @@ function matchesAllergyRule(
       return matchesStringRule(row.description, rule.operator, rule.value);
     case "dangerLevel":
       return matchesStringRule(
-        row.dangerLevel ?? "normal",
+        allergyDangerLevel(row),
         rule.operator,
         rule.value,
       );
@@ -147,38 +86,59 @@ function matchesAllergyRule(
   }
 }
 
-function applySorting(
-  rows: Doc<"allergies">[],
-  sortBy: AllergySortBy | undefined,
-  sortOrder: "asc" | "desc",
-): Doc<"allergies">[] {
-  const field = sortBy ?? "createdAt";
-  const copy = [...rows];
-  copy.sort((a, b) => {
-    switch (field) {
-      case "name":
-        return compareStrings(a.name, b.name, sortOrder);
-      case "description": {
-        const aDesc = a.description ?? "";
-        const bDesc = b.description ?? "";
-        return compareStrings(aDesc, bDesc, sortOrder);
-      }
-      case "dangerLevel":
-        return compareDangerLevel(
-          a.dangerLevel ?? "normal",
-          b.dangerLevel ?? "normal",
-          sortOrder,
-        );
-      case "createdAt": {
-        const diff = a.createdAt - b.createdAt;
-        return sortOrder === "asc" ? diff : -diff;
-      }
-      default:
-        return 0;
-    }
-  });
+function matchesAllergyRow(
+  row: Doc<"allergies">,
+  filters: {
+    dangerLevel?: AllergyDangerLevel;
+    filterNode: ReturnType<typeof parseFilterNode>;
+    search?: string;
+  },
+): boolean {
+  if (
+    filters.dangerLevel !== undefined &&
+    allergyDangerLevel(row) !== filters.dangerLevel
+  ) {
+    return false;
+  }
 
-  return copy;
+  const needle = normalizeSearchTerm(filters.search);
+  if (
+    needle !== null &&
+    !searchTextIncludes(row.name, needle) &&
+    !searchTextIncludes(row.description, needle)
+  ) {
+    return false;
+  }
+
+  return matchesFilterNode(row, filters.filterNode, matchesAllergyRule);
+}
+
+function compareAllergies(
+  left: Doc<"allergies">,
+  right: Doc<"allergies">,
+  sortBy: AllergySortBy,
+  sortOrder: SortOrder,
+): number {
+  switch (sortBy) {
+    case "name":
+      return compareStrings(left.name, right.name, sortOrder);
+    case "description":
+      return compareStrings(
+        left.description ?? "",
+        right.description ?? "",
+        sortOrder,
+      );
+    case "dangerLevel": {
+      const diff =
+        DANGER_LEVEL_RANK[allergyDangerLevel(left)] -
+        DANGER_LEVEL_RANK[allergyDangerLevel(right)];
+      return sortOrder === "asc" ? diff : -diff;
+    }
+    case "createdAt": {
+      const diff = left.createdAt - right.createdAt;
+      return sortOrder === "asc" ? diff : -diff;
+    }
+  }
 }
 
 export const list = clinicQuery({
@@ -191,6 +151,7 @@ export const list = clinicQuery({
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.ALLERGIES_READ);
+
     const searchTerm = normalizeSearchTerm(args.search);
     const rawRows = searchTerm
       ? await ctx.db
@@ -206,15 +167,32 @@ export const list = clinicQuery({
           .query("allergies")
           .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
           .collect();
-    const liveRows = rawRows.filter((row) => row.deletedAt === undefined);
-    const filtered = applyFilters(liveRows, {
-      dangerLevel: args.dangerLevel,
-      filter: args.filter,
-      search: searchTerm ? undefined : args.search,
-    });
+
+    const filterNode = parseFilterNode(args.filter);
+    const postSearch = searchTerm ? undefined : args.search;
+    const needsPostFilter =
+      args.dangerLevel !== undefined ||
+      normalizeSearchTerm(postSearch) !== null ||
+      filterNode !== null;
+
+    const rows = needsPostFilter
+      ? rawRows
+          .filter((row) => row.deletedAt === undefined)
+          .filter((row) =>
+            matchesAllergyRow(row, {
+              dangerLevel: args.dangerLevel,
+              filterNode,
+              search: postSearch,
+            }),
+          )
+      : rawRows.filter((row) => row.deletedAt === undefined);
+
+    const sortBy = args.sortBy ?? "createdAt";
     const sortOrder =
       args.sortOrder ?? (args.sortBy === undefined ? "desc" : "asc");
-    const sorted = applySorting(filtered, args.sortBy, sortOrder);
+    const sorted = [...rows].sort((left, right) =>
+      compareAllergies(left, right, sortBy, sortOrder),
+    );
 
     return { data: sorted.map(toAllergyDTO) };
   },
@@ -240,16 +218,17 @@ export const create = clinicMutation({
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.ALLERGIES_CREATE);
+
     const timestamp = now();
-    const trimmedName = args.name.trim();
+    const name = args.name.trim();
     const description = args.description?.trim() || undefined;
     const allergyId = await ctx.db.insert("allergies", {
       clinicId: ctx.clinicId,
       createdAt: timestamp,
       dangerLevel: args.dangerLevel,
       description,
-      name: trimmedName,
-      searchText: buildAllergySearchText({ name: trimmedName, description }),
+      name,
+      searchText: buildSearchText(name, description),
       updatedAt: timestamp,
     });
     const created = await ctx.db.get(allergyId);
@@ -270,9 +249,10 @@ export const update = clinicMutation({
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.ALLERGIES_UPDATE);
-    const allergy = await requireAllergy(ctx, ctx.clinicId, args.allergyId);
 
+    const allergy = await requireAllergy(ctx, ctx.clinicId, args.allergyId);
     const patch: Partial<Doc<"allergies">> = { updatedAt: now() };
+
     if (args.name !== undefined) {
       patch.name = args.name.trim();
     }
@@ -283,7 +263,9 @@ export const update = clinicMutation({
     if (args.dangerLevel !== undefined) {
       patch.dangerLevel = args.dangerLevel;
     }
-    patch.searchText = buildAllergySearchText({ ...allergy, ...patch });
+
+    const next = { ...allergy, ...patch };
+    patch.searchText = buildSearchText(next.name, next.description);
 
     await ctx.db.patch(allergy._id, patch);
     const refreshed = await ctx.db.get(allergy._id);
@@ -301,6 +283,7 @@ export const remove = clinicMutation({
   },
   handler: async (ctx, args) => {
     requireClinicPermission(ctx, PERMISSIONS.ALLERGIES_DELETE);
+
     const allergy = await requireAllergy(ctx, ctx.clinicId, args.allergyId);
     const timestamp = now();
     await ctx.db.patch(allergy._id, {

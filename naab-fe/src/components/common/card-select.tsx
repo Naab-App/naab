@@ -19,10 +19,6 @@ const cardSelectItemVariants = cva(
       disabled: {
         true: 'opacity-50 cursor-not-allowed',
         false: ''
-      },
-      hasError: {
-        true: '',
-        false: ''
       }
     },
     compoundVariants: [
@@ -49,50 +45,15 @@ const cardSelectItemVariants = cva(
         selected: false,
         class:
           'has-[[type=radio]:focus-visible]:bg-muted has-[[type=radio]:focus-visible]:text-foreground'
-      },
-      {
-        hasError: true,
-        selected: false,
-        class: 'border-error'
       }
     ],
     defaultVariants: {
       variant: 'default',
       selected: false,
-      disabled: false,
-      hasError: false
+      disabled: false
     }
   }
 );
-
-const cardSelectIconVariants = cva('size-5 transition-colors', {
-  variants: {
-    variant: {
-      default: '',
-      danger: ''
-    },
-    selected: {
-      true: '',
-      false: 'text-muted-foreground'
-    }
-  },
-  compoundVariants: [
-    {
-      variant: 'default',
-      selected: true,
-      class: 'text-primary'
-    },
-    {
-      variant: 'danger',
-      selected: true,
-      class: 'text-error'
-    }
-  ],
-  defaultVariants: {
-    variant: 'default',
-    selected: false
-  }
-});
 
 export type { CardSelectOption } from '@/@types/common/components/card-select/card-select';
 
@@ -122,30 +83,22 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
     ...fieldsetRest
   } = props;
 
-  const appliedDefaultValueRef = useRef<T | null>(null);
-  const groupReactId = useId();
-  const groupName = `card-select-${groupReactId.replace(/:/g, '')}`;
-
+  const notifiedDefaultRef = useRef(false);
+  const groupName = `card-select-${useId().replace(/:/g, '')}`;
   const currentValue = value ?? defaultValue ?? null;
+  const labeledValue = value ?? defaultValue;
+  const showUnsetError = Boolean(error && currentValue == null);
 
   useEffect(() => {
-    if (defaultValue == null) {
-      appliedDefaultValueRef.current = null;
-
+    if (
+      notifiedDefaultRef.current ||
+      defaultValue == null ||
+      value != null ||
+      !onChange
+    ) {
       return;
     }
-
-    if (value != null) {
-      appliedDefaultValueRef.current = null;
-
-      return;
-    }
-
-    if (!onChange) return;
-
-    if (appliedDefaultValueRef.current === defaultValue) return;
-
-    appliedDefaultValueRef.current = defaultValue;
+    notifiedDefaultRef.current = true;
     onChange(defaultValue);
   }, [defaultValue, onChange, value]);
 
@@ -153,8 +106,6 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
     if (disabled) return;
     onChange?.(next);
   };
-
-  const valueForFormLabel = value ?? defaultValue ?? options[0]?.value ?? null;
 
   return (
     <fieldset
@@ -168,7 +119,7 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
           const Icon = option.icon;
           const optionVariant = option.variant ?? 'default';
           const inputId =
-            formControlId != null && valueForFormLabel === option.value
+            formControlId != null && labeledValue === option.value
               ? formControlId
               : `${groupName}-${option.value}`;
 
@@ -179,10 +130,9 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
                 cardSelectItemVariants({
                   variant: optionVariant,
                   selected: isSelected,
-                  disabled,
-                  hasError: !!(error && currentValue == null)
+                  disabled
                 }),
-                disabled && 'cursor-not-allowed'
+                showUnsetError && !isSelected && 'border-error'
               )}
               htmlFor={inputId}
             >
@@ -196,16 +146,18 @@ export function CardSelect<T extends string>(props: CardSelectProps<T>) {
                 className="sr-only outline-none"
                 onChange={() => handleSelect(option.value)}
               />
-              {Icon && (
+              {Icon ? (
                 <Icon
                   className={cn(
-                    cardSelectIconVariants({
-                      variant: optionVariant,
-                      selected: isSelected
-                    })
+                    'size-5 transition-colors',
+                    isSelected
+                      ? optionVariant === 'danger'
+                        ? 'text-error'
+                        : 'text-primary'
+                      : 'text-muted-foreground'
                   )}
                 />
-              )}
+              ) : null}
               <span className="text-sm font-medium">{option.label}</span>
             </label>
           );

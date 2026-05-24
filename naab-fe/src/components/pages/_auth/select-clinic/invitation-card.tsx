@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { IconButton } from '@/components/ui/icon-button';
 import { Menu, MenuItem, MenuPopup, MenuTrigger } from '@/components/ui/menu';
 import type { UnifiedListItem } from '@/hooks/pages/_auth/select-clinic';
-import { cn } from '@/utils/common/cn';
+import { useInvitationCard } from '@/hooks/pages/_auth/select-clinic/invitation-card';
 
 interface InvitationCardProps {
   item: UnifiedListItem;
@@ -27,7 +27,7 @@ interface InvitationCardProps {
 
 export function InvitationCard(props: InvitationCardProps) {
   const { t } = useTranslation();
-  const isDisabled = props.isAccepting || props.isRejecting;
+  const invitationCard = useInvitationCard(props);
 
   return (
     <AnimatePresence onExitComplete={props.onExitComplete}>
@@ -37,22 +37,8 @@ export function InvitationCard(props: InvitationCardProps) {
           initial={{ opacity: 1, height: 'auto' }}
           exit={{ opacity: 0, height: 0, marginBottom: 0 }}
           transition={{ duration: 0.3, ease: 'easeOut' }}
-          onClick={() => {
-            if (isDisabled) {
-              return;
-            }
-            props.onCardClick(props.item);
-          }}
-          className={cn(
-            'flex min-w-0 items-center justify-between rounded-2xl ps-5 pe-3 border py-4 w-full overflow-hidden',
-            isDisabled ? 'cursor-default' : 'cursor-pointer',
-            props.isHighlighted
-              ? 'bg-invitation-bg border-invitation-border'
-              : 'bg-background-surface/50 transition-colors duration-300',
-            !props.isHighlighted &&
-              !isDisabled &&
-              'hover:bg-background-surface active:bg-background-surface/70'
-          )}
+          onClick={invitationCard.handleCardClick}
+          className={invitationCard.rootClassName}
         >
           <div className="flex min-w-0 flex-1 items-center gap-x-3 overflow-hidden">
             <Avatar className="size-11 shrink-0">
@@ -74,9 +60,7 @@ export function InvitationCard(props: InvitationCardProps) {
                 as="p"
                 className="w-fit min-w-0 max-w-64 text-start text-xs text-text-secondary"
               >
-                {t('selectClinic.invitations.roleLabel', {
-                  role: t(`staff.roles.${props.item.role}`)
-                })}
+                {invitationCard.roleLabel}
               </TruncateText>
             </div>
           </div>
@@ -90,21 +74,18 @@ export function InvitationCard(props: InvitationCardProps) {
                     icon={DotsThreeVerticalIcon}
                     iconProps={{ className: 'size-5' }}
                     tooltip={false}
-                    disabled={isDisabled}
-                    loading={isDisabled}
+                    disabled={invitationCard.isDisabled}
+                    loading={invitationCard.isDisabled}
                     className="size-9 text-text-secondary"
                   />
                 }
-                onClick={(event) => event.stopPropagation()}
-                onPointerDown={(event) => event.stopPropagation()}
+                onClick={invitationCard.stopMenuEvent}
+                onPointerDown={invitationCard.stopMenuEvent}
               />
               <MenuPopup align="end" className="w-44">
                 <MenuItem
                   className="cursor-pointer"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    props.onAccept(props.item.id);
-                  }}
+                  onClick={invitationCard.handleAccept}
                 >
                   <CheckIcon className="size-4" />
                   {t('selectClinic.invitations.accept')}
@@ -112,10 +93,7 @@ export function InvitationCard(props: InvitationCardProps) {
                 <MenuItem
                   className="cursor-pointer"
                   variant="destructive"
-                  onClick={(event) => {
-                    event.stopPropagation();
-                    props.onReject(props.item.id);
-                  }}
+                  onClick={invitationCard.handleReject}
                 >
                   <XIcon className="size-4" />
                   {t('selectClinic.invitations.decline')}

@@ -3,6 +3,9 @@ import { MinusIcon, PlusIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { cn } from '@/utils/common/cn';
 
+const LONG_PRESS_DELAY_MS = 300;
+const LONG_PRESS_INTERVAL_MS = 100;
+
 const quantityStepperVariants = cva(
   'inline-flex items-center border border-border rounded-lg bg-background',
   {
@@ -13,9 +16,7 @@ const quantityStepperVariants = cva(
         lg: 'gap-x-2.5 p-2'
       }
     },
-    defaultVariants: {
-      size: 'md'
-    }
+    defaultVariants: { size: 'md' }
   }
 );
 
@@ -23,72 +24,33 @@ const stepperButtonVariants = cva(
   'flex touch-manipulation select-none items-center justify-center shrink-0 rounded-md bg-secondary/70 transition-colors duration-100 cursor-pointer hover:bg-secondary active:bg-secondary/90 disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-secondary/70',
   {
     variants: {
-      size: {
-        sm: 'size-6',
-        md: 'size-7',
-        lg: 'size-8'
-      }
+      size: { sm: 'size-6', md: 'size-7', lg: 'size-8' }
     },
-    defaultVariants: {
-      size: 'md'
-    }
+    defaultVariants: { size: 'md' }
   }
 );
 
-const stepperIconVariants = cva('shrink-0 text-secondary-foreground', {
-  variants: {
-    size: {
-      sm: 'size-3.5',
-      md: 'size-4',
-      lg: 'size-4.5'
-    }
-  },
-  defaultVariants: {
-    size: 'md'
-  }
-});
+const stepperIconClassName = {
+  sm: 'size-3.5',
+  md: 'size-4',
+  lg: 'size-4.5'
+} as const;
 
-const stepperValueVariants = cva(
-  'text-center font-medium text-text-primary tabular-nums',
-  {
-    variants: {
-      size: {
-        sm: 'text-sm',
-        md: 'text-sm',
-        lg: 'text-base'
-      }
-    },
-    defaultVariants: {
-      size: 'md'
-    }
-  }
-);
+const stepperValueClassName = {
+  sm: 'text-sm',
+  md: 'text-sm',
+  lg: 'text-base'
+} as const;
 
-interface StepperRepeatButtonOptions {
+function useStepperRepeatButton(options: {
   disabled: boolean;
   direction: -1 | 1;
   boundary: number;
   step: number;
-  longPressDelayMs: number;
-  longPressIntervalMs: number;
-  valueRef: { current: number };
-  handleChangeRef: { current: (value: number) => void };
-}
-
-function useStepperRepeatButton(options: StepperRepeatButtonOptions) {
-  const {
-    disabled,
-    direction,
-    boundary,
-    step,
-    longPressDelayMs,
-    longPressIntervalMs,
-    valueRef,
-    handleChangeRef
-  } = options;
-  const holdTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(
-    null
-  );
+  valueRef: React.RefObject<number>;
+  handleChangeRef: React.RefObject<(value: number) => void>;
+}) {
+  const holdTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const repeatIntervalRef = React.useRef<ReturnType<typeof setInterval> | null>(
     null
   );
@@ -114,13 +76,16 @@ function useStepperRepeatButton(options: StepperRepeatButtonOptions) {
   }, [clearRepeatTimers]);
 
   const stepOnce = React.useCallback(() => {
-    handleChangeRef.current(valueRef.current + direction * step);
-  }, [direction, handleChangeRef, step, valueRef]);
+    options.handleChangeRef.current(
+      options.valueRef.current + options.direction * options.step
+    );
+  }, [options.direction, options.handleChangeRef, options.step, options.valueRef]);
 
   const onPointerDown = React.useCallback(
     (e: React.PointerEvent<HTMLButtonElement>) => {
-      if (disabled) return;
+      if (options.disabled) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
+
       pointerSessionRef.current?.abort();
       clearRepeatTimers();
       suppressClickRef.current = false;
@@ -128,6 +93,7 @@ function useStepperRepeatButton(options: StepperRepeatButtonOptions) {
       const pointerId = e.pointerId;
       const ac = new AbortController();
       pointerSessionRef.current = ac;
+
       const onGlobalPointerEnd = (ev: PointerEvent) => {
         if (ev.pointerId !== pointerId) return;
         clearRepeatTimers();
@@ -145,33 +111,32 @@ function useStepperRepeatButton(options: StepperRepeatButtonOptions) {
       holdTimeoutRef.current = setTimeout(() => {
         holdTimeoutRef.current = null;
         suppressClickRef.current = true;
+
         const tick = () => {
-          const value = valueRef.current;
-          const isAtBoundary =
-            direction < 0 ? value <= boundary : value >= boundary;
-          if (isAtBoundary) {
-            if (repeatIntervalRef.current !== null) {
-              clearInterval(repeatIntervalRef.current);
-              repeatIntervalRef.current = null;
-            }
+          const value = options.valueRef.current;
+          const atBoundary =
+            options.direction < 0
+              ? value <= options.boundary
+              : value >= options.boundary;
+          if (atBoundary) {
+            clearRepeatTimers();
 
             return;
           }
           stepOnce();
         };
+
         tick();
-        repeatIntervalRef.current = setInterval(tick, longPressIntervalMs);
-      }, longPressDelayMs);
+        repeatIntervalRef.current = setInterval(tick, LONG_PRESS_INTERVAL_MS);
+      }, LONG_PRESS_DELAY_MS);
     },
     [
-      boundary,
       clearRepeatTimers,
-      direction,
-      disabled,
-      longPressDelayMs,
-      longPressIntervalMs,
-      stepOnce,
-      valueRef
+      options.boundary,
+      options.direction,
+      options.disabled,
+      options.valueRef,
+      stepOnce
     ]
   );
 
@@ -202,30 +167,25 @@ interface QuantityStepperProps
   step?: number;
   disabled?: boolean;
   onChange?: (value: number) => void;
-  longPressDelayMs?: number;
-  longPressIntervalMs?: number;
+}
+
+function parseQuantityInput(raw: string): number | null {
+  if (!raw.trim()) return null;
+  const parsed = Number.parseInt(raw, 10);
+
+  return Number.isNaN(parsed) ? null : parsed;
 }
 
 function QuantityStepper(props: QuantityStepperProps) {
-  const {
-    className,
-    size,
-    value: controlledValue,
-    defaultValue = 1,
-    min = 0,
-    max = 9999,
-    step = 1,
-    disabled,
-    onChange,
-    longPressDelayMs = 300,
-    longPressIntervalMs = 100,
-    dir,
-    ...divProps
-  } = props;
+  const size = props.size ?? 'md';
+  const defaultValue = props.defaultValue ?? 1;
+  const min = props.min ?? 0;
+  const max = props.max ?? 9999;
+  const step = props.step ?? 1;
 
   const [internalValue, setInternalValue] = React.useState(defaultValue);
-  const isControlled = controlledValue !== undefined;
-  const currentValue = isControlled ? controlledValue : internalValue;
+  const isControlled = props.value !== undefined;
+  const currentValue = isControlled ? props.value : internalValue;
 
   const [inputValue, setInputValue] = React.useState(String(currentValue));
   const [isEditing, setIsEditing] = React.useState(false);
@@ -242,13 +202,13 @@ function QuantityStepper(props: QuantityStepperProps) {
       if (!isControlled) {
         setInternalValue(clampedValue);
       }
-      onChange?.(clampedValue);
+      props.onChange?.(clampedValue);
     },
-    [isControlled, min, max, onChange]
+    [isControlled, max, min, props.onChange]
   );
 
-  const isDecrementDisabled = disabled || currentValue <= min;
-  const isIncrementDisabled = disabled || currentValue >= max;
+  const isDecrementDisabled = props.disabled || currentValue <= min;
+  const isIncrementDisabled = props.disabled || currentValue >= max;
 
   const valueRef = React.useRef(currentValue);
   valueRef.current = currentValue;
@@ -256,33 +216,30 @@ function QuantityStepper(props: QuantityStepperProps) {
   const handleChangeRef = React.useRef(handleChange);
   handleChangeRef.current = handleChange;
 
+  const repeatOptions = {
+    step,
+    valueRef,
+    handleChangeRef
+  };
+
   const decrementButton = useStepperRepeatButton({
+    ...repeatOptions,
     disabled: isDecrementDisabled,
     direction: -1,
-    boundary: min,
-    step,
-    longPressDelayMs,
-    longPressIntervalMs,
-    valueRef,
-    handleChangeRef
+    boundary: min
   });
   const incrementButton = useStepperRepeatButton({
+    ...repeatOptions,
     disabled: isIncrementDisabled,
     direction: 1,
-    boundary: max,
-    step,
-    longPressDelayMs,
-    longPressIntervalMs,
-    valueRef,
-    handleChangeRef
+    boundary: max
   });
 
-  const applyParsedInputValue = React.useCallback(
-    (value: string) => {
-      const parsed = parseFloat(value);
-      if (Number.isNaN(parsed)) return false;
-
-      handleChange(Math.min(parsed, 9999));
+  const applyInputValue = React.useCallback(
+    (raw: string) => {
+      const parsed = parseQuantityInput(raw);
+      if (parsed === null) return false;
+      handleChange(parsed);
 
       return true;
     },
@@ -292,33 +249,24 @@ function QuantityStepper(props: QuantityStepperProps) {
   const handleInputChange = React.useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const value = e.target.value;
-      if (value.length <= 4) {
-        setInputValue(value);
-        applyParsedInputValue(value);
-      }
+      if (value.length > 4) return;
+      setInputValue(value);
+      applyInputValue(value);
     },
-    [applyParsedInputValue]
+    [applyInputValue]
   );
 
-  const commitValue = React.useCallback(() => {
+  const handleInputBlur = React.useCallback(() => {
     setIsEditing(false);
-    if (!applyParsedInputValue(inputValue)) {
+    if (!applyInputValue(inputValue)) {
       setInputValue(String(currentValue));
     }
-  }, [inputValue, applyParsedInputValue, currentValue]);
-
-  const handleInputBlur = React.useCallback(() => {
-    commitValue();
-  }, [commitValue]);
+  }, [applyInputValue, currentValue, inputValue]);
 
   const handleInputFocus = React.useCallback(
     (e: React.FocusEvent<HTMLInputElement>) => {
       setIsEditing(true);
-      const input = e.currentTarget;
-      input.select();
-      queueMicrotask(() => {
-        input.select();
-      });
+      e.currentTarget.select();
     },
     []
   );
@@ -336,11 +284,15 @@ function QuantityStepper(props: QuantityStepperProps) {
     [currentValue]
   );
 
+  const valueTextClassName = cn(
+    'text-center font-medium text-text-primary tabular-nums',
+    stepperValueClassName[size]
+  );
+
   return (
     <div
-      className={cn(quantityStepperVariants({ size }), className)}
-      dir={dir}
-      {...divProps}
+      className={cn(quantityStepperVariants({ size }), props.className)}
+      dir={props.dir}
     >
       <button
         type="button"
@@ -349,15 +301,16 @@ function QuantityStepper(props: QuantityStepperProps) {
         onPointerDown={decrementButton.onPointerDown}
         disabled={isDecrementDisabled}
       >
-        <MinusIcon className={stepperIconVariants({ size })} weight="bold" />
+        <MinusIcon
+          className={cn(
+            'shrink-0 text-secondary-foreground',
+            stepperIconClassName[size]
+          )}
+          weight="bold"
+        />
       </button>
       <div className="relative inline-flex items-center min-w-5" dir="ltr">
-        <span
-          className={cn(
-            stepperValueVariants({ size }),
-            'invisible whitespace-pre'
-          )}
-        >
+        <span className={cn(valueTextClassName, 'invisible whitespace-pre')}>
           {inputValue || '0'}
         </span>
         <input
@@ -370,9 +323,9 @@ function QuantityStepper(props: QuantityStepperProps) {
           onBlur={handleInputBlur}
           onFocus={handleInputFocus}
           onKeyDown={handleKeyDown}
-          disabled={disabled}
+          disabled={props.disabled}
           className={cn(
-            stepperValueVariants({ size }),
+            valueTextClassName,
             'absolute inset-0 w-full bg-transparent border-none outline-none p-0 m-0'
           )}
         />
@@ -384,7 +337,13 @@ function QuantityStepper(props: QuantityStepperProps) {
         onPointerDown={incrementButton.onPointerDown}
         disabled={isIncrementDisabled}
       >
-        <PlusIcon className={stepperIconVariants({ size })} weight="bold" />
+        <PlusIcon
+          className={cn(
+            'shrink-0 text-secondary-foreground',
+            stepperIconClassName[size]
+          )}
+          weight="bold"
+        />
       </button>
     </div>
   );

@@ -1,19 +1,14 @@
 import type { Icon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 import { AppearanceOptionPicker } from '@/components/pages/_app/settings/tab-appearance/appearance-option-picker';
-import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
+import { SettingsDescriptionRow } from '@/components/pages/_app/settings/settings-row';
+import {
+  type BooleanAppearanceOption,
+  useBooleanAppearanceOptionSection
+} from '@/hooks/pages/_app/settings/tab-appearance/boolean-appearance-option-section';
 
-interface BooleanAppearanceOption {
-  value: string;
-  Icon: Icon;
-}
-
-interface BooleanAppearanceSectionProps {
+interface BooleanAppearanceOptionSectionProps {
   value: boolean;
   onChange: (value: boolean) => void;
-}
-
-interface BooleanAppearanceOptionSectionProps extends BooleanAppearanceSectionProps {
   keyPrefix: string;
   trueValue: string;
   options: readonly [BooleanAppearanceOption, BooleanAppearanceOption];
@@ -22,27 +17,20 @@ interface BooleanAppearanceOptionSectionProps extends BooleanAppearanceSectionPr
 export function BooleanAppearanceOptionSection(
   props: BooleanAppearanceOptionSectionProps
 ) {
-  const { value, onChange, keyPrefix, trueValue, options } = props;
-  const { t } = useTranslation();
-  const falseValue =
-    options[0].value === trueValue ? options[1].value : options[0].value;
-  const pickerOptions = options.map((option) => ({
-    value: option.value,
-    label: t(`${keyPrefix}.${option.value}`),
-    icon: <option.Icon className="size-4" weight="duotone" />
-  }));
+  const booleanAppearanceOptionSection =
+    useBooleanAppearanceOptionSection(props);
 
   return (
-    <AppearanceSection
-      title={t(`${keyPrefix}.title`)}
-      description={t(`${keyPrefix}.description`)}
-      descriptionMobile={t(`${keyPrefix}.descriptionMobile`)}
+    <SettingsDescriptionRow
+      title={booleanAppearanceOptionSection.title}
+      description={booleanAppearanceOptionSection.description}
+      descriptionMobile={booleanAppearanceOptionSection.descriptionMobile}
     >
       <AppearanceOptionPicker
-        value={value ? trueValue : falseValue}
-        onValueChange={(selectedValue) => onChange(selectedValue === trueValue)}
-        options={pickerOptions}
+        value={booleanAppearanceOptionSection.pickerValue}
+        onValueChange={booleanAppearanceOptionSection.handleValueChange}
+        options={booleanAppearanceOptionSection.pickerOptions}
       />
-    </AppearanceSection>
+    </SettingsDescriptionRow>
   );
 }

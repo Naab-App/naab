@@ -6,41 +6,26 @@ import {
 type SearchTextValue =
   | string
   | number
-  | boolean
   | null
   | undefined
   | SearchTextValue[];
 
 export function buildSearchText(...values: SearchTextValue[]): string {
   const parts: string[] = [];
-
-  const visit = (value: SearchTextValue) => {
+  const visit = (value: SearchTextValue): void => {
     if (Array.isArray(value)) {
-      for (const item of value) {
-        visit(item);
-      }
+      value.forEach(visit);
       return;
     }
-    if (value === null || value === undefined) {
-      return;
-    }
-
     const text = normalizeSearchText(value);
-    if (text.length > 0) {
-      parts.push(text);
-    }
+    if (text) parts.push(text);
   };
-
-  for (const value of values) {
-    visit(value);
-  }
-
+  values.forEach(visit);
   return [...new Set(parts)].join(" ");
 }
 
 export function normalizeSearchTerm(value: string | undefined): string | null {
-  const normalized = normalizeSearchText(value);
-  return normalized && normalized.length > 0 ? normalized : null;
+  return normalizeSearchText(value) || null;
 }
 
 export { normalizeSearchText, searchTextIncludes };

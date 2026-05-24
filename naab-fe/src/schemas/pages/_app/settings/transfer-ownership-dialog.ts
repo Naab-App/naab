@@ -3,9 +3,13 @@ import z from 'zod';
 
 export function createTransferOwnershipPasswordSchema(t: TFunction) {
   return z.object({
-    password: z.string().refine((value) => value.trim().length > 0, {
-      message: t('settings.clinic.transferOwnership.passwordRequired')
-    })
+    password: z
+      .string({
+        message: t('settings.clinic.transferOwnership.passwordRequired')
+      })
+      .min(1, {
+        message: t('settings.clinic.transferOwnership.passwordRequired')
+      })
   });
 }
 

@@ -1,33 +1,40 @@
-import type { Id } from '../../_generated/dataModel';
+import type { Doc, Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
-import { listLiveVisitsForPlan, now } from '../clinical/common';
+import { listLiveVisitsForPlan } from '../clinical/common';
+import { now } from '../../lib/time';
 import { requireVisit } from '../clinical/records';
 import { syncPatientAccess } from '../authz/patientAccess';
 import { recomputeInvoice } from '../billing/recompute';
 import {
-  getInvoiceByTreatmentPlan,
-  getInvoiceByVisit,
+  getInvoiceForVisit,
   hardDeleteInvoice,
   softDeleteInvoice
 } from '../billing/invoices';
 import { adjustBranchStock } from '../inventory/stock';
 
+async function restoreVisitStockItems(
+  ctx: Pick<MutationCtx, 'db'>,
+  clinicId: Id<'clinics'>,
+  visit: { branchId: Id<'branches'> },
+  stockItems: Doc<'visitStockItems'>[]
+) {
+  await Promise.all(
+    stockItems.map((item) =>
+      adjustBranchStock(ctx, clinicId, visit.branchId, item.stockItemId, item.quantity)
+    )
+  );
+}
+
 export async function recomputeOwningInvoiceForVisit(
   ctx: Pick<MutationCtx, 'db'>,
   clinicId: Id<'clinics'>,
-  visit: {
-    _id: Id<'visits'>;
-    treatmentPlanId?: Id<'treatmentPlans'>;
-  },
+  visit: { _id: Id<'visits'>; treatmentPlanId?: Id<'treatmentPlans'> },
   userId: Id<'users'>
 ) {
-  const invoice = visit.treatmentPlanId
-    ? await getInvoiceByTreatmentPlan(ctx, visit.treatmentPlanId)
-    : await getInvoiceByVisit(ctx, visit._id);
+  const invoice = await getInvoiceForVisit(ctx, visit);
   if (invoice) {
     await recomputeInvoice(ctx, clinicId, invoice._id, userId);
   }
-
   return invoice;
 }
 
@@ -43,9 +50,7 @@ export async function cascadeDeleteVisit(
     .withIndex('by_visit', (q) => q.eq('visitId', visit._id))
     .collect();
   if (visit.status === 'scheduled' || visit.status === 'completed') {
-    for (const item of stockItems) {
-      await adjustBranchStock(ctx, clinicId, visit.branchId, item.stockItemId, item.quantity);
-    }
+    await restoreVisitStockItems(ctx, clinicId, visit, stockItems);
   }
 
   const toothTreatments = await ctx.db
@@ -57,18 +62,10 @@ export async function cascadeDeleteVisit(
     ...toothTreatments.map((line) => ctx.db.delete(line._id))
   ]);
 
-  await ctx.db.patch(visit._id, {
-    deletedAt: now(),
-    updatedAt: now()
-  });
+  await ctx.db.patch(visit._id, { deletedAt: now(), updatedAt: now() });
   await syncPatientAccess(ctx, clinicId, visit.patientId, [visit.dentistId]);
 
-  const invoice = await recomputeOwningInvoiceForVisit(
-    ctx,
-    clinicId,
-    visit,
-    userId
-  );
+  const invoice = await recomputeOwningInvoiceForVisit(ctx, clinicId, visit, userId);
   if (!invoice) {
     return;
   }
@@ -76,9 +73,7 @@ export async function cascadeDeleteVisit(
     await hardDeleteInvoice(ctx, invoice._id);
     return;
   }
-
-  const remainingPlanVisits = await listLiveVisitsForPlan(ctx, visit.treatmentPlanId);
-  if (remainingPlanVisits.length === 0) {
+  if ((await listLiveVisitsForPlan(ctx, visit.treatmentPlanId)).length === 0) {
     await softDeleteInvoice(ctx, invoice._id);
   }
 }
@@ -98,7 +93,8 @@ export async function handleVisitTerminalStatus(
     completedAt: status === 'completed' ? timestamp : undefined,
     cancelledAt: status === 'cancelled' ? timestamp : undefined,
     noShowAt: status === 'no_show' ? timestamp : undefined,
-    cancellationReason: status === 'cancelled' ? cancellationReason : visit.cancellationReason,
+    cancellationReason:
+      status === 'cancelled' ? cancellationReason : visit.cancellationReason,
     updatedAt: timestamp
   });
 
@@ -107,9 +103,7 @@ export async function handleVisitTerminalStatus(
       .query('visitStockItems')
       .withIndex('by_visit', (q) => q.eq('visitId', visit._id))
       .collect();
-    for (const item of stockItems) {
-      await adjustBranchStock(ctx, clinicId, visit.branchId, item.stockItemId, item.quantity);
-    }
+    await restoreVisitStockItems(ctx, clinicId, visit, stockItems);
   }
 
   await recomputeOwningInvoiceForVisit(ctx, clinicId, visit, userId);

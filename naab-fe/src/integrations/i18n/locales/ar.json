@@ -634,14 +634,17 @@
     },
     "validation": {
       "clinicNameRequired": "الرجاء إدخال اسم العيادة",
-      "clinicNameMin": "يجب أن يكون اسم العيادة 3 أحرف على الأقل",
-      "clinicNameMax": "يجب ألا يتجاوز اسم العيادة 50 حرفاً"
+      "clinicNameMin": "يجب أن يكون اسم العيادة حرفين على الأقل",
+      "clinicNameMax": "يجب ألا يتجاوز اسم العيادة 100 حرفاً"
     }
   },
   "selectClinic": {
     "pageHeader": {
       "title": "اختر عيادتك",
       "subtitle": "اختر العيادة التي تريد العمل بها"
+    },
+    "emptyState": {
+      "noClinics": "لا توجد عيادات"
     },
     "continueButton": "متابعة",
     "pendingTag": "معلق",
@@ -1839,7 +1842,7 @@
     "expandSidebar": "توسيع الشريط الجانبي",
     "globalSearch": {
       "placeholder": "ابحث عن أي شيء..",
-      "ariaLabel": "فتح لوحة الأوامر"
+      "tooltipLabel": "فتح لوحة الأوامر"
     },
     "superAdminModeSwitch": {
       "action": "التبديل إلى وضع المسؤول",

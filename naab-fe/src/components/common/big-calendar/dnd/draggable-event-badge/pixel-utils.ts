@@ -1,9 +1,11 @@
 import type { CSSProperties } from 'react';
 
+type CssLength = CSSProperties['height'];
+
 export function parsePixelLength(
   value: string | number | undefined
 ): number | null {
-  if (typeof value === 'number' && Number.isFinite(value)) return value;
+  if (typeof value === 'number') return Number.isFinite(value) ? value : null;
   if (typeof value !== 'string') return null;
 
   const normalized = value.trim();
@@ -15,21 +17,21 @@ export function parsePixelLength(
 }
 
 export function addPixelDeltaToLength(
-  baseValue: CSSProperties['height'] | CSSProperties['marginTop'] | undefined,
+  baseValue: CssLength | undefined,
   deltaPx: number,
   fallbackValue: string
-): CSSProperties['height'] | CSSProperties['marginTop'] {
+): CssLength {
   if (typeof baseValue === 'number' && Number.isFinite(baseValue)) {
     return baseValue + deltaPx;
   }
+  if (typeof baseValue !== 'string') return fallbackValue;
 
-  if (typeof baseValue === 'string' && baseValue.trim().length > 0) {
-    const parsedPx = parsePixelLength(baseValue);
-    if (parsedPx !== null) return `${parsedPx + deltaPx}px`;
-    if (deltaPx === 0) return baseValue;
+  const trimmed = baseValue.trim();
+  if (!trimmed) return fallbackValue;
 
-    return `calc(${baseValue} + ${deltaPx}px)`;
-  }
+  const parsedPx = parsePixelLength(trimmed);
+  if (parsedPx !== null) return `${parsedPx + deltaPx}px`;
+  if (deltaPx === 0) return baseValue;
 
-  return fallbackValue;
+  return `calc(${trimmed} + ${deltaPx}px)`;
 }

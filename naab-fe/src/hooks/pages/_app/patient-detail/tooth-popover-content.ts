@@ -12,6 +12,10 @@ import {
   getFloatingSlabLayout
 } from '@/components/ui/floating-list-slab';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import {
+  compareToothTreatmentAssignmentsNewestFirst,
+  isProvisionalTreatmentId
+} from '@/hooks/pages/_app/patient-detail/teeth-diagram/visit-model';
 
 export interface AddedTreatmentItem {
   id: string;
@@ -20,14 +24,6 @@ export interface AddedTreatmentItem {
   name: string;
   color: string;
   price: number;
-}
-
-function parseTimestamp(value?: string | null): number {
-  if (!value) return 0;
-
-  const parsed = new Date(value).getTime();
-
-  return Number.isFinite(parsed) ? parsed : 0;
 }
 
 interface ToothPopoverHighlightContextValue {
@@ -55,7 +51,7 @@ export function useToothPopoverItemHighlight(itemKey: string) {
 
     toothPopoverHighlight.setSlab({
       layout: getFloatingSlabLayout(itemRef.current, container),
-      itemKey: String(itemKey),
+      itemKey,
       variant: 'error'
     });
   }, [toothPopoverHighlight, itemKey]);
@@ -69,65 +65,85 @@ interface ToothPopoverContentPropsHook {
   onEmpty?: () => void;
 }
 
-export function useToothPopoverContent(props: ToothPopoverContentPropsHook) {
-  const { diagram, toothNumber, onEmpty } = props;
+function collectAddedTreatmentsForTooth(
+  diagram: TeethDiagramHook,
+  toothNumber: number
+): AddedTreatmentItem[] {
+  const entries: Array<{
+    item: AddedTreatmentItem;
+    createdAt: string;
+    updatedAt: string;
+  }> = [];
 
-  const addedTreatments = useMemo(() => {
-    const items: Array<{
-      item: AddedTreatmentItem;
-      createdAt: string;
-      updatedAt: string;
-    }> = [];
+  const sourceVisits = diagram.selectedVisit
+    ? [diagram.selectedVisit]
+    : diagram.visits;
 
-    const sourceVisits = diagram.selectedVisit
-      ? [diagram.selectedVisit]
-      : diagram.visits;
+  for (const visit of sourceVisits) {
+    if (visit.status === 'completed' || visit.status === 'cancelled') continue;
 
-    for (const visit of sourceVisits) {
-      if (visit.status === 'completed' || visit.status === 'cancelled')
-        continue;
-      for (const tt of visit.toothTreatments) {
-        if (tt.toothNumber === toothNumber) {
-          items.push({
-            item: {
-              id: tt.treatmentId,
-              toothTreatmentId: tt.id,
-              visitId: visit.id,
-              name: tt.treatmentName,
-              color: tt.treatmentColor,
-              price: tt.effectivePrice
-            },
-            createdAt: tt.createdAt,
-            updatedAt: tt.updatedAt
-          });
-        }
-      }
+    for (const toothTreatment of visit.toothTreatments) {
+      if (toothTreatment.toothNumber !== toothNumber) continue;
+
+      entries.push({
+        item: {
+          id: toothTreatment.treatmentId,
+          toothTreatmentId: toothTreatment.id,
+          visitId: visit.id,
+          name: toothTreatment.treatmentName,
+          color: toothTreatment.treatmentColor,
+          price: toothTreatment.effectivePrice
+        },
+        createdAt: toothTreatment.createdAt,
+        updatedAt: toothTreatment.updatedAt
+      });
     }
+  }
 
-    items.sort((a, b) => {
-      const createdDiff =
-        parseTimestamp(b.createdAt) - parseTimestamp(a.createdAt);
-      if (createdDiff !== 0) return createdDiff;
+  entries.sort(compareToothTreatmentAssignmentsNewestFirst);
 
-      return parseTimestamp(b.updatedAt) - parseTimestamp(a.updatedAt);
-    });
+  return entries.map((entry) => entry.item);
+}
 
-    return items.map((entry) => entry.item);
-  }, [diagram.selectedVisit, diagram.visits, toothNumber]);
+export function useToothPopoverContent(props: ToothPopoverContentPropsHook) {
+  const addedTreatments = useMemo(
+    () => collectAddedTreatmentsForTooth(props.diagram, props.toothNumber),
+    [props.diagram.selectedVisit, props.diagram.visits, props.toothNumber]
+  );
 
   const handleRemoveTreatment = useCallback(
     (item: AddedTreatmentItem) => {
-      diagram.removeToothTreatment(item.visitId, item.toothTreatmentId);
+      props.diagram.removeToothTreatment(item.visitId, item.toothTreatmentId);
     },
-    [diagram]
+    [props.diagram]
   );
 
   const hasAddedTreatments = addedTreatments.length > 0;
-  const addedTreatmentIds = useMemo(
-    () => new Set(addedTreatments.map((treatment) => treatment.id)),
-    [addedTreatments]
+  const notAddedTreatments = useMemo(() => {
+    const addedTreatmentIds = new Set(
+      addedTreatments.map((treatment) => treatment.id)
+    );
+
+    return props.diagram.filteredCatalog.filter(
+      (treatment) => !addedTreatmentIds.has(treatment.id)
+    );
+  }, [addedTreatments, props.diagram.filteredCatalog]);
+  const isLocked = props.diagram.isSelectedVisitLocked;
+
+  const isCatalogTreatmentDisabled = useCallback(
+    (treatmentId: string) =>
+      isLocked || isProvisionalTreatmentId(treatmentId),
+    [isLocked]
   );
-  const isLocked = diagram.isSelectedVisitLocked;
+
+  const handleAddCatalogTreatment = useCallback(
+    (treatmentId: string) => {
+      if (isCatalogTreatmentDisabled(treatmentId)) return;
+
+      props.diagram.addTreatmentToTooth(treatmentId, props.toothNumber);
+    },
+    [isCatalogTreatmentDisabled, props.diagram, props.toothNumber]
+  );
 
   const [slab, setSlab] = useState<FloatingSlabState | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -139,19 +155,31 @@ export function useToothPopoverContent(props: ToothPopoverContentPropsHook) {
 
   useEffect(() => {
     if (!hasAddedTreatments) {
-      onEmpty?.();
+      props.onEmpty?.();
     }
-  }, [hasAddedTreatments, onEmpty]);
+  }, [hasAddedTreatments, props.onEmpty]);
+
+  const clearHighlight = useCallback(() => setSlab(null), []);
+
+  const stopWheelPropagation = useCallback(
+    (event: React.WheelEvent<HTMLDivElement>) => {
+      event.stopPropagation();
+    },
+    []
+  );
 
   return {
     addedTreatments,
-    addedTreatmentIds,
+    notAddedTreatments,
+    handleAddCatalogTreatment,
+    isCatalogTreatmentDisabled,
     handleRemoveTreatment,
     hasAddedTreatments,
     isLocked,
     slab,
     highlightContextValue,
     containerRef,
-    clearHighlight: () => setSlab(null)
+    clearHighlight,
+    stopWheelPropagation
   };
 }

@@ -9,7 +9,7 @@ export function MedicinesPage() {
 
   return (
     <>
-      <MedicinesTable {...medicinesPage} />
+      <MedicinesTable medicinesPage={medicinesPage} />
       <MedicineDialog
         isOpen={medicines.medicineDialog.isOpen}
         onClose={medicines.medicineDialog.close}

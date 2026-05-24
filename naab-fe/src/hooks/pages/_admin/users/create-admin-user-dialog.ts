@@ -1,15 +1,16 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 import { hooks as adminUsersHooks } from '@/lib/convex/data/admin-users';
 import { handleError } from '@/lib/errors';
 import {
-  type CreateAdminCreateUserFormSchema,
-  createAdminCreateUserFormSchema
+  type CreateAdminUserDialogFormSchema,
+  createAdminUserDialogFormSchema
 } from '@/schemas/pages/_admin/users/create-admin-user-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAppForm } from '@/hooks/common/app-form';
+import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
+import { FORM_DEFAULT_VALUES } from '@/constants/pages/_admin/users/create-admin-user-dialog';
 
 export type CreateAdminUserDialogHook = ReturnType<
   typeof useCreateAdminUserDialog
@@ -17,31 +18,25 @@ export type CreateAdminUserDialogHook = ReturnType<
 
 export function useCreateAdminUserDialog() {
   const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(false);
-
-  const formSchema = useMemo(() => createAdminCreateUserFormSchema(t), [t]);
-
-  const form = useAppForm<CreateAdminCreateUserFormSchema>({
+  const dialogOpenState = useDialogOpenState();
+  const formSchema = useMemo(() => createAdminUserDialogFormSchema(t), [t]);
+  const form = useAppForm<CreateAdminUserDialogFormSchema>({
     defaultValues: FORM_DEFAULT_VALUES,
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
     reValidateMode: 'onChange'
   });
-
-  const resetForm = form.reset;
-
   const createVerifiedUser = adminUsersHooks.useCreateVerifiedPasswordUser();
 
-  useEffect(() => {
-    if (isOpen) {
-      resetForm(FORM_DEFAULT_VALUES);
-    }
-  }, [isOpen, resetForm]);
+  const openDialog = useCallback(() => {
+    form.reset(FORM_DEFAULT_VALUES);
+    dialogOpenState.openDialog();
+  }, [dialogOpenState.openDialog, form]);
 
   const closeDialog = useCallback(() => {
-    setIsOpen(false);
-    resetForm(FORM_DEFAULT_VALUES);
-  }, [resetForm]);
+    form.reset(FORM_DEFAULT_VALUES);
+    dialogOpenState.closeDialog();
+  }, [dialogOpenState.closeDialog, form]);
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
@@ -51,10 +46,6 @@ export function useCreateAdminUserDialog() {
     },
     [closeDialog]
   );
-
-  const openDialog = useCallback(() => {
-    setIsOpen(true);
-  }, []);
 
   const onSubmit = form.handleSubmit((values) => {
     closeDialog();
@@ -74,15 +65,13 @@ export function useCreateAdminUserDialog() {
     );
   });
 
-  const isProcessing = createVerifiedUser.isPending;
-
   return {
-    isOpen,
+    isOpen: dialogOpenState.isOpen,
     openDialog,
     closeDialog,
     form,
     onSubmit,
     handleOpenChange,
-    isProcessing
+    isProcessing: createVerifiedUser.isPending
   };
 }

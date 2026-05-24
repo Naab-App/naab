@@ -9,6 +9,11 @@ export const notionSyncStatusValidator = v.union(
   v.literal("skipped"),
 );
 
+export const replayStoredContentTypeValidator = v.union(
+  v.literal("application/json"),
+  v.literal("application/gzip"),
+);
+
 export type NotionSyncStatus = Doc<"bugReports">["notionSyncStatus"];
 
 export interface NotionBugReportsEnv {
@@ -136,7 +141,6 @@ export function buildReplayPageUrl(
 
 export function buildNotionBugReportPagePayload(
   report: Doc<"bugReports">,
-  _clinicName: string,
   env: NotionBugReportsEnv,
   qaReviewerNotionUserId?: string | null,
 ): NotionBugReportPagePayload {

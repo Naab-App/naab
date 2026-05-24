@@ -1,6 +1,5 @@
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import { TruncateText } from '@/components/common/truncate-text';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerFooter } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
@@ -18,19 +17,18 @@ interface MobileSearchDrawerProps {
 
 export function MobileSearchDrawer(props: MobileSearchDrawerProps) {
   const { t } = useTranslation();
+  const searchLabel = t('common.dataTable.search');
 
   return (
     <Drawer open={props.isOpen} onOpenChange={props.onOpenChange}>
       <DrawerContent
-        side="bottom"
-        showCloseButton={false}
         className="p-0"
-        accessibilityTitle={t('common.dataTable.search')}
+        accessibilityTitle={searchLabel}
         accessibilityDescription={t(
           'common.drawerAccessibility.searchDescription'
         )}
       >
-        <form className="grid grid-cols-1" onSubmit={props.onSubmit}>
+        <form className="flex flex-col" onSubmit={props.onSubmit}>
           <Input
             ref={props.inputRef}
             value={props.inputValue}
@@ -45,13 +43,10 @@ export function MobileSearchDrawer(props: MobileSearchDrawerProps) {
               />
             }
             placeholder={props.placeholder}
-            className="min-w-0 flex-1"
           />
           <DrawerFooter>
             <Button type="submit" variant="primary" size="lg" layout="full">
-              <TruncateText className="text-inherit">
-                {t('common.dataTable.search')}
-              </TruncateText>
+              {searchLabel}
             </Button>
           </DrawerFooter>
         </form>

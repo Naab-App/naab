@@ -16,12 +16,13 @@ interface FilterConnectorProps {
   onConnectorChange: (connector: FilterConnectorType) => void;
 }
 
+const CONNECTOR_KEYS = {
+  and: 'common.advancedFilter.and',
+  or: 'common.advancedFilter.or'
+} as const satisfies Record<FilterConnectorType, string>;
+
 export function FilterConnector(props: FilterConnectorProps) {
   const { t } = useTranslation();
-  const connectorLabel =
-    props.connector === 'and'
-      ? t('common.advancedFilter.and')
-      : t('common.advancedFilter.or');
 
   if (props.isFirst) {
     return (
@@ -31,31 +32,29 @@ export function FilterConnector(props: FilterConnectorProps) {
     );
   }
 
+  const slot =
+    'flex items-center justify-center text-sm font-medium rounded-lg px-2.5 py-1 w-12 shrink-0 whitespace-nowrap';
+  const label = t(CONNECTOR_KEYS[props.connector]);
+
   if (!props.isEditable) {
     return (
-      <span className="flex items-center justify-center gap-1.5 text-sm font-medium rounded-lg px-2.5 py-1 w-12 shrink-0 whitespace-nowrap text-text-secondary bg-background-elevated border border-border-default">
-        <TruncateText>{connectorLabel}</TruncateText>
+      <span className={cn(slot, 'text-text-secondary bg-background-elevated border border-border-default')}>
+        <TruncateText>{label}</TruncateText>
       </span>
     );
   }
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        className={cn(
-          'flex items-center justify-center gap-1.5 text-sm font-medium rounded-lg px-2.5 py-1 w-12 shrink-0 whitespace-nowrap',
-          'text-primary bg-primary/10 hover:bg-primary/15 transition-colors cursor-pointer'
-        )}
-      >
-        <TruncateText>{connectorLabel}</TruncateText>
+      <DropdownMenuTrigger className={cn(slot, 'text-primary bg-primary/10 hover:bg-primary/15 transition-colors cursor-pointer')}>
+        <TruncateText>{label}</TruncateText>
       </DropdownMenuTrigger>
       <DropdownMenuContent>
-        <DropdownMenuItem onClick={() => props.onConnectorChange('and')}>
-          <TruncateText>{t('common.advancedFilter.and')}</TruncateText>
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => props.onConnectorChange('or')}>
-          <TruncateText>{t('common.advancedFilter.or')}</TruncateText>
-        </DropdownMenuItem>
+        {(['and', 'or'] as const).map((connector) => (
+          <DropdownMenuItem key={connector} onClick={() => props.onConnectorChange(connector)}>
+            <TruncateText>{t(CONNECTOR_KEYS[connector])}</TruncateText>
+          </DropdownMenuItem>
+        ))}
       </DropdownMenuContent>
     </DropdownMenu>
   );

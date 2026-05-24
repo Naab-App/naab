@@ -3,7 +3,6 @@ import type {
   StockFormSchema
 } from '@/schemas/pages/_app/stock/stock-form';
 import type { UseFormReturn } from 'react-hook-form';
-import { useTranslation } from 'react-i18next';
 import { ProductImageUpload } from '@/components/common/product-image-upload';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Card, CardContent } from '@/components/ui/card';
@@ -15,6 +14,7 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { useStockFormImage } from '@/hooks/pages/_app/stock/stock-form';
+import { useStockFormSidebar } from '@/hooks/pages/_app/stock/stock-form-sidebar';
 
 interface StockFormSidebarProps {
   form: UseFormReturn<StockFormInputSchema, unknown, StockFormSchema>;
@@ -23,28 +23,28 @@ interface StockFormSidebarProps {
 }
 
 export function StockFormSidebar(props: StockFormSidebarProps) {
-  const { t } = useTranslation();
+  const stockFormSidebar = useStockFormSidebar(props);
 
   return (
     <div className="flex min-w-0 flex-col gap-4 lg:sticky lg:top-20 lg:self-start">
       <ProductImageUpload
-        imageUrl={props.form.watch('imageUrl')}
-        onUpload={props.imageUpload.handleUpload}
+        imageUrl={stockFormSidebar.imageUrl}
+        onUpload={stockFormSidebar.imageUpload.handleUpload}
         onDelete={
-          props.form.watch('imageUrl')
-            ? props.imageUpload.handleDelete
+          stockFormSidebar.hasImage
+            ? stockFormSidebar.imageUpload.handleDelete
             : undefined
         }
-        isUploading={props.imageUpload.isUploading}
+        isUploading={stockFormSidebar.imageUpload.isUploading}
       />
-      {props.branches.length > 0 && (
+      {stockFormSidebar.showBranchStock && (
         <Card className="min-w-0 overflow-hidden">
           <CardContent className="flex min-w-0 flex-col gap-3">
             <h3 className="text-sm font-medium text-text-primary">
-              {t('stock.form.branchStockSimple')}
+              {stockFormSidebar.t('stock.form.branchStockSimple')}
             </h3>
             <div className="flex min-w-0 flex-col gap-3">
-              {props.branches.map((branch, index) => (
+              {stockFormSidebar.branches.map((branch, index) => (
                 <div
                   key={branch.id}
                   className="flex min-w-0 flex-col gap-2 overflow-hidden"
@@ -64,12 +64,15 @@ export function StockFormSidebar(props: StockFormSidebarProps) {
                           <Input
                             type="number"
                             size="md"
-                            placeholder={t('stock.form.quantityPlaceholder')}
+                            placeholder={stockFormSidebar.t(
+                              'stock.form.quantityPlaceholder'
+                            )}
                             value={field.value ?? ''}
-                            onChange={(e) => {
-                              const value = e.target.value;
+                            onChange={(event) => {
                               field.onChange(
-                                value === '' ? null : parseInt(value)
+                                stockFormSidebar.parseNullableIntInput(
+                                  event.target.value
+                                )
                               );
                             }}
                           />

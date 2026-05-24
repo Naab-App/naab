@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
   DataTableAction,
@@ -26,6 +27,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
+import type { BadgeProps } from '@/components/ui/badge';
 import { Badge } from '@/components/ui/badge';
 import { COPY_FEEDBACK_MS } from '@/constants/common/copy-control';
 import { PERMISSIONS } from '@/constants/core/permissions';
@@ -34,6 +36,7 @@ import { useSingleBranchMode } from '@/hooks/common/default-branch';
 import { createReportsRowActions } from '@/hooks/pages/_app/reports/reports-row-actions';
 import { formatDate } from '@/utils/common/date-format';
 import { formatLocalizedFileSize } from '@/utils/common/file-size';
+import { triggerBrowserDownload } from '@/utils/common/trigger-browser-download';
 
 export const DEFAULT_TAB_FILTER = 'all' as const;
 
@@ -49,16 +52,29 @@ interface ReportsTablePropsHook {
   onSearchChange: (value: string) => void;
 }
 
-function triggerBrowserDownload(blob: Blob, fileName: string) {
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = fileName;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
-}
+type ExportJobStatus = ExportJobResponse['status'];
+
+const EXPORT_JOB_STATUS_META = {
+  completed: {
+    variant: 'success',
+    icon: <CheckCircleIcon weight="bold" />
+  },
+  failed: {
+    variant: 'destructive',
+    icon: <XCircleIcon weight="bold" />
+  },
+  cancelled: {
+    variant: 'secondary',
+    icon: <ProhibitIcon weight="bold" />
+  }
+} satisfies Partial<
+  Record<ExportJobStatus, { variant: BadgeProps['variant']; icon: ReactNode }>
+>;
+
+const DEFAULT_EXPORT_JOB_STATUS_META = {
+  variant: 'warning',
+  icon: <ClockIcon weight="bold" />
+} satisfies { variant: BadgeProps['variant']; icon: ReactNode };
 
 export type ReportsTableHook = ReturnType<typeof useReportsTable>;
 
@@ -150,28 +166,12 @@ export function useReportsColumns() {
           }))
         },
         cell: (info) => {
-          const status = info.getValue<ExportJobResponse['status']>();
-          const icon =
-            status === 'completed' ? (
-              <CheckCircleIcon weight="bold" />
-            ) : status === 'failed' ? (
-              <XCircleIcon weight="bold" />
-            ) : status === 'cancelled' ? (
-              <ProhibitIcon weight="bold" />
-            ) : (
-              <ClockIcon weight="bold" />
-            );
-          const variant =
-            status === 'completed'
-              ? 'success'
-              : status === 'failed'
-                ? 'destructive'
-                : status === 'cancelled'
-                  ? 'secondary'
-                  : 'warning';
+          const status = info.getValue<ExportJobStatus>();
+          const statusMeta =
+            EXPORT_JOB_STATUS_META[status] ?? DEFAULT_EXPORT_JOB_STATUS_META;
 
           return (
-            <Badge variant={variant} icon={icon}>
+            <Badge variant={statusMeta.variant} icon={statusMeta.icon}>
               {t(`reports.status.${status}`)}
             </Badge>
           );
@@ -295,8 +295,6 @@ export function useReportsTable(props: ReportsTablePropsHook) {
       [downloadSuccessExportId, downloadingExportId, handleDownloadExport, t]
     );
 
-  const isReportsTableFetching = props.isQueryLoading;
-
   return {
     columns: reportsColumns,
     data: props.exportJobs,
@@ -307,7 +305,7 @@ export function useReportsTable(props: ReportsTablePropsHook) {
     advancedFilters: props.advancedFilters,
     onSearchChange: props.onSearchChange,
     isLoading: props.isQueryLoading,
-    isFetching: isReportsTableFetching,
+    isFetching: props.isQueryLoading,
     tabFilter,
     handleTabFilterChange: props.onTabFilterChange
   };

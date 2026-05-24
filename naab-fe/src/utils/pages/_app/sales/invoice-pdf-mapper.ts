@@ -1,7 +1,7 @@
 import type { InvoiceData } from '@/@types/pages/_app/sales/invoice-pdf/invoice-pdf';
-import type { InvoiceListItem } from '@/lib/convex/data/invoices';
+import type { Locale } from '@/integrations/i18n/config';
 import { parseNumeric } from '@/utils/common/currency';
-import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
+import { formatInvoiceDisplayId } from '@naab/shared/invoice-display';
 import {
   type PdfRenderContext,
   buildPdfPreviewCacheKey
@@ -16,12 +16,11 @@ import type {
   InvoicePrintSource,
   InvoicePrintTreatmentRow
 } from '@/utils/pages/_app/sales/invoice-print-types';
-import { getInvoiceDueDate } from '@/utils/pages/_app/sales/invoice-print-types';
 
 function mapInvoiceTreatments(
   invoice: InvoicePrintSource
 ): InvoiceData['treatments'] {
-  const treatments = (invoice.treatments ?? []) as InvoicePrintTreatmentRow[];
+  const treatments: InvoicePrintTreatmentRow[] = invoice.treatments ?? [];
 
   return treatments.map((treatment) => ({
     id: treatment.id,
@@ -40,63 +39,50 @@ export function mapInvoiceToPdfData(
     resolveInvoiceBillToDetails(invoice);
   const subtotal = parseNumeric(invoice.totalAmount);
   const tax = 0;
-  const total = subtotal + tax;
   const paidAmount = parseNumeric(invoice.paidAmount);
   const treatments = mapInvoiceTreatments(invoice);
-  const effectiveStatus = invoice.status;
-  const statusLabel = getInvoiceStatusLabel(effectiveStatus, t);
-  const treatmentCountLabel = t('sales.invoicePdf.treatmentCount', {
-    count: treatments.length
-  });
-  const effectiveDueDate = getInvoiceDueDate(invoice);
+  const dueDate = getInvoiceDueDate(invoice);
+  const status = invoice.status;
   const payments = (invoice.payments ?? []).filter(isPrintableInvoicePayment);
   const latestPayment = getLatestInvoicePayment(payments);
-  const isPaid = effectiveStatus === 'paid';
-  const isPartiallyPaid = effectiveStatus === 'partial';
-  const invoiceForPdf = {
-    ...invoice,
-    status: effectiveStatus,
-    invoiceNumber: formatInvoiceDisplayId(String(invoice.invoiceNumber)),
-    totalAmount: String(subtotal),
-    paidAmount: String(paidAmount),
-    dueDate: effectiveDueDate ?? null
-  } as unknown as InvoiceListItem;
-  const labels: InvoiceData['labels'] = {
-    issueDate: t('sales.invoicePdf.issueDate'),
-    invoiceNumber: t('sales.invoicePdf.invoiceNo'),
-    billTo: t('sales.invoicePdf.billTo'),
-    familyHeadBadge: t('sales.invoicePdf.familyHeadBadge'),
-    treatmentInformation: t('sales.invoicePdf.treatmentInformation'),
-    status: t('sales.invoicePdf.status'),
-    treatment: t('sales.invoicePdf.treatment'),
-    price: t('sales.invoicePdf.price'),
-    noTreatmentsOnPlan: t('sales.invoicePdf.noTreatmentsOnPlan'),
-    subtotal: t('sales.invoicePdf.subtotal'),
-    tax: t('sales.invoicePdf.tax'),
-    paid: t('sales.invoicePdf.paid'),
-    total: t('sales.invoicePdf.total')
-  };
 
   return {
     language: ctx.locale,
-    labels,
-    invoice: invoiceForPdf,
+    labels: {
+      issueDate: t('sales.invoicePdf.issueDate'),
+      invoiceNumber: t('sales.invoicePdf.invoiceNo'),
+      billTo: t('sales.invoicePdf.billTo'),
+      familyHeadBadge: t('sales.invoicePdf.familyHeadBadge'),
+      treatmentInformation: t('sales.invoicePdf.treatmentInformation'),
+      status: t('sales.invoicePdf.status'),
+      treatment: t('sales.invoicePdf.treatment'),
+      price: t('sales.invoicePdf.price'),
+      noTreatmentsOnPlan: t('sales.invoicePdf.noTreatmentsOnPlan'),
+      subtotal: t('sales.invoicePdf.subtotal'),
+      tax: t('sales.invoicePdf.tax'),
+      paid: t('sales.invoicePdf.paid'),
+      total: t('sales.invoicePdf.total')
+    },
+    invoice: {
+      invoiceNumber: formatInvoiceDisplayId(String(invoice.invoiceNumber))
+    },
     treatments,
     billToName,
     billToPhone,
     isBillingToFamilyHead,
     clinicName: ctx.clinic?.name ?? t('sales.invoicePdf.defaultClinicName'),
     clinicLogo: ctx.clinicLogo,
-    treatmentCountLabel,
+    treatmentCountLabel: t('sales.invoicePdf.treatmentCount', {
+      count: treatments.length
+    }),
     subtotal,
     tax,
-    total,
+    total: subtotal + tax,
     invoiceDate: new Date(invoice.createdAt),
-    dueDate: effectiveDueDate ? new Date(effectiveDueDate) : undefined,
-    isPaid,
-    isPartiallyPaid,
+    isPaid: status === 'paid',
+    isPartiallyPaid: status === 'partial',
     paidAmount,
-    statusLabel,
+    statusLabel: getInvoiceStatusLabel(status, t),
     paymentMethod: latestPayment?.paymentMethod ?? undefined,
     paidAt: latestPayment?.receivedAt
       ? new Date(latestPayment.receivedAt)
@@ -106,7 +92,7 @@ export function mapInvoiceToPdfData(
 
 export function getInvoicePreviewCacheKey(
   invoice: InvoicePrintSource,
-  locale: string
+  locale: Locale
 ): string {
   return buildPdfPreviewCacheKey(locale, {
     id: invoice.id,
@@ -117,7 +103,6 @@ export function getInvoicePreviewCacheKey(
     balance: invoice.balance,
     createdAt: invoice.createdAt,
     updatedAt: invoice.updatedAt,
-    dueDate: getInvoiceDueDate(invoice) ?? null,
     patient: invoice.patient,
     billingPatient: invoice.billingPatient,
     familyHeadPatient: invoice.familyHeadPatient,

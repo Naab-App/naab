@@ -27,6 +27,7 @@ import {
   BUG_REPORT_ID_PATTERN,
   DEFAULT_SESSION_REPLAY_VIEWPORT
 } from '@/constants/pages/session-replay';
+import { applyPageDocumentTitle } from '@/utils/core/page-document-title';
 import { isReplayBookmarkTooCloseToExisting } from '@/utils/pages/session-replay/replay-bookmark-separation';
 
 const routeApi = getRouteApi('/session-replay/$sessionReplayId');
@@ -163,7 +164,7 @@ export function useSessionReplay(): SessionReplayHook {
 
   useEffect(() => {
     const app = t('common.appName');
-    document.title = `${t('admin.replays.documentTitle')} | ${app}`;
+    applyPageDocumentTitle(t('admin.replays.documentTitle'), app);
   }, [t]);
 
   const replayUrlData = useQuery(

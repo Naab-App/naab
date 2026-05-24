@@ -1,5 +1,4 @@
 import { memo } from 'react';
-import type { PriorityActionKey } from '@/@types/pages/_app/patient-detail/patient-header/patient-header-actions';
 import {
   CalendarPlusIcon,
   ChatCircleDotsIcon,
@@ -21,36 +20,18 @@ interface PatientHeaderActionsProps {
   patientHeader: PatientHeaderHook;
 }
 
-const MAX_VISIBLE_PRIORITY_ACTIONS = 2;
-
 function PatientHeaderActionsComponent(props: PatientHeaderActionsProps) {
   const { t } = useTranslation();
   const patient = props.patientHeader.patient;
+  const priorityActions = props.patientHeader.priorityActions;
 
   if (!patient) {
     return null;
   }
 
-  const priorityActionKeys: PriorityActionKey[] = [];
-  if (props.patientHeader.canCreateVisit) {
-    priorityActionKeys.push('addVisit');
-  }
-  if (props.patientHeader.contactAction === 'call') {
-    priorityActionKeys.push('call');
-  }
-  if (props.patientHeader.canUploadAttachments) {
-    priorityActionKeys.push('uploadFiles');
-  }
-  const visiblePriorityActionKeys = new Set<PriorityActionKey>(
-    priorityActionKeys.slice(0, MAX_VISIBLE_PRIORITY_ACTIONS)
-  );
-  const overflowPriorityActionKeys = priorityActionKeys.slice(
-    MAX_VISIBLE_PRIORITY_ACTIONS
-  );
-
   return (
     <div className="relative z-10 flex shrink-0 items-center gap-2 self-center">
-      {visiblePriorityActionKeys.has('addVisit') && (
+      {priorityActions.toolbar.includes('addVisit') && (
         <Button
           variant="outline"
           size="equal"
@@ -63,7 +44,7 @@ function PatientHeaderActionsComponent(props: PatientHeaderActionsProps) {
           </span>
         </Button>
       )}
-      {visiblePriorityActionKeys.has('call') && (
+      {priorityActions.toolbar.includes('call') && (
         <Button
           variant={props.patientHeader.isPhoneCopied ? 'success' : 'outline'}
           size="equal"
@@ -78,7 +59,7 @@ function PatientHeaderActionsComponent(props: PatientHeaderActionsProps) {
           </span>
         </Button>
       )}
-      {visiblePriorityActionKeys.has('uploadFiles') && (
+      {priorityActions.toolbar.includes('uploadFiles') && (
         <Button
           variant="outline"
           size="equal"
@@ -113,7 +94,7 @@ function PatientHeaderActionsComponent(props: PatientHeaderActionsProps) {
               {t('patientDetail.edit')}
             </MenuItem>
           )}
-          {overflowPriorityActionKeys.includes('addVisit') && (
+          {priorityActions.overflow.includes('addVisit') && (
             <MenuItem
               className="cursor-pointer"
               onClick={props.patientHeader.handleOpenCreateVisit}
@@ -122,7 +103,7 @@ function PatientHeaderActionsComponent(props: PatientHeaderActionsProps) {
               {t('patientDetail.addVisitAction')}
             </MenuItem>
           )}
-          {overflowPriorityActionKeys.includes('call') && (
+          {priorityActions.overflow.includes('call') && (
             <MenuItem
               className="cursor-pointer"
               onPointerDown={props.patientHeader.handlePhoneCallPointerDown}
@@ -133,7 +114,7 @@ function PatientHeaderActionsComponent(props: PatientHeaderActionsProps) {
               {props.patientHeader.phoneActionLabel}
             </MenuItem>
           )}
-          {overflowPriorityActionKeys.includes('uploadFiles') && (
+          {priorityActions.overflow.includes('uploadFiles') && (
             <MenuItem
               className="cursor-pointer"
               onClick={props.patientHeader.openUploadDialog}

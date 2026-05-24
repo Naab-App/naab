@@ -1,26 +1,5 @@
 import type { ConvexSetupEntryPath } from '@/@types/core/utils/convex-setup-entry';
 import { clinicsClient } from '@/lib/convex/clinics-client-functions';
-import type { ClinicSelectionItem } from '@/lib/convex/data/clinics';
-
-export type { ConvexSetupEntryPath } from '@/@types/core/utils/convex-setup-entry';
-
-function clinicsWithActiveMembership(
-  clinics: ClinicSelectionItem[]
-): ClinicSelectionItem[] {
-  return clinics.filter((item) => item.status === 'active');
-}
-
-function toSetupEntryPath(
-  clinics: ClinicSelectionItem[]
-): ConvexSetupEntryPath {
-  return clinics.length === 0 ? '/create-clinic' : '/select-clinic';
-}
-
-async function fetchConvexClinicsForSelection(): Promise<
-  ClinicSelectionItem[]
-> {
-  return await clinicsClient.getClinics();
-}
 
 export async function resolveConvexSetupEntryPath(): Promise<
   ConvexSetupEntryPath | '/'
@@ -31,8 +10,8 @@ export async function resolveConvexSetupEntryPath(): Promise<
       return '/';
     }
 
-    const clinics = await fetchConvexClinicsForSelection();
-    const activeMemberships = clinicsWithActiveMembership(clinics);
+    const clinics = await clinicsClient.getClinics();
+    const activeMemberships = clinics.filter((item) => item.status === 'active');
 
     if (activeMemberships.length === 1) {
       const onlyClinicId = activeMemberships[0]?.id;
@@ -45,7 +24,7 @@ export async function resolveConvexSetupEntryPath(): Promise<
       }
     }
 
-    return toSetupEntryPath(clinics);
+    return clinics.length === 0 ? '/create-clinic' : '/select-clinic';
   } catch {
     return '/select-clinic';
   }

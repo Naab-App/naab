@@ -5,6 +5,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import { Combobox } from '@/components/ui/combobox';
 import { ALL_BRANCH_STOCK_SCOPE_VALUE } from '@/stores/stock-branch-scope';
 import { cn } from '@/utils/common/cn';
+import { formatBranchLocation } from '@/utils/common/format-branch-location';
 
 export type { Branch } from '@/@types/pages/_app/stock/restock-dialog/branch-selector';
 
@@ -46,7 +47,7 @@ export function BranchSelector(props: BranchSelectorProps) {
       return t('stock.restockDialog.allBranchesDescription');
     }
 
-    return branch.address || t('switchClinic.modal.noAddress');
+    return formatBranchLocation(branch, t('switchClinic.modal.noAddress'));
   };
 
   return (

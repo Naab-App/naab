@@ -9,7 +9,7 @@ export function AllergiesPage() {
 
   return (
     <>
-      <AllergiesTable {...allergiesPage} />
+      <AllergiesTable allergiesPage={allergiesPage} />
       <AllergyDialog allergyDialog={allergies.allergyDialog} />
       <DeleteAllergyDialog deleteDialog={allergies.deleteDialog} />
     </>

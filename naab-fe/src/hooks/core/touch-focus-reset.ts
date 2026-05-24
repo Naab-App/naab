@@ -30,47 +30,56 @@ const INTERACTIVE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])'
 ].join(', ');
 
-function scheduleTouchBlur(target: EventTarget | null) {
-  if (!(target instanceof Element)) return;
+function shouldBlurTouchFocus(active: HTMLElement, target: Element): boolean {
+  if (
+    active.hasAttribute('data-preserve-touch-focus') ||
+    active instanceof HTMLTextAreaElement ||
+    active instanceof HTMLSelectElement ||
+    (active instanceof HTMLInputElement &&
+      TEXT_ENTRY_INPUT_TYPES.has(active.type)) ||
+    active.isContentEditable ||
+    !active.matches(INTERACTIVE_SELECTOR)
+  ) {
+    return false;
+  }
 
-  window.setTimeout(() => {
-    const active = document.activeElement;
-    if (!(active instanceof HTMLElement)) return;
-    if (
-      active.hasAttribute('data-preserve-touch-focus') ||
-      active instanceof HTMLTextAreaElement ||
-      active instanceof HTMLSelectElement ||
-      (active instanceof HTMLInputElement &&
-        TEXT_ENTRY_INPUT_TYPES.has(active.type)) ||
-      active.isContentEditable ||
-      !active.matches(INTERACTIVE_SELECTOR)
-    ) {
-      return;
-    }
-    if (
-      active !== target &&
-      !active.contains(target) &&
-      !target.contains(active)
-    ) {
-      return;
-    }
-    active.blur();
-  }, 0);
+  return (
+    active === target ||
+    active.contains(target) ||
+    target.contains(active)
+  );
 }
 
-export function useTouchFocusReset() {
+export function useTouchFocusReset(): void {
   useEffect(() => {
+    let blurTimeoutId: number | undefined;
+
     const onPointerUp = (event: PointerEvent) => {
-      if (event.pointerType !== 'mouse') scheduleTouchBlur(event.target);
+      if (event.pointerType === 'mouse') return;
+
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+
+      if (blurTimeoutId !== undefined) {
+        window.clearTimeout(blurTimeoutId);
+      }
+
+      blurTimeoutId = window.setTimeout(() => {
+        blurTimeoutId = undefined;
+        const active = document.activeElement;
+        if (active instanceof HTMLElement && shouldBlurTouchFocus(active, target)) {
+          active.blur();
+        }
+      }, 0);
     };
-    const onTouchEnd = (event: TouchEvent) => scheduleTouchBlur(event.target);
 
     document.addEventListener('pointerup', onPointerUp, true);
-    document.addEventListener('touchend', onTouchEnd, true);
 
     return () => {
       document.removeEventListener('pointerup', onPointerUp, true);
-      document.removeEventListener('touchend', onTouchEnd, true);
+      if (blurTimeoutId !== undefined) {
+        window.clearTimeout(blurTimeoutId);
+      }
     };
   }, []);
 }

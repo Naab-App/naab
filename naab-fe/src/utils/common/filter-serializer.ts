@@ -10,12 +10,6 @@ import {
   parseFilterNode
 } from '@naab/shared/listing';
 
-export type {
-  BackendFilterGroup,
-  BackendFilterNode,
-  BackendFilterRule
-} from '@naab/shared/listing';
-
 const OPERATOR_MAP: Record<
   FilterOperator,
   { op: string; transform?: (v: FilterRule['value']) => unknown }
@@ -40,23 +34,28 @@ const OPERATOR_MAP: Record<
   isNoneOf: { op: 'notIn' }
 };
 
-const NO_VALUE_OPERATORS = new Set(['isEmpty', 'isNotEmpty']);
+function ruleValueComplete(
+  rule: FilterRule,
+  mapping: (typeof OPERATOR_MAP)[FilterOperator]
+): boolean {
+  if (
+    mapping.op === 'isEmpty' ||
+    mapping.op === 'isNotEmpty' ||
+    mapping.transform
+  ) {
+    return true;
+  }
+  const { value } = rule;
+  if (Array.isArray(value)) return value.length > 0;
+  if (typeof value === 'string') return value.trim().length > 0;
 
-function isRuleComplete(rule: FilterRule): boolean {
-  if (!rule.field || !rule.operator) return false;
-  const mapping = OPERATOR_MAP[rule.operator];
-  if (!mapping) return false;
-  if (NO_VALUE_OPERATORS.has(mapping.op) || mapping.transform) return true;
-  if (Array.isArray(rule.value)) return rule.value.length > 0;
-  if (typeof rule.value === 'string') return rule.value.trim().length > 0;
-
-  return typeof rule.value === 'number' || typeof rule.value === 'boolean';
+  return typeof value === 'number' || typeof value === 'boolean';
 }
 
 function serializeRule(rule: FilterRule): BackendFilterRule | null {
-  if (!isRuleComplete(rule)) return null;
-  const mapping = OPERATOR_MAP[rule.operator];
-  if (!mapping) return null;
+  const mapping =
+    rule.field && rule.operator ? OPERATOR_MAP[rule.operator] : undefined;
+  if (!mapping || !ruleValueComplete(rule, mapping)) return null;
 
   const value = mapping.transform ? mapping.transform(rule.value) : rule.value;
   const node: BackendFilterRule = {
@@ -64,8 +63,11 @@ function serializeRule(rule: FilterRule): BackendFilterRule | null {
     field: rule.field,
     operator: mapping.op
   };
-
-  if (!NO_VALUE_OPERATORS.has(mapping.op) && value !== undefined) {
+  if (
+    mapping.op !== 'isEmpty' &&
+    mapping.op !== 'isNotEmpty' &&
+    value !== undefined
+  ) {
     node.value = value;
   }
 
@@ -75,25 +77,20 @@ function serializeRule(rule: FilterRule): BackendFilterRule | null {
 function serializeGroup(group: FilterGroup): BackendFilterGroup | null {
   const children = group.items
     .map((item) =>
-      item.type === 'rule'
-        ? serializeRule(item)
-        : serializeGroup(item as FilterGroup)
+      item.type === 'rule' ? serializeRule(item) : serializeGroup(item)
     )
     .filter((node): node is BackendFilterNode => node !== null);
 
   if (children.length === 0) return null;
 
-  return {
-    kind: 'group',
-    op: group.connector,
-    children
-  };
+  return { kind: 'group', op: group.connector, children };
 }
 
 export function serializeFilterForBackend(
   group: FilterGroup
 ): string | undefined {
-  const serialized = group.items.length ? serializeGroup(group) : null;
+  if (!group.items.length) return undefined;
+  const serialized = serializeGroup(group);
 
   return serialized ? JSON.stringify(serialized) : undefined;
 }
@@ -103,17 +100,19 @@ export function serializeBackendRuleFilter(input: {
   operator: string;
   value?: unknown;
 }): string {
+  const rule: BackendFilterRule = {
+    kind: 'rule',
+    field: input.field,
+    operator: input.operator
+  };
+  if (input.value !== undefined) {
+    rule.value = input.value;
+  }
+
   return JSON.stringify({
     kind: 'group',
     op: 'and',
-    children: [
-      {
-        kind: 'rule',
-        field: input.field,
-        operator: input.operator,
-        ...(typeof input.value === 'undefined' ? {} : { value: input.value })
-      }
-    ]
+    children: [rule]
   } satisfies BackendFilterGroup);
 }
 
@@ -125,7 +124,8 @@ export function combineSerializedBackendFilters(
     .map((filter) => parseFilterNode(filter))
     .filter((node): node is BackendFilterNode => node !== null);
 
-  if (nodes.length <= 1) return nodes[0] ? JSON.stringify(nodes[0]) : undefined;
+  if (nodes.length === 0) return undefined;
+  if (nodes.length === 1) return JSON.stringify(nodes[0]);
 
   return JSON.stringify({
     kind: 'group',

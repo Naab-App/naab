@@ -1,5 +1,7 @@
-import type { CommandPaletteOpenOptions } from '@/stores/dialogs/store';
-import { useDialogsStore } from '@/stores/dialogs/store';
+import {
+  useDialogsStore,
+  type CommandPaletteOpenOptions
+} from '@/stores/dialogs/store';
 
 const COMMAND_PALETTE_ROOT_SELECTOR = '[data-dms-command-palette-root="true"]';
 
@@ -26,48 +28,50 @@ function isVisibleBlockingOverlay(element: HTMLElement): boolean {
     return false;
   }
 
-  const style = window.getComputedStyle(element);
+  const { visibility, pointerEvents } = window.getComputedStyle(element);
 
-  return style.visibility !== 'hidden' && style.pointerEvents !== 'none';
+  return visibility !== 'hidden' && pointerEvents !== 'none';
 }
 
-function hasOpenCommandPaletteBlockingOverlayInDom() {
+function hasVisibleBlockingOverlay(): boolean {
   if (typeof document === 'undefined') {
     return false;
   }
 
-  const elements = Array.from(
-    document.querySelectorAll<HTMLElement>(
-      COMMAND_PALETTE_BLOCKING_OVERLAY_SELECTOR
-    )
-  );
+  for (const element of document.querySelectorAll<HTMLElement>(
+    COMMAND_PALETTE_BLOCKING_OVERLAY_SELECTOR
+  )) {
+    if (isVisibleBlockingOverlay(element)) {
+      return true;
+    }
+  }
 
-  return elements.some(isVisibleBlockingOverlay);
+  return false;
 }
 
 export function requestOpenCommandPalette(
   options?: CommandPaletteOpenOptions
 ): boolean {
-  const dialogsStore = useDialogsStore.getState();
+  const store = useDialogsStore.getState();
 
   if (
-    dialogsStore.isOpen('commandPalette') ||
-    dialogsStore.hasOpenDialogs() ||
-    hasOpenCommandPaletteBlockingOverlayInDom()
+    store.isOpen('commandPalette') ||
+    store.hasOpenDialogs() ||
+    hasVisibleBlockingOverlay()
   ) {
     return false;
   }
 
-  dialogsStore.open('commandPalette', options);
+  store.open('commandPalette', options);
 
   return true;
 }
 
 export function requestToggleCommandPalette(): boolean {
-  const dialogsStore = useDialogsStore.getState();
+  const store = useDialogsStore.getState();
 
-  if (dialogsStore.isOpen('commandPalette')) {
-    dialogsStore.close('commandPalette');
+  if (store.isOpen('commandPalette')) {
+    store.close('commandPalette');
 
     return true;
   }

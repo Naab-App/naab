@@ -1,47 +1,30 @@
-import { useEffect, useRef } from 'react';
-import '@/styles/nprogress.css';
+import { useEffect } from 'react';
 import type { AnyRouter } from '@tanstack/react-router';
 import { useRouterState } from '@tanstack/react-router';
 import NProgress from 'nprogress';
 
-const PROGRESS_DELAY_MS = 400;
-
-NProgress.configure({
-  showSpinner: false,
-  minimum: 0.15,
-  trickleSpeed: 200
-});
+NProgress.configure({ showSpinner: false });
 
 interface NavigationProgressProps {
-  router?: AnyRouter;
+  router: AnyRouter;
 }
 
 export function NavigationProgress(props: NavigationProgressProps) {
   const isNavigating = useRouterState({
     router: props.router,
     select: (state) =>
-      state.status === 'pending' || state.isLoading || state.isTransitioning
+      state.status === 'pending' || state.isTransitioning
   });
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    if (isNavigating) {
-      timerRef.current = setTimeout(() => {
-        NProgress.start();
-      }, PROGRESS_DELAY_MS);
-    } else {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
-      NProgress.done();
+    if (!isNavigating) {
+      return;
     }
 
+    const timerId = setTimeout(() => NProgress.start(), 400);
+
     return () => {
-      if (timerRef.current) {
-        clearTimeout(timerRef.current);
-        timerRef.current = null;
-      }
+      clearTimeout(timerId);
       NProgress.done();
     };
   }, [isNavigating]);

@@ -6,9 +6,7 @@ type RecordingStatus = 'idle' | 'recording' | 'submitting';
 interface SessionRecordingState {
   status: RecordingStatus;
   startedAt: number | null;
-  stopFn: (() => void) | null;
   pendingReplay: boolean;
-
   beginRecording: () => void;
   attachStopFn: (stopFn: () => void) => void;
   stopRecording: () => void;
@@ -19,49 +17,54 @@ interface SessionRecordingState {
 }
 
 let recordingEvents: eventWithTime[] = [];
+let recordStopFn: (() => void) | null = null;
 
 const idleState = {
   status: 'idle' as const,
   startedAt: null,
-  stopFn: null,
   pendingReplay: false
 };
 
-export const useSessionRecordingStore = create<SessionRecordingState>()(
-  (set, get) => ({
-    ...idleState,
+function clearRecordingBuffer() {
+  recordingEvents = [];
+  recordStopFn = null;
+}
 
-    beginRecording: () => {
-      recordingEvents = [];
-      set({
-        status: 'recording',
-        startedAt: Date.now(),
-        stopFn: null,
-        pendingReplay: false
-      });
-    },
+export const useSessionRecordingStore = create<SessionRecordingState>()((set) => ({
+  ...idleState,
 
-    attachStopFn: (stopFn) => set({ stopFn }),
+  beginRecording: () => {
+    clearRecordingBuffer();
+    set({
+      status: 'recording',
+      startedAt: Date.now(),
+      pendingReplay: false
+    });
+  },
 
-    stopRecording: () => {
-      get().stopFn?.();
-      set({ status: 'submitting', stopFn: null, pendingReplay: true });
-    },
+  attachStopFn: (stopFn) => {
+    recordStopFn = stopFn;
+  },
 
-    openSubmitDialogWithoutRecording: () => {
-      recordingEvents = [];
-      set({ ...idleState, status: 'submitting' });
-    },
+  stopRecording: () => {
+    recordStopFn?.();
+    recordStopFn = null;
+    set({ status: 'submitting', pendingReplay: true });
+  },
 
-    addEvent: (event) => {
-      recordingEvents.push(event);
-    },
+  openSubmitDialogWithoutRecording: () => {
+    clearRecordingBuffer();
+    set({ ...idleState, status: 'submitting' });
+  },
 
-    getEventsSnapshot: () => [...recordingEvents],
+  addEvent: (event) => {
+    recordingEvents.push(event);
+  },
 
-    reset: () => {
-      recordingEvents = [];
-      set(idleState);
-    }
-  })
-);
+  getEventsSnapshot: () => [...recordingEvents],
+
+  reset: () => {
+    clearRecordingBuffer();
+    set(idleState);
+  }
+}));

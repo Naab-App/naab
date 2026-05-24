@@ -20,6 +20,7 @@ function setCaretToLogicalEnd(element: HTMLTextAreaElement | HTMLInputElement) {
     }
   }
 }
+
 export function selectEndOfInputValue(element: HTMLElement) {
   if (element instanceof HTMLInputElement) {
     if (!TEXT_INPUT_TYPES.has(element.type)) {
@@ -49,10 +50,7 @@ export function selectEndOfInputValue(element: HTMLElement) {
 export function scheduleSelectEndAfterControlledUpdate(
   element: HTMLElement
 ): void {
-  const apply = () => {
-    selectEndOfInputValue(element);
-  };
-
+  const apply = () => selectEndOfInputValue(element);
   requestAnimationFrame(() => {
     apply();
     window.setTimeout(apply, 0);

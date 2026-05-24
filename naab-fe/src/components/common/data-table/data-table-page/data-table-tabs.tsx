@@ -3,7 +3,7 @@ import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
 import type { SavedFilterResponse } from '@/lib/convex/data/saved-filters';
 import { type Tab, Tabs } from '@/components/common/custom-tabs';
 import {
-  type SavedFilterActivationSource,
+  type AdvancedFiltersResultHook,
   useOptionalAdvancedFiltersSelector
 } from '@/hooks/common/advanced-filters';
 import type { DataTablePageResult } from '@/hooks/common/data-table-page';
@@ -16,58 +16,45 @@ interface DataTableTabsProps<TData> {
   onTabHover?: (value: string) => void;
 }
 
-interface SavedFilterLabelInput {
-  id: string;
-  name: string;
-}
+type SavedFilterTabRef = Pick<SavedFilterResponse, 'id' | 'name'>;
 
-function resolveDataTableSavedFilterTabValue(
-  savedFilter: SavedFilterLabelInput
-): string {
+function savedFilterTabValue(savedFilter: SavedFilterTabRef): string {
   return `${SAVED_FILTER_TAB_PREFIX}${savedFilter.id}`;
 }
 
-function shouldClearSavedFilterOnTabChange(
-  source: SavedFilterActivationSource | null
-): boolean {
-  return source !== null;
+function savedFilterIdFromTabValue(value: string): string | undefined {
+  if (!value.startsWith(SAVED_FILTER_TAB_PREFIX)) {
+    return undefined;
+  }
+
+  return value.slice(SAVED_FILTER_TAB_PREFIX.length);
 }
 
-function resolveDataTableTabs(props: {
-  tabs: Tab[];
-  savedFilters: SavedFilterLabelInput[];
-  activeSavedFilter: SavedFilterLabelInput | null;
-}): Tab[] {
-  const savedFiltersById = new Map<string, SavedFilterLabelInput>();
-  for (const savedFilter of props.savedFilters) {
-    savedFiltersById.set(savedFilter.id, savedFilter);
+function buildTabsWithSavedFilters(
+  baseTabs: Tab[],
+  savedFilters: SavedFilterTabRef[],
+  activeSavedFilter: SavedFilterTabRef | null
+): Tab[] {
+  const merged = new Map(savedFilters.map((filter) => [filter.id, filter]));
+  if (activeSavedFilter) {
+    merged.set(activeSavedFilter.id, activeSavedFilter);
   }
-  if (props.activeSavedFilter) {
-    savedFiltersById.set(props.activeSavedFilter.id, props.activeSavedFilter);
-  }
-  const savedFilters = Array.from(savedFiltersById.values());
-  if (savedFilters.length === 0) {
-    return props.tabs;
+  if (merged.size === 0) {
+    return baseTabs;
   }
 
   return [
-    ...props.tabs,
-    ...savedFilters.map((savedFilter) => ({
-      label: savedFilter.name,
-      value: resolveDataTableSavedFilterTabValue(savedFilter)
+    ...baseTabs,
+    ...Array.from(merged.values(), (filter) => ({
+      label: filter.name,
+      value: savedFilterTabValue(filter)
     }))
   ];
 }
 
-function resolveSavedFilterIdFromTabValue(value: string): string | undefined {
-  return value.startsWith(SAVED_FILTER_TAB_PREFIX)
-    ? value.slice(SAVED_FILTER_TAB_PREFIX.length)
-    : undefined;
-}
-
-function loadSavedFilterTab(
+function applySavedFilterTab(
   savedFilter: SavedFilterResponse,
-  advancedFilters: DataTablePageResult<unknown>['advancedFilters']
+  advancedFilters: AdvancedFiltersResultHook | undefined
 ): void {
   const filterData = resolveSavedFilterData(savedFilter.filterData);
   if (!filterData.root) {
@@ -76,30 +63,27 @@ function loadSavedFilterTab(
 
   advancedFilters?.loadFilter(
     filterData.root,
-    {
-      id: savedFilter.id,
-      name: savedFilter.name
-    },
+    { id: savedFilter.id, name: savedFilter.name },
     filterData.context,
     'tab'
   );
 }
 
 export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
-  const { labels, tabsConfig, tabsDataTable } = props.dataTablePage;
-  const advancedFilters = props.dataTablePage.advancedFilters;
+  const { labels, tabsConfig, tabsDataTable, advancedFilters } =
+    props.dataTablePage;
   const savedFilter = useOptionalAdvancedFiltersSelector(
-    props.dataTablePage.advancedFilters,
+    advancedFilters,
     (snapshot) => snapshot.savedFilter,
     null
   );
   const feature = useOptionalAdvancedFiltersSelector(
-    props.dataTablePage.advancedFilters,
+    advancedFilters,
     (snapshot) => snapshot.feature,
     undefined
   );
   const savedFilterSource = useOptionalAdvancedFiltersSelector(
-    props.dataTablePage.advancedFilters,
+    advancedFilters,
     (snapshot) => snapshot.savedFilterSource,
     null
   );
@@ -107,51 +91,50 @@ export function DataTableTabs<TData>(props: DataTableTabsProps<TData>) {
     feature ? { feature } : undefined
   );
   const configuredTabs = tabsConfig?.tabs;
-  const savedFilters = savedFiltersQuery.data;
+  const savedFilters = savedFiltersQuery.data as SavedFilterResponse[] | undefined;
   const tabs = useMemo(() => {
     if (!configuredTabs) {
       return [];
     }
 
-    return resolveDataTableTabs({
-      tabs: configuredTabs,
-      savedFilters: savedFilters ?? [],
-      activeSavedFilter: savedFilter
-    });
+    return buildTabsWithSavedFilters(
+      configuredTabs,
+      savedFilters ?? [],
+      savedFilter
+    );
   }, [configuredTabs, savedFilter, savedFilters]);
   const activeTab = savedFilter
-    ? resolveDataTableSavedFilterTabValue(savedFilter)
+    ? savedFilterTabValue(savedFilter)
     : tabsDataTable.tabFilter;
-  const handleDataTableTabChange = tabsDataTable.handleTabChange;
   const handleTabChange = useCallback(
     (value: string) => {
       if (value === activeTab) {
         return;
       }
-      const savedFilterId = resolveSavedFilterIdFromTabValue(value);
+      const savedFilterId = savedFilterIdFromTabValue(value);
       if (savedFilterId) {
         const nextSavedFilter = savedFilters?.find(
           (filter) => filter.id === savedFilterId
         );
         if (nextSavedFilter) {
-          loadSavedFilterTab(nextSavedFilter, advancedFilters);
+          applySavedFilterTab(nextSavedFilter, advancedFilters);
         }
 
         return;
       }
-      if (shouldClearSavedFilterOnTabChange(savedFilterSource)) {
+      if (savedFilterSource !== null) {
         advancedFilters?.clearAll();
       } else {
         advancedFilters?.setSavedFilter(null);
       }
-      handleDataTableTabChange(value);
+      tabsDataTable.handleTabChange(value);
     },
     [
       activeTab,
       advancedFilters,
-      handleDataTableTabChange,
       savedFilterSource,
-      savedFilters
+      savedFilters,
+      tabsDataTable.handleTabChange
     ]
   );
 

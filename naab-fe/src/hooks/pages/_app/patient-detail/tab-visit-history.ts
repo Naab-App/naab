@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type {
-  CalendarDoctor,
+  BigCalendarProps,
   CalendarEvent,
-  CalendarUser,
   CalendarView,
   RangeDays
 } from '@/@types/common/big-calendar';
@@ -13,19 +12,19 @@ import { hooks as dentistsHooks } from '@/lib/convex/data/dentists';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import {
-  isOptimisticVisit,
-  hooks as visitsHooks
-} from '@/lib/convex/data/visits';
+import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { getErrorMessage, handleError } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { useDeleteDialogState } from '@/hooks/common/delete-dialog-state';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
+import { buildTabVisitHistoryCalendarData } from '@/hooks/pages/_app/patient-detail/tab-visit-history-calendar-data';
+import { TAB_VISIT_HISTORY_DEFAULT_DURATION_MINUTES } from '@/hooks/pages/_app/patient-detail/tab-visit-history.constants';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
 import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -34,30 +33,7 @@ import {
   showBulkVisitDeleteToasts
 } from '@/utils/common/bulk-visit-delete';
 import { hasPendingVisitCreateMatchingEvent } from '@/utils/common/pending-visit-create-calendar';
-import {
-  isVisitLate,
-  mapVisitCalendarColor
-} from '@/utils/common/visit-status';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
-
-const DOCTOR_COLORS = [
-  '#4f46e5',
-  '#059669',
-  '#d97706',
-  '#dc2626',
-  '#7c3aed',
-  '#0891b2',
-  '#be185d',
-  '#16a34a',
-  '#ea580c',
-  '#2563eb'
-];
-
-const DEFAULT_VISIT_DURATION_MINUTES = 15;
-
-function generateDoctorColor(index: number): string {
-  return DOCTOR_COLORS[index % DOCTOR_COLORS.length];
-}
 
 export function useTabVisitHistory(
   patientId: string,
@@ -66,9 +42,6 @@ export function useTabVisitHistory(
   const { t } = useTranslation();
   const navigate = useNavigate();
   const paymentDialog = usePaymentDialog();
-  const clearPendingVisitCreateSelection = usePendingVisitCreateStore(
-    (state) => state.clearSelection
-  );
   const setPendingVisitCreateSelection = usePendingVisitCreateStore(
     (state) => state.setSelection
   );
@@ -134,7 +107,7 @@ export function useTabVisitHistory(
       );
     },
     onError: (error) => {
-      clearPendingVisitCreateSelection();
+      setPendingVisitCreateSelection(null);
       handleError(error);
     }
   });
@@ -153,157 +126,41 @@ export function useTabVisitHistory(
   );
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
 
-  const { doctors, users, events } = useMemo(() => {
-    const resolvedFallbackPatientName =
-      fallbackPatientName?.trim() ||
-      t('patientDetail.visitHistory.unknownPatient', 'Patient');
-    const fallbackDentist = t(
-      'patientDetail.visitHistory.unknownDentist',
-      'Dentist'
-    );
-    const doctorsData = patientDentistsQuery.data ?? [];
-    const allDentists = dentistOptions;
+  const calendarLabels = useMemo(
+    () => ({
+      unknownPatient: t(
+        'patientDetail.visitHistory.unknownPatient',
+        'Patient'
+      ),
+      unknownDentist: t(
+        'patientDetail.visitHistory.unknownDentist',
+        'Dentist'
+      )
+    }),
+    [t]
+  );
 
-    const doctorsMap = new Map<string, CalendarDoctor>();
-    const usersMap = new Map<string, CalendarUser>();
-
-    doctorsData.forEach((doctor, index) => {
-      const name = doctor.user?.name?.trim() || fallbackDentist;
-      const avatar = doctor.user?.image ?? null;
-
-      doctorsMap.set(doctor.id, {
-        id: doctor.id,
-        name,
-        avatar,
-        specialty: doctor.specialization ?? '',
-        color: doctor.color ?? generateDoctorColor(index),
-        isArchived: doctor.isArchived === true
-      });
-      usersMap.set(doctor.id, {
-        id: doctor.id,
-        name,
-        picturePath: avatar
-      });
-    });
-
-    const rawVisits = visitsQuery.data?.data ?? [];
-    const scopeOwnOnly =
-      visitsTreatmentPlansPermissions.canViewOwnScope &&
-      !visitsTreatmentPlansPermissions.canViewAllScope &&
-      permissions.dentistId;
-    const visits = scopeOwnOnly
-      ? rawVisits.filter((v) => v.dentistId === permissions.dentistId)
-      : rawVisits;
-
-    visits.forEach((visit) => {
-      if (doctorsMap.has(visit.dentistId)) return;
-      const summaryDentist = allDentists.find(
-        (dentist) => dentist.id === visit.dentistId
-      );
-      const name =
-        summaryDentist?.user?.name?.trim() ||
-        visit.dentistName ||
-        fallbackDentist;
-      const avatar = summaryDentist?.user?.image ?? null;
-
-      doctorsMap.set(visit.dentistId, {
-        id: visit.dentistId,
-        name,
-        avatar,
-        specialty: summaryDentist?.specialization ?? '',
-        color: summaryDentist?.color ?? generateDoctorColor(doctorsMap.size),
-        isArchived:
-          summaryDentist?.isArchived === true ||
-          visit.isDentistArchived === true
-      });
-      usersMap.set(visit.dentistId, {
-        id: visit.dentistId,
-        name,
-        picturePath: avatar
-      });
-    });
-
-    const fallbackUser: CalendarUser = {
-      id: 'unknown',
-      name: fallbackDentist,
-      picturePath: null
-    };
-
-    const visitEvents: CalendarEvent[] = visits
-      .filter((visit) => !!visit.scheduledAt)
-      .map((visit) => {
-        const isOptimistic = isOptimisticVisit(visit);
-        const invoiceId = isOptimisticInvoiceId(visit.invoiceId)
-          ? null
-          : (visit.invoiceId ?? null);
-        const user = usersMap.get(visit.dentistId) ?? fallbackUser;
-        const startDate = visit.scheduledAt as string;
-        const endDate =
-          visit.endTime ??
-          addMinutes(
-            new Date(startDate),
-            DEFAULT_VISIT_DURATION_MINUTES
-          ).toISOString();
-
-        const patientArrived = visit.patientArrived ?? !!visit.patientArrivedAt;
-        const late = !patientArrived && isVisitLate(visit.lateByMinutes);
-
-        return {
-          id: visit.id,
-          title: visit.title ?? null,
-          patientName: resolvedFallbackPatientName,
-          description: visit.notes ?? '',
-          startDate,
-          endDate,
-          color: mapVisitCalendarColor(
-            visit.status,
-            visit.lateByMinutes ?? null,
-            patientArrived
-          ),
-          user,
-          patientId: visit.patientId,
-          dentistId: visit.dentistId,
-          visitId: isOptimistic ? null : visit.id,
-          status: visit.status,
-          invoiceId,
-          invoiceStatus: visit.invoiceStatus ?? null,
-          isReadOnly:
-            isOptimistic ||
-            !visitsTreatmentPlansPermissions.canMutateVisitForDentist(
-              visit.dentistId
-            ),
-          readOnlyReasons: [],
-          isLate: late,
-          lateByMinutes: visit.lateByMinutes ?? null,
-          patientArrived,
-          patientArrivedAt: visit.patientArrivedAt ?? null
-        };
-      });
-
-    return {
-      doctors:
-        scopeOwnOnly && permissions.dentistId
-          ? Array.from(doctorsMap.values()).filter(
-              (d) => d.id === permissions.dentistId
-            )
-          : Array.from(doctorsMap.values()),
-      users:
-        scopeOwnOnly && permissions.dentistId
-          ? Array.from(usersMap.values()).filter(
-              (u) => u.id === permissions.dentistId
-            )
-          : Array.from(usersMap.values()),
-      events: visitEvents
-    };
-  }, [
-    visitsTreatmentPlansPermissions,
-    fallbackPatientName,
-    patientDentistsQuery.data,
-    permissions.dentistId,
-    visitsQuery.data,
-    dentistOptions,
-    t
-  ]);
+  const { doctors, users, events } = useMemo(
+    () =>
+      buildTabVisitHistoryCalendarData({
+        fallbackPatientName,
+        patientDentists: patientDentistsQuery.data ?? [],
+        dentistOptions,
+        visits: visitsQuery.data?.data ?? [],
+        ownScopeDentistId: permissions.dentistId,
+        visitsTreatmentPlansPermissions,
+        labels: calendarLabels
+      }),
+    [
+      visitsTreatmentPlansPermissions,
+      fallbackPatientName,
+      patientDentistsQuery.data,
+      permissions.dentistId,
+      visitsQuery.data,
+      dentistOptions,
+      calendarLabels
+    ]
+  );
 
   const canCreateInDoctorColumn = useCallback(
     (doctorId: string) =>
@@ -323,33 +180,16 @@ export function useTabVisitHistory(
       if (
         hasPendingVisitCreateMatchingEvent(events, pendingVisitCreateSelection)
       ) {
-        clearPendingVisitCreateSelection();
+        setPendingVisitCreateSelection(null);
       }
     };
 
     clearMatchedSelection();
 
     return usePendingVisitCreateStore.subscribe(clearMatchedSelection);
-  }, [clearPendingVisitCreateSelection, events]);
+  }, [setPendingVisitCreateSelection, events]);
 
-  const handleEventDrop = useCallback(
-    (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
-      if (event.isReadOnly) return;
-      if (!event.visitId || !event.patientId) return;
-
-      updateVisitMutation.mutate({
-        visitId: event.visitId,
-        body: {
-          scheduledAt: newStartDate.toISOString(),
-          endTime: newEndDate.toISOString()
-        },
-        patientId: event.patientId
-      });
-    },
-    [updateVisitMutation]
-  );
-
-  const handleEventResize = useCallback(
+  const handleEventScheduleChange = useCallback(
     (event: CalendarEvent, newStartDate: Date, newEndDate: Date) => {
       if (event.isReadOnly) return;
       if (!event.visitId || !event.patientId) return;
@@ -414,8 +254,13 @@ export function useTabVisitHistory(
     ]
   );
 
-  const createVisitFromSlot = useCallback(
-    (date: Date, _hour: number, _minute: number, doctorId?: string) => {
+  const createVisit = useCallback(
+    (
+      startDate: Date,
+      endDate: Date,
+      doctorId?: string,
+      options?: { trackPendingSelection?: boolean }
+    ) => {
       const branchId = defaultBranchId;
       const resolvedDentistId = doctorId ?? defaultDentistId;
       if (!branchId || !resolvedDentistId) return;
@@ -427,72 +272,13 @@ export function useTabVisitHistory(
       )
         return;
 
-      const requestedStart = new Date(date);
-      const requestedEnd = addMinutes(
-        requestedStart,
-        DEFAULT_VISIT_DURATION_MINUTES
-      );
-
-      const selectedDentist = activeDentistOptions.find(
-        (dentist) => dentist.id === resolvedDentistId
-      );
-
-      createVisitMutation.mutate({
-        patientId,
-        dentistId: resolvedDentistId,
-        branchId,
-        scheduledAt: requestedStart.toISOString(),
-        endTime: requestedEnd.toISOString(),
-        optimisticContext: {
-          patientName: fallbackPatientName?.trim() ?? '',
-          dentistName: selectedDentist?.user?.name ?? ''
-        }
-      });
-    },
-    [
-      visitsTreatmentPlansPermissions,
-      canSelectDentist,
-      patientId,
-      defaultBranchId,
-      defaultDentistId,
-      activeDentistOptions,
-      fallbackPatientName,
-      createVisitMutation
-    ]
-  );
-
-  const handleTimeSlotPress = useCallback(
-    (date: Date, hour: number, minute: number) => {
-      createVisitFromSlot(date, hour, minute);
-    },
-    [createVisitFromSlot]
-  );
-
-  const handleTimeSlotWithDoctorPress = useCallback(
-    (date: Date, hour: number, minute: number, doctorId: string) => {
-      createVisitFromSlot(date, hour, minute, doctorId);
-    },
-    [createVisitFromSlot]
-  );
-
-  const createVisitFromRange = useCallback(
-    (startDate: Date, endDate: Date, doctorId?: string) => {
-      const branchId = defaultBranchId;
-      const resolvedDentistId = doctorId ?? defaultDentistId;
-      if (!branchId || !resolvedDentistId) return;
-      if (!canSelectDentist(resolvedDentistId)) return;
-      if (
-        !visitsTreatmentPlansPermissions.canCreateEditForDentist(
-          resolvedDentistId
-        )
-      )
-        return;
-
-      setPendingVisitCreateSelection({
-        startDate: startDate.toISOString(),
-        endDate: endDate.toISOString(),
-        dentistId: resolvedDentistId
-      });
+      if (options?.trackPendingSelection) {
+        setPendingVisitCreateSelection({
+          startDate: startDate.toISOString(),
+          endDate: endDate.toISOString(),
+          dentistId: resolvedDentistId
+        });
+      }
 
       const selectedDentist = activeDentistOptions.find(
         (dentist) => dentist.id === resolvedDentistId
@@ -521,20 +307,6 @@ export function useTabVisitHistory(
       patientId,
       setPendingVisitCreateSelection
     ]
-  );
-
-  const handleTimeSlotRangeSelect = useCallback(
-    (startDate: Date, endDate: Date) => {
-      createVisitFromRange(startDate, endDate);
-    },
-    [createVisitFromRange]
-  );
-
-  const handleTimeSlotRangeWithDoctorSelect = useCallback(
-    (startDate: Date, endDate: Date, doctorId: string) => {
-      createVisitFromRange(startDate, endDate, doctorId);
-    },
-    [createVisitFromRange]
   );
 
   const handleShowDetails = useCallback(
@@ -585,8 +357,8 @@ export function useTabVisitHistory(
   );
 
   const executeDeleteVisits = useCallback(
-    async (events: CalendarEvent[]) => {
-      const targets = events.flatMap((event) => {
+    async (eventsToDelete: CalendarEvent[]) => {
+      const targets = eventsToDelete.flatMap((event) => {
         if (!event.visitId || !event.patientId) {
           return [];
         }
@@ -661,22 +433,87 @@ export function useTabVisitHistory(
     });
   }, [navigate, patientId]);
 
+  const { isMobile } = useBreakpoint();
+
+  const bigCalendarProps = useMemo(
+    (): Omit<BigCalendarProps, 'isFullScreen' | 'onFullScreenToggle'> => ({
+      events,
+      users,
+      doctors,
+      view,
+      rangeDays,
+      selectedDate,
+      onViewChange: setView,
+      onRangeDaysChange: setRangeDays,
+      onSelectedDateChange: setSelectedDate,
+      onEventDrop: handleEventScheduleChange,
+      onEventResize: handleEventScheduleChange,
+      onEventDoctorChange: handleEventDoctorChange,
+      canCreateInDoctorColumn,
+      onTimeSlotPress: (date) => {
+        const start = new Date(date);
+        createVisit(
+          start,
+          addMinutes(start, TAB_VISIT_HISTORY_DEFAULT_DURATION_MINUTES)
+        );
+      },
+      onTimeSlotRangeSelect: (startDate, endDate) => {
+        createVisit(startDate, endDate, undefined, {
+          trackPendingSelection: true
+        });
+      },
+      onTimeSlotWithDoctorPress: (date, _hour, _minute, doctorId) => {
+        const start = new Date(date);
+        createVisit(
+          start,
+          addMinutes(start, TAB_VISIT_HISTORY_DEFAULT_DURATION_MINUTES),
+          doctorId
+        );
+      },
+      onTimeSlotRangeWithDoctorSelect: (startDate, endDate, doctorId) => {
+        createVisit(startDate, endDate, doctorId, {
+          trackPendingSelection: true
+        });
+      },
+      renderers: {
+        doctorViewEmptyState: {
+          title: t('patientDetail.visitHistory.noVisits'),
+          description: t('patientDetail.visitHistory.noVisitsDescription')
+        }
+      },
+      onEventPress: handleShowDetails,
+      onPatientArrivalChange: handlePatientArrivalChange,
+      onEventsDelete: handleEventsDelete,
+      onShowDetails: handleShowDetails,
+      onViewPatientPress: handleViewPatientPress,
+      onPayInvoicePress: handlePayInvoicePress,
+      showFullScreenButton: true,
+      showCountSection: !isMobile,
+      patientsCount: 1
+    }),
+    [
+      events,
+      users,
+      doctors,
+      view,
+      rangeDays,
+      selectedDate,
+      handleEventScheduleChange,
+      handleEventDoctorChange,
+      canCreateInDoctorColumn,
+      createVisit,
+      t,
+      handleShowDetails,
+      handlePatientArrivalChange,
+      handleEventsDelete,
+      handleViewPatientPress,
+      handlePayInvoicePress,
+      isMobile
+    ]
+  );
+
   return {
-    events,
-    users,
-    doctors,
-    view,
-    rangeDays,
-    selectedDate,
-    setView,
-    setRangeDays,
-    setSelectedDate,
-    handleEventDrop,
-    handleEventResize,
-    handleEventDoctorChange,
-    canCreateInDoctorColumn,
-    handlePatientArrivalChange,
-    handleEventsDelete,
+    bigCalendarProps,
     deleteVisitDialog: {
       isOpen: deleteDialog.isOpen,
       isConfirming: deleteDialog.isConfirming,
@@ -684,13 +521,6 @@ export function useTabVisitHistory(
       closeDialog: deleteDialog.close,
       confirmDelete: deleteDialog.confirm
     },
-    handleTimeSlotPress,
-    handleTimeSlotRangeSelect,
-    handleTimeSlotWithDoctorPress,
-    handleTimeSlotRangeWithDoctorSelect,
-    handleShowDetails,
-    handleViewPatientPress,
-    handlePayInvoicePress,
     isLoading: visitsQuery.isLoading
   };
 }

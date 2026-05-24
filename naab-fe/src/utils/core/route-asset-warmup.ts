@@ -1,3 +1,8 @@
+import {
+  scheduleAfterPageLoad,
+  scheduleIdle
+} from '@/utils/core/loaders/route-warmup-idle';
+
 type AppAssetKind = 'font' | 'image' | 'style';
 
 interface AppAssetManifestEntry {
@@ -8,31 +13,20 @@ interface AppAssetManifestEntry {
 
 interface AppAssetsManifest {
   assets: AppAssetManifestEntry[];
-  buildHash: string;
-  builtAt: string;
   schema: 1;
-  version: string;
 }
 
-type IdleCapableWindow = Window &
-  typeof globalThis & {
-    requestIdleCallback?: (
-      callback: () => void,
-      options?: { timeout?: number }
-    ) => number;
-  };
-
 const APP_ASSETS_MANIFEST_HREF = '/app-assets-manifest.json';
-const ASSET_WARMUP_IDLE_TIMEOUT_MS = 5_000;
-const ASSET_WARMUP_FALLBACK_DELAY_MS = 1_500;
 
 const ASSET_WARMUP_KIND_PRIORITY: Record<AppAssetKind, number> = {
   image: 0,
   style: 1,
   font: 2
 };
+
+const ASSET_KINDS = new Set<AppAssetKind>(['font', 'image', 'style']);
+
 const warmedAssetHrefs = new Set<string>();
-const warmingImages = new Set<HTMLImageElement>();
 
 let didStartRouteAssetWarmup = false;
 
@@ -48,7 +42,8 @@ function isAppAssetManifestEntry(
   return (
     typeof asset.href === 'string' &&
     typeof asset.bytes === 'number' &&
-    (asset.kind === 'font' || asset.kind === 'image' || asset.kind === 'style')
+    typeof asset.kind === 'string' &&
+    ASSET_KINDS.has(asset.kind)
   );
 }
 
@@ -62,51 +57,20 @@ function isAppAssetsManifest(value: unknown): value is AppAssetsManifest {
   return manifest.schema === 1 && Array.isArray(manifest.assets);
 }
 
-function resolveAssetHref(href: string): string {
-  return new URL(href, window.location.origin).href;
-}
-
-function scheduleAssetWarmup(callback: () => void): void {
-  const idleWindow = window as IdleCapableWindow;
-
-  if (typeof idleWindow.requestIdleCallback === 'function') {
-    idleWindow.requestIdleCallback(callback, {
-      timeout: ASSET_WARMUP_IDLE_TIMEOUT_MS
-    });
-
-    return;
-  }
-
-  window.setTimeout(callback, ASSET_WARMUP_FALLBACK_DELAY_MS);
-}
-
-function scheduleAfterPageLoad(callback: () => void): void {
-  const runOnIdle = () => {
-    scheduleAssetWarmup(callback);
-  };
-
-  if (document.readyState === 'complete') {
-    runOnIdle();
-
-    return;
-  }
-
-  window.addEventListener('load', runOnIdle, { once: true });
-}
-
 function sortAssetsForWarmup(
   assets: AppAssetManifestEntry[]
 ): AppAssetManifestEntry[] {
   return [...assets].sort((left, right) => {
     const priority =
-      getAssetWarmupPriority(left) - getAssetWarmupPriority(right);
+      ASSET_WARMUP_KIND_PRIORITY[left.kind] -
+      ASSET_WARMUP_KIND_PRIORITY[right.kind];
 
     return priority === 0 ? left.href.localeCompare(right.href) : priority;
   });
 }
 
-function getAssetWarmupPriority(asset: AppAssetManifestEntry): number {
-  return ASSET_WARMUP_KIND_PRIORITY[asset.kind];
+function resolveAssetHref(href: string): string {
+  return new URL(href, window.location.origin).href;
 }
 
 async function fetchAssetsManifest(): Promise<AppAssetManifestEntry[]> {
@@ -137,22 +101,11 @@ async function warmImageAsset(href: string): Promise<void> {
 
   const image = new Image();
   image.decoding = 'async';
-  warmingImages.add(image);
-
-  const cleanup = () => {
-    warmingImages.delete(image);
-  };
 
   if (typeof image.decode !== 'function') {
     await new Promise<void>((resolve) => {
-      image.onload = () => {
-        cleanup();
-        resolve();
-      };
-      image.onerror = () => {
-        cleanup();
-        resolve();
-      };
+      image.onload = () => resolve();
+      image.onerror = () => resolve();
       image.src = href;
     });
 
@@ -161,7 +114,6 @@ async function warmImageAsset(href: string): Promise<void> {
 
   image.src = href;
   await image.decode().catch(() => undefined);
-  cleanup();
 }
 
 async function warmFetchAsset(href: string): Promise<void> {
@@ -190,16 +142,14 @@ async function warmAsset(asset: AppAssetManifestEntry): Promise<void> {
 }
 
 function warmNextAsset(queue: AppAssetManifestEntry[]): void {
-  scheduleAssetWarmup(() => {
+  scheduleIdle(() => {
     const asset = queue.shift();
 
     if (!asset) {
       return;
     }
 
-    void warmAsset(asset).finally(() => {
-      warmNextAsset(queue);
-    });
+    void warmAsset(asset).finally(() => warmNextAsset(queue));
   });
 }
 
@@ -216,9 +166,7 @@ export function startRouteAssetWarmup(): void {
 
   scheduleAfterPageLoad(() => {
     void fetchAssetsManifest()
-      .then((assets) => {
-        warmNextAsset(assets);
-      })
+      .then(warmNextAsset)
       .catch(() => undefined);
   });
 }

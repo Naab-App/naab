@@ -28,6 +28,24 @@ export function applyTemporarySuperAdminBootstrap<T extends Doc<'users'>>(
   return { ...user, isSuperAdmin: true as const };
 }
 
+export function buildLastSeenPatch(
+  user: Pick<Doc<'users'>, 'email' | 'isSuperAdmin'> | null,
+  now: number,
+): { lastSeenAt: number; isSuperAdmin?: boolean } {
+  const patch: { lastSeenAt: number; isSuperAdmin?: boolean } = {
+    lastSeenAt: now,
+  };
+  if (
+    user &&
+    user.isSuperAdmin !== true &&
+    isTemporaryBootstrapSuperAdminEmail(user.email)
+  ) {
+    patch.isSuperAdmin = true;
+  }
+
+  return patch;
+}
+
 export function userIsSuperAdminOrTemporaryBootstrap(
   user: Doc<'users'> | null,
 ): boolean {

@@ -1,30 +1,26 @@
-import type { ReactNode } from 'react';
-import { type Tab, Tabs } from '@/components/common/custom-tabs';
+import type { ComponentProps, ReactNode } from 'react';
+import { Tabs } from '@/components/common/custom-tabs';
 import { cn } from '@/utils/common/cn';
 
-interface DataTableTabsSectionProps {
-  tabs: Tab[];
-  activeTab: string;
-  onTabChange: (value: string) => void;
+type DataTableTabsProps = Pick<
+  ComponentProps<typeof Tabs>,
+  'tabs' | 'activeTab' | 'onTabChange' | 'inlineBleedClassName'
+>;
+
+interface DataTableTabsSectionProps extends DataTableTabsProps {
   tabsContainerClassName?: string;
-  inlineBleedClassName?: string;
   children: ReactNode;
 }
 
 export function DataTableTabsSection(props: DataTableTabsSectionProps) {
+  const { tabsContainerClassName, children, ...tabsProps } = props;
+
   return (
-    <div className="flex flex-col flex-1 min-h-0 w-full">
-      <div
-        className={cn('px-4 md:pt-4 shrink-0', props.tabsContainerClassName)}
-      >
-        <Tabs
-          tabs={props.tabs}
-          activeTab={props.activeTab}
-          onTabChange={props.onTabChange}
-          inlineBleedClassName={props.inlineBleedClassName}
-        />
+    <div className="flex min-h-0 flex-1 w-full flex-col">
+      <div className={cn('shrink-0 px-4 md:pt-4', tabsContainerClassName)}>
+        <Tabs {...tabsProps} />
       </div>
-      {props.children}
+      {children}
     </div>
   );
 }

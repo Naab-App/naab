@@ -1,15 +1,11 @@
-import * as React from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 
-const FloatingLayerContainerContext = React.createContext<HTMLElement | null>(
-  null
-);
+const FloatingLayerContainerContext = createContext<HTMLElement | null>(null);
 
-interface FloatingLayerProviderProps {
+export function FloatingLayerProvider(props: {
   container: HTMLElement | null;
-  children: React.ReactNode;
-}
-
-export function FloatingLayerProvider(props: FloatingLayerProviderProps) {
+  children: ReactNode;
+}) {
   return (
     <FloatingLayerContainerContext.Provider value={props.container}>
       {props.children}
@@ -18,5 +14,5 @@ export function FloatingLayerProvider(props: FloatingLayerProviderProps) {
 }
 
 export function useFloatingLayerContainer() {
-  return React.useContext(FloatingLayerContainerContext);
+  return useContext(FloatingLayerContainerContext);
 }

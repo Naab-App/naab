@@ -1,7 +1,4 @@
-import type {
-  FilterConnector as FilterConnectorType,
-  FilterGroup
-} from '@/@types/common/advanced-filters';
+import type { FilterGroup } from '@/@types/common/advanced-filters';
 import { FilterConnector } from './filter-connector';
 import { FilterGroupContent } from './filter-group-content';
 import { GroupActionsMenu } from './group-actions-menu';
@@ -11,7 +8,7 @@ interface NestedGroupItemProps {
   advancedFilters: AdvancedFiltersResultHook;
   group: FilterGroup;
   parentGroupId: string;
-  parentConnector: FilterConnectorType;
+  parentConnector: FilterGroup['connector'];
   isFirst: boolean;
   isConnectorEditable: boolean;
   depth: number;
@@ -20,7 +17,7 @@ interface NestedGroupItemProps {
 
 export function NestedGroupItem(props: NestedGroupItemProps) {
   return (
-    <div className="flex items-start gap-2.5 min-w-0">
+    <div className="grid min-w-0 grid-cols-[auto_1fr_auto] items-start gap-x-2.5">
       <FilterConnector
         connector={props.parentConnector}
         isFirst={props.isFirst}
@@ -32,15 +29,12 @@ export function NestedGroupItem(props: NestedGroupItemProps) {
           )
         }
       />
-      <div className="flex-1 min-w-0">
-        <FilterGroupContent
-          advancedFilters={props.advancedFilters}
-          group={props.group}
-          parentGroupId={props.parentGroupId}
-          depth={props.depth + 1}
-          autoFocusFirstValue={props.autoFocusFirstValue}
-        />
-      </div>
+      <FilterGroupContent
+        advancedFilters={props.advancedFilters}
+        group={props.group}
+        depth={props.depth + 1}
+        autoFocusFirstValue={props.autoFocusFirstValue}
+      />
       <GroupActionsMenu
         advancedFilters={props.advancedFilters}
         groupId={props.group.id}

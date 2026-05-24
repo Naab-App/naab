@@ -2,7 +2,7 @@ import type { RefObject } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ServerPaginationConfig } from '@/hooks/common/data-table';
 
-const NOOP = () => void 0;
+const NOOP = () => undefined;
 
 interface MobileInfiniteScrollPropsHook<TData> {
   data: TData[];
@@ -33,33 +33,36 @@ export function useMobileInfiniteScroll<TData>(
     serverPagination,
     scrollContainerRef
   } = props;
-  const isServerMode = isMobile && !!serverPagination;
+
+  const isServerMode = isMobile && Boolean(serverPagination);
   const listScopeKey = serverPagination?.listScopeKey ?? '';
 
   const [accumulatedData, setAccumulatedData] = useState<TData[]>([]);
   const [clientVisibleCount, setClientVisibleCount] = useState(pageSize);
   const lastProcessedPageRef = useRef(0);
   const loadTriggeredRef = useRef(false);
-  const clientBaselineRef = useRef('');
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const latestRef = useRef({ isFetching, serverPagination, pageSize });
   latestRef.current = { isFetching, serverPagination, pageSize };
 
   useEffect(() => {
     if (!isMobile || isServerMode) return;
-    const baseline = `${data.length}:${pageSize}`;
-    if (clientBaselineRef.current !== baseline) {
-      clientBaselineRef.current = baseline;
-      setClientVisibleCount(pageSize);
-    }
+    setClientVisibleCount(pageSize);
   }, [data.length, isMobile, isServerMode, pageSize]);
 
   useEffect(() => {
-    if (!isServerMode) return;
+    if (!isServerMode) {
+      if (!isMobile) {
+        setAccumulatedData([]);
+        lastProcessedPageRef.current = 0;
+      }
+
+      return;
+    }
     setAccumulatedData([]);
     lastProcessedPageRef.current = 0;
     loadTriggeredRef.current = false;
-  }, [isServerMode, listScopeKey]);
+  }, [isMobile, isServerMode, listScopeKey]);
 
   useEffect(() => {
     if (!isServerMode || !serverPagination || isFetching) return;
@@ -71,28 +74,22 @@ export function useMobileInfiniteScroll<TData>(
       setAccumulatedData((prev) => [...prev, ...data]);
       lastProcessedPageRef.current = page;
     }
-  }, [isServerMode, serverPagination, isFetching, data]);
+  }, [data, isFetching, isServerMode, serverPagination]);
 
   useEffect(() => {
     if (!isFetching) loadTriggeredRef.current = false;
-    if (!isMobile) {
-      setAccumulatedData([]);
-      lastProcessedPageRef.current = 0;
-    }
-  }, [isFetching, isMobile]);
+  }, [isFetching]);
 
   const hasMoreServer =
     isServerMode &&
     (serverPagination?.hasNextPage ??
       (serverPagination?.total ?? 0) > accumulatedData.length);
-  const isLoadingMore =
-    isServerMode && isFetching && (serverPagination?.page ?? 1) > 1;
   const slicedClientData =
-    isMobile && !isServerMode
-      ? data.slice(0, Math.min(clientVisibleCount, data.length))
-      : data;
+    isMobile && !isServerMode ? data.slice(0, clientVisibleCount) : data;
   const hasMoreClient =
     isMobile && !isServerMode && data.length > slicedClientData.length;
+  const isLoadingMore =
+    isServerMode && isFetching && (serverPagination?.page ?? 1) > 1;
 
   const triggerLoadMore = useCallback((mode: 'server' | 'client') => {
     if (loadTriggeredRef.current || latestRef.current.isFetching) return;
@@ -125,16 +122,7 @@ export function useMobileInfiniteScroll<TData>(
     observer.observe(sentinel);
 
     return () => observer.disconnect();
-  }, [
-    isMobile,
-    hasMoreServer,
-    hasMoreClient,
-    triggerLoadMore,
-    scrollContainerRef,
-    accumulatedData.length,
-    clientVisibleCount,
-    data.length
-  ]);
+  }, [isMobile, hasMoreServer, hasMoreClient, triggerLoadMore, scrollContainerRef]);
 
   if (!isMobile) {
     return {

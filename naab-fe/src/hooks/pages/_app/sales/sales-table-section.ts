@@ -1,37 +1,20 @@
-import {
-  type MouseEvent,
-  type PointerEvent,
-  useCallback,
-  useMemo
-} from 'react';
+import { useCallback, useMemo } from 'react';
 import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { useDeleteInvoiceDialog } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
+import { invoiceHasTreatments } from '@/hooks/pages/_app/sales/invoice-has-treatments';
+import { useInvoiceDataTableRowInteractions } from '@/hooks/pages/_app/sales/invoice-data-table-row-interactions';
 import { usePaymentDetailsDialog } from '@/hooks/pages/_app/sales/payment-details-dialog';
 import { openPaymentDialogForSalesInvoice } from '@/hooks/pages/_app/sales/payment-dialog';
 import { useSalesPage } from '@/hooks/pages/_app/sales/sales-page';
-import { cn } from '@/utils/common/cn';
 
 interface SalesTableSectionPropsHook {
   onOpenExportDialog?: () => void;
 }
 
 export type SalesTableSectionHook = ReturnType<typeof useSalesTableSection>;
-
-function invoiceHasTreatments(invoice: InvoiceListItem): boolean {
-  const invoiceRecord = invoice as InvoiceListItem & {
-    hasTreatments?: boolean;
-    treatmentCount?: number;
-  };
-
-  return (
-    invoiceRecord.hasTreatments === true ||
-    (invoiceRecord.treatmentCount ?? 0) > 0 ||
-    (invoice.treatments?.length ?? 0) > 0
-  );
-}
 
 export function useSalesTableSection(props: SalesTableSectionPropsHook) {
   const { t } = useTranslation();
@@ -41,7 +24,6 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     onOpenExportDialog: props.onOpenExportDialog
   });
   const paymentDetailsDialog = usePaymentDetailsDialog();
-
   const openPaymentDetailsDialog = paymentDetailsDialog.openDialog;
   const handleRowClick = useCallback(
     (invoice: InvoiceListItem) => {
@@ -65,41 +47,8 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
     },
     [salesTable.prefetchInvoiceDetail]
   );
-
-  const isInvoiceRowClickable = useCallback(
-    (_invoice: InvoiceListItem) => true,
-    []
-  );
-
-  const shouldIgnoreInvoiceRowClick = useCallback(
-    (
-      _invoice: InvoiceListItem,
-      event: MouseEvent<HTMLTableRowElement> | PointerEvent<HTMLTableRowElement>
-    ) => {
-      const target = event.target as HTMLElement;
-
-      return (
-        target.closest(
-          'button, a[href], input, select, textarea, [role="button"], [role="menuitem"]'
-        ) !== null
-      );
-    },
-    []
-  );
-
-  const isRowExpanded = salesTable.isRowExpanded;
-  const getInvoiceRowClassName = useCallback(
-    (invoice: InvoiceListItem) =>
-      cn(
-        'hover:bg-background-surface/30',
-        isRowExpanded(invoice.id) && 'bg-background-surface/20'
-      ),
-    [isRowExpanded]
-  );
-
-  const isInvoiceRowExpanded = useCallback(
-    (invoice: InvoiceListItem) => isRowExpanded(invoice.id),
-    [isRowExpanded]
+  const invoiceRowInteractions = useInvoiceDataTableRowInteractions(
+    salesTable.isRowExpanded
   );
   const dataTablePageProps = useMemo(
     (): Omit<
@@ -122,10 +71,9 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
       onSearchChange: salesTable.onSearchChange,
       onRowClick: handleRowClick,
       onRowHover: handleRowHover,
-      isRowClickable: isInvoiceRowClickable,
-      shouldIgnoreRowClick: shouldIgnoreInvoiceRowClick,
-      getRowClassName: getInvoiceRowClassName,
-      isRowExpanded: isInvoiceRowExpanded,
+      shouldIgnoreRowClick: invoiceRowInteractions.shouldIgnoreInvoiceRowClick,
+      getRowClassName: invoiceRowInteractions.getInvoiceRowClassName,
+      isRowExpanded: invoiceRowInteractions.isInvoiceRowExpanded,
       canExpand: salesTable.canExpand,
       highlightedRowId: salesTable.highlightedRowId,
       onHighlightHandled: salesTable.handleHighlightHandled,
@@ -138,11 +86,11 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
       manualTabFilter: true
     }),
     [
-      getInvoiceRowClassName,
       handleRowClick,
       handleRowHover,
-      isInvoiceRowClickable,
-      isInvoiceRowExpanded,
+      invoiceRowInteractions.getInvoiceRowClassName,
+      invoiceRowInteractions.isInvoiceRowExpanded,
+      invoiceRowInteractions.shouldIgnoreInvoiceRowClick,
       salesTable.action,
       salesTable.advancedFilters,
       salesTable.canExpand,
@@ -162,25 +110,13 @@ export function useSalesTableSection(props: SalesTableSectionPropsHook) {
       salesTable.tableSort.columnSortMapping,
       salesTable.tableSort.onSortingChange,
       salesTable.tabFilter,
-      salesTable.tabs,
-      shouldIgnoreInvoiceRowClick
+      salesTable.tabs
     ]
   );
 
   return {
     deleteInvoiceDialog,
     paymentDetailsDialog,
-    salesTable,
-    dataTablePageProps,
-    handleRowClick,
-    handleRowHover,
-    isInvoiceRowClickable,
-    shouldIgnoreInvoiceRowClick,
-    getInvoiceRowClassName,
-    isInvoiceRowExpanded,
-    highlightedInvoiceId: salesTable.highlightedRowId,
-    highlightedPaymentId: salesTable.highlightedPaymentId,
-    handleHighlightHandled: salesTable.handleHighlightHandled,
-    handlePaymentHighlightHandled: salesTable.handlePaymentHighlightHandled
+    dataTablePageProps
   };
 }

@@ -1,4 +1,3 @@
-import * as React from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/utils/common/cn';
 import { getMonthGridDays } from '@/utils/common/month-grid';
@@ -19,81 +18,61 @@ const WEEK_DAY_KEYS = [
   'sat'
 ] as const;
 
+const DAY_BASE =
+  'aspect-square w-full flex items-center justify-center text-sm cursor-pointer rounded-md transition-colors tabular-nums select-none';
+
+function calendarGridDayClassName(
+  selected: boolean,
+  today: boolean,
+  isOtherMonth: boolean
+): string {
+  if (selected) {
+    return cn(
+      DAY_BASE,
+      'bg-primary text-primary-foreground font-semibold hover:bg-primary'
+    );
+  }
+  if (isOtherMonth) {
+    return cn(
+      DAY_BASE,
+      'text-text-tertiary/50 font-normal hover:bg-background-elevated'
+    );
+  }
+  if (today) {
+    return cn(
+      DAY_BASE,
+      'text-primary font-semibold ring-1 ring-inset ring-primary/40 hover:bg-primary/10'
+    );
+  }
+
+  return cn(
+    DAY_BASE,
+    'text-text-primary font-normal hover:bg-background-elevated'
+  );
+}
+
 export function CalendarGrid(props: CalendarGridProps) {
   const { t } = useTranslation();
-  const month = props.month;
-  const selectedDate = props.selectedDate;
-  const onDayClick = props.onDayClick;
-  const calendarDays = React.useMemo(() => getMonthGridDays(month), [month]);
-
-  const getDateForDay = (day: number, monthOffset: number = 0) => {
-    return new Date(month.getFullYear(), month.getMonth() + monthOffset, day);
-  };
-
-  const isSelected = (day: number, monthOffset: number = 0) => {
-    if (!selectedDate) return false;
-    const date = getDateForDay(day, monthOffset);
-
-    return date.toDateString() === selectedDate.toDateString();
-  };
-
-  const isToday = (day: number, monthOffset: number = 0) => {
-    const today = new Date();
-    const date = getDateForDay(day, monthOffset);
-
-    return date.toDateString() === today.toDateString();
-  };
-
-  const getDayClasses = (
-    day: number,
-    monthOffset: number,
-    isOtherMonth: boolean
-  ) => {
-    const selected = isSelected(day, monthOffset);
-    const today = isToday(day, monthOffset);
-    const baseClasses =
-      'aspect-square w-full flex items-center justify-center text-sm cursor-pointer rounded-md transition-colors tabular-nums select-none';
-
-    if (selected) {
-      return cn(
-        baseClasses,
-        'bg-primary text-primary-foreground font-semibold hover:bg-primary'
-      );
-    }
-    if (isOtherMonth) {
-      return cn(
-        baseClasses,
-        'text-text-tertiary/50 font-normal hover:bg-background-elevated'
-      );
-    }
-    if (today) {
-      return cn(
-        baseClasses,
-        'text-primary font-semibold ring-1 ring-inset ring-primary/40 hover:bg-primary/10'
-      );
-    }
-
-    return cn(
-      baseClasses,
-      'text-text-primary font-normal hover:bg-background-elevated'
-    );
-  };
-
-  const renderDayButton = (
-    day: number,
-    monthOffset: number,
-    isOtherMonth: boolean,
-    key = String(day)
-  ) => (
-    <button
-      key={key}
-      type="button"
-      onClick={() => onDayClick(getDateForDay(day, monthOffset))}
-      className={getDayClasses(day, monthOffset, isOtherMonth)}
-    >
-      {day}
-    </button>
-  );
+  const grid = getMonthGridDays(props.month);
+  const todayKey = new Date().toDateString();
+  const selectedKey = props.selectedDate?.toDateString() ?? null;
+  const cells = [
+    ...grid.prevMonthTrailingDays.map((day) => ({
+      day,
+      monthOffset: -1 as const,
+      key: `prev-${day}`
+    })),
+    ...grid.currentMonthDays.map((day) => ({
+      day,
+      monthOffset: 0 as const,
+      key: String(day)
+    })),
+    ...grid.nextMonthLeadingDays.map((day) => ({
+      day,
+      monthOffset: 1 as const,
+      key: `next-${day}`
+    }))
+  ];
 
   return (
     <div className="flex flex-col">
@@ -108,15 +87,29 @@ export function CalendarGrid(props: CalendarGridProps) {
         ))}
       </div>
       <div className="grid grid-cols-7">
-        {calendarDays.prevMonthTrailingDays.map((day) =>
-          renderDayButton(day, -1, true, `prev-${day}`)
-        )}
-        {calendarDays.currentMonthDays.map((day) =>
-          renderDayButton(day, 0, false)
-        )}
-        {calendarDays.nextMonthLeadingDays.map((day) =>
-          renderDayButton(day, 1, true, `next-${day}`)
-        )}
+        {cells.map((cell) => {
+          const date = new Date(
+            props.month.getFullYear(),
+            props.month.getMonth() + cell.monthOffset,
+            cell.day
+          );
+          const dateKey = date.toDateString();
+
+          return (
+            <button
+              key={cell.key}
+              type="button"
+              onClick={() => props.onDayClick(date)}
+              className={calendarGridDayClassName(
+                selectedKey === dateKey,
+                todayKey === dateKey,
+                cell.monthOffset !== 0
+              )}
+            >
+              {cell.day}
+            </button>
+          );
+        })}
       </div>
     </div>
   );

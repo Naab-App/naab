@@ -3,12 +3,12 @@ import { StockTable } from '@/components/pages/_app/stock/stock-table';
 import { useStockPage } from '@/hooks/pages/_app/stock-page';
 
 export function StockPage() {
-  const { restockDialog, ...stockTablePage } = useStockPage();
+  const stockPage = useStockPage();
 
   return (
     <>
-      <StockTable {...stockTablePage} />
-      <RestockDialog restockDialog={restockDialog} />
+      <StockTable stockPage={stockPage} />
+      <RestockDialog restockDialog={stockPage.restockDialog} />
     </>
   );
 }

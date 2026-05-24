@@ -1,9 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { internal } from '../convex/_generated/api';
-import {
-  buildGoogleProfile,
-  splitGoogleAccountProfile
-} from '../convex/model/auth/google';
+import { mapGoogleSignInAccount } from '../convex/model/auth/google';
 import {
   buildPasswordProfile,
   validatePasswordRequirements
@@ -26,16 +23,6 @@ const sampleGoogleClaims = {
   sub: 'google-user-1'
 } as const;
 
-const normalizedGoogleProfile = {
-  id: 'google-user-1',
-  email: 'jane@example.com',
-  emailVerified: true,
-  firstName: 'Jane',
-  lastName: 'Doe',
-  name: 'Jane Doe',
-  pictureUrl: 'https://example.com/avatar.png'
-};
-
 describe('buildPasswordProfile', () => {
   test('normalizes signup profile fields', () => {
     expect(
@@ -54,17 +41,9 @@ describe('buildPasswordProfile', () => {
   });
 });
 
-describe('buildGoogleProfile', () => {
-  test('maps google profile fields into the users schema shape', () => {
-    expect(buildGoogleProfile(sampleGoogleClaims)).toEqual(
-      normalizedGoogleProfile
-    );
-  });
-
-  test('separates provider account id from the users-table profile payload', () => {
-    expect(
-      splitGoogleAccountProfile(buildGoogleProfile(sampleGoogleClaims))
-    ).toEqual({
+describe('mapGoogleSignInAccount', () => {
+  test('maps google claims into account and user profile payloads', () => {
+    expect(mapGoogleSignInAccount(sampleGoogleClaims)).toEqual({
       accountId: 'google-user-1',
       pictureUrl: 'https://example.com/avatar.png',
       userProfile: {

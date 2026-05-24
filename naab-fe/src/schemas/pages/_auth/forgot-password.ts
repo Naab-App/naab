@@ -4,10 +4,10 @@ import z from 'zod';
 export function createForgotPasswordFormSchema(t: TFunction) {
   return z.object({
     email: z
-      .string({ message: t('forgotPassword.validation.emailRequired') })
+      .string()
       .trim()
       .min(1, { message: t('forgotPassword.validation.emailRequired') })
-      .email({ message: t('forgotPassword.validation.emailInvalid') })
+      .pipe(z.email({ message: t('forgotPassword.validation.emailInvalid') }))
   });
 }
 

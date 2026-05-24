@@ -9,6 +9,14 @@ import { usePermissions } from '@/hooks/common/permissions';
 import { useUserAvatarUpload } from '@/hooks/pages/_app/settings/avatar-upload';
 import { useEditNameDialog } from '@/hooks/pages/_app/settings/edit-name-dialog';
 import { usePasswordDialog } from '@/hooks/pages/_app/settings/password-dialog';
+import {
+  buildProfileCopyAction,
+  canCopyProfileBackendVersion,
+  formatProfileUserIdDisplay,
+  resolveAppVersionsDisplayValue,
+  resolveBackendVersionDisplayValue,
+  resolvePasswordActionLabel
+} from '@/hooks/pages/_app/settings/profile.logic';
 import { writeClipboardText } from '@/utils/common/clipboard';
 import { CURRENT_APP_VERSION } from '@/utils/core/loaders/app-version';
 
@@ -150,6 +158,48 @@ export function useProfile() {
     passwordDialog.openDialog();
   }, [profileData.email, passwordDialog]);
 
+  const backendVersionDisplayValue = resolveBackendVersionDisplayValue(
+    backendVersionStatus,
+    backendVersionStr,
+    t
+  );
+  const appVersionsDisplayValue = resolveAppVersionsDisplayValue(
+    FRONTEND_VERSION_DISPLAY,
+    backendVersionDisplayValue
+  );
+  const passwordActionLabel = resolvePasswordActionLabel(
+    isPasswordStatusLoading,
+    hasPassword,
+    t
+  );
+  const roleLabel = t(
+    `settings.profile.roles.${profileData.role}` as never
+  );
+  const userIdDisplay = formatProfileUserIdDisplay(profileData.id);
+  const copyLabel = t('settings.profile.copy');
+  const copyIdAction = buildProfileCopyAction({
+    label: copyLabel,
+    onClick: handleCopyId,
+    isCopied: isIdCopied
+  });
+  const copyEmailAction = profileData.email
+    ? buildProfileCopyAction({
+        label: copyLabel,
+        onClick: handleCopyEmail,
+        isCopied: isEmailCopied
+      })
+    : undefined;
+  const copyBackendVersionAction = canCopyProfileBackendVersion(
+    backendVersionStatus,
+    backendVersionStr
+  )
+    ? buildProfileCopyAction({
+        label: copyLabel,
+        onClick: handleCopyBackendVersion,
+        isCopied: isBackendVersionCopied
+      })
+    : undefined;
+
   return {
     profileData,
     avatarUpload,
@@ -168,6 +218,13 @@ export function useProfile() {
     handleCopyEmail,
     handleCopyBackendVersion,
     handleEditName: editNameDialog.openDialog,
-    handleOpenPasswordDialog
+    handleOpenPasswordDialog,
+    roleLabel,
+    userIdDisplay,
+    appVersionsDisplayValue,
+    passwordActionLabel,
+    copyIdAction,
+    copyEmailAction,
+    copyBackendVersionAction
   };
 }

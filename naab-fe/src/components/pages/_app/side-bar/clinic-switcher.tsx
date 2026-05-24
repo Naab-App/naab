@@ -5,7 +5,6 @@ import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stabl
 import { TruncateText } from '@/components/common/truncate-text';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import type { ClinicSwitcherHook } from '@/hooks/pages/_app/side-bar';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { cn } from '@/utils/common/cn';
@@ -17,12 +16,10 @@ interface ClinicSwitcherProps {
 
 export function ClinicSwitcher(props: ClinicSwitcherProps) {
   const { t } = useTranslation();
-  const { bindPress } = useMouseImmediatePress();
-  const switchClinicPress = bindPress(props.clinicSwitcher.handleSwitchClinic);
 
   const switcherButton = (
     <button
-      {...switchClinicPress}
+      {...props.clinicSwitcher.switchClinicPress}
       type="button"
       className="flex justify-start items-center gap-x-3 border-t bg-background-base py-3 px-[13px] overflow-hidden transition-[background-color] duration-300 mt-auto hover:bg-background-surface cursor-pointer"
     >

@@ -1,9 +1,6 @@
 import { useCallback, useEffect } from 'react';
 import type { DataTableAction } from '@/@types/common/data-table';
-import type {
-  InvoiceListItem,
-  InvoiceStatus
-} from '@/lib/convex/data/invoices';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { FileArrowDownIcon } from '@phosphor-icons/react';
 import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -20,6 +17,12 @@ interface SalesPagePropsHook {
   onOpenExportDialog?: () => void;
 }
 
+export type SalesPageHook = ReturnType<typeof useSalesPage>;
+
+function invoiceStatusFromTab(tab: InvoiceTabFilter) {
+  return tab === 'all' ? undefined : tab;
+}
+
 export function useSalesPage(props?: SalesPagePropsHook) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -27,50 +30,29 @@ export function useSalesPage(props?: SalesPagePropsHook) {
     from: '/_app/sales'
   });
   const tabFilter = tab ?? DEFAULT_SALES_TAB_FILTER;
-
-  const statusParam =
-    tabFilter === 'all' ? undefined : (tabFilter as InvoiceStatus);
-
   const { onFiltersChange } = useUrlFilterSync({ to: '/sales' });
-
   const invoicesTable = useInvoicesTable({
     onDeleteInvoice: props?.onDeleteInvoice,
-    status: statusParam,
+    status: invoiceStatusFromTab(tabFilter),
     initialFilterParam: filters,
     onFiltersChange
   });
+  const { data, expandRow, canExpand } = invoicesTable;
 
   useEffect(() => {
     if (!highlightId || !paymentId) {
       return;
     }
 
-    const invoice = invoicesTable.data.find((row) => row.id === highlightId);
-    if (!invoice || !invoicesTable.canExpand(invoice)) {
+    const invoice = data.find((row) => row.id === highlightId);
+    if (!invoice || !canExpand(invoice)) {
       return;
     }
 
-    invoicesTable.expandRow(highlightId);
-  }, [highlightId, invoicesTable, paymentId]);
+    expandRow(highlightId);
+  }, [highlightId, paymentId, data, expandRow, canExpand]);
 
-  const handleHighlightHandled = useCallback(() => {
-    if (paymentId) {
-      return;
-    }
-
-    navigate({
-      from: '/sales',
-      to: '/sales',
-      search: (prev) => ({
-        ...prev,
-        highlightId: undefined,
-        paymentId: undefined
-      }),
-      replace: true
-    });
-  }, [navigate, paymentId]);
-
-  const handlePaymentHighlightHandled = useCallback(() => {
+  const clearSalesHighlights = useCallback(() => {
     navigate({
       from: '/sales',
       to: '/sales',
@@ -83,19 +65,31 @@ export function useSalesPage(props?: SalesPagePropsHook) {
     });
   }, [navigate]);
 
-  const handleTabFilterChange = (value: string) => {
-    const nextTab = value as InvoiceTabFilter;
-    if (nextTab === tabFilter) {
+  const handleHighlightHandled = useCallback(() => {
+    if (paymentId) {
       return;
     }
-    navigate({
-      to: '/sales',
-      search: (prev) => ({
-        ...prev,
-        tab: nextTab === DEFAULT_SALES_TAB_FILTER ? undefined : nextTab
-      })
-    });
-  };
+
+    clearSalesHighlights();
+  }, [clearSalesHighlights, paymentId]);
+
+  const handleTabFilterChange = useCallback(
+    (value: string) => {
+      const nextTab = value as InvoiceTabFilter;
+      if (nextTab === tabFilter) {
+        return;
+      }
+
+      navigate({
+        to: '/sales',
+        search: (prev) => ({
+          ...prev,
+          tab: nextTab === DEFAULT_SALES_TAB_FILTER ? undefined : nextTab
+        })
+      });
+    },
+    [navigate, tabFilter]
+  );
 
   const action: DataTableAction | null = props?.onOpenExportDialog
     ? {
@@ -114,6 +108,6 @@ export function useSalesPage(props?: SalesPagePropsHook) {
     highlightedRowId: highlightId,
     highlightedPaymentId: paymentId,
     handleHighlightHandled,
-    handlePaymentHighlightHandled
+    handlePaymentHighlightHandled: clearSalesHighlights
   };
 }

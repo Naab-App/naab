@@ -1,5 +1,3 @@
-'use client';
-
 import type * as React from 'react';
 import { Separator as SeparatorPrimitive } from 'radix-ui';
 import { cn } from '@/utils/common/cn';
@@ -12,46 +10,58 @@ interface SeparatorProps extends React.ComponentProps<
   containerClassName?: string;
 }
 
+const SEPARATOR_LINE_CLASS =
+  'bg-border shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px';
+
+const SEPARATOR_TEXT_CLASS =
+  'shrink-0 whitespace-nowrap text-xs text-text-tertiary select-none';
+
+function SeparatorRoot(lineProps: {
+  decorative: boolean;
+  orientation: NonNullable<SeparatorProps['orientation']>;
+  className: string;
+  rootProps?: React.ComponentProps<typeof SeparatorPrimitive.Root>;
+}) {
+  return (
+    <SeparatorPrimitive.Root
+      data-slot="separator-root"
+      decorative={lineProps.decorative}
+      orientation={lineProps.orientation}
+      className={lineProps.className}
+      {...lineProps.rootProps}
+    />
+  );
+}
+
 function Separator(props: SeparatorProps) {
+  const orientation = props.orientation ?? 'horizontal';
+  const decorative = props.decorative ?? true;
   const {
     containerClassName,
     className,
-    orientation = 'horizontal',
-    decorative = true,
     text,
     textClassName,
     ...separatorProps
   } = props;
-  const separatorClassName = cn(
-    'bg-border shrink-0 data-[orientation=horizontal]:h-px data-[orientation=horizontal]:w-full data-[orientation=vertical]:h-full data-[orientation=vertical]:w-px',
-    className
-  );
+  const lineClassName = cn(SEPARATOR_LINE_CLASS, className);
+  const textClass = cn(SEPARATOR_TEXT_CLASS, textClassName);
 
   if (text && orientation === 'horizontal') {
     return (
       <div
         className={cn('flex h-6 w-full items-center gap-3', containerClassName)}
       >
-        <SeparatorPrimitive.Root
-          data-slot="separator-root"
+        <SeparatorRoot
           decorative={decorative}
           orientation={orientation}
-          className={cn(separatorClassName, 'flex-1')}
-          {...separatorProps}
+          className={cn(lineClassName, 'flex-1')}
+          rootProps={separatorProps}
         />
-        <p
-          className={cn(
-            'shrink-0 whitespace-nowrap text-xs text-text-tertiary select-none',
-            textClassName
-          )}
-        >
-          {text}
-        </p>
-        <SeparatorPrimitive.Root
-          data-slot="separator-root"
-          decorative
+        <p className={textClass}>{text}</p>
+        <SeparatorRoot
+          decorative={decorative}
           orientation={orientation}
-          className={cn(separatorClassName, 'flex-1')}
+          className={cn(lineClassName, 'flex-1')}
         />
       </div>
     );
@@ -62,19 +72,18 @@ function Separator(props: SeparatorProps) {
       {text && (
         <p
           className={cn(
-            'absolute start-1/2 -translate-x-1/2 translate-y-[-13%] whitespace-nowrap text-xs text-text-tertiary select-none rtl:translate-x-1/2',
-            textClassName
+            textClass,
+            'absolute start-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rtl:translate-x-1/2'
           )}
         >
           {text}
         </p>
       )}
-      <SeparatorPrimitive.Root
-        data-slot="separator-root"
+      <SeparatorRoot
         decorative={decorative}
         orientation={orientation}
-        className={cn(separatorClassName, text && 'my-[5px]')}
-        {...separatorProps}
+        className={cn(lineClassName, text && 'my-1.5')}
+        rootProps={separatorProps}
       />
     </div>
   );

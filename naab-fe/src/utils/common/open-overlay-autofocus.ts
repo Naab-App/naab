@@ -5,25 +5,24 @@ import {
 } from '@/utils/common/can-auto-focus';
 import { scheduleSelectEndAfterControlledUpdate } from '@/utils/common/select-end-of-input-value';
 
-export { OPEN_OVERLAY_FIRST_INPUT_SELECTOR } from '@/constants/common/open-overlay-autofocus';
-
 export function getFirstOpenOverlayTextField(
   container: HTMLElement
 ): HTMLElement | null {
-  return (
-    Array.from(
-      container.querySelectorAll<HTMLElement>(OPEN_OVERLAY_FIRST_INPUT_SELECTOR)
-    ).find((candidate) => {
-      if (candidate.matches('[disabled], [hidden], [data-no-focus]')) {
-        return false;
-      }
-      if (candidate.matches('[contenteditable="true"]')) {
-        return true;
-      }
+  for (const candidate of container.querySelectorAll<HTMLElement>(
+    OPEN_OVERLAY_FIRST_INPUT_SELECTOR
+  )) {
+    if (candidate.matches('[disabled], [hidden], [data-no-focus]')) {
+      continue;
+    }
+    if (
+      candidate.matches('[contenteditable="true"]') ||
+      candidate.tabIndex >= 0
+    ) {
+      return candidate;
+    }
+  }
 
-      return candidate.tabIndex >= 0;
-    }) ?? null
-  );
+  return null;
 }
 
 function focusTextField(element: HTMLElement): void {
@@ -32,15 +31,14 @@ function focusTextField(element: HTMLElement): void {
   }
 }
 
-function isFocused(element: HTMLElement): boolean {
-  return element.ownerDocument.activeElement === element;
-}
-
-function hasFocusedElementInsideContainer(
+function shouldSkipFocusRetry(
   container: HTMLElement,
   element: HTMLElement
 ): boolean {
   const activeElement = element.ownerDocument.activeElement;
+  if (activeElement === element) {
+    return true;
+  }
 
   return (
     activeElement !== null &&
@@ -54,12 +52,7 @@ function scheduleFocusRetry(container: HTMLElement): void {
   requestAnimationFrame(() => {
     requestAnimationFrame(() => {
       const retry = getFirstOpenOverlayTextField(container);
-
-      if (
-        !retry ||
-        isFocused(retry) ||
-        hasFocusedElementInsideContainer(container, retry)
-      ) {
+      if (!retry || shouldSkipFocusRetry(container, retry)) {
         return;
       }
 
@@ -89,16 +82,11 @@ export function handleOpenOverlayAutoFocus(
     return;
   }
 
-  const firstInput = getFirstOpenOverlayTextField(content);
-
-  if (firstInput) {
-    event.preventDefault();
-    focusTextField(firstInput);
-    scheduleFocusRetry(content);
-
-    return;
-  }
-
   event.preventDefault();
+
+  const firstInput = getFirstOpenOverlayTextField(content);
+  if (firstInput) {
+    focusTextField(firstInput);
+  }
   scheduleFocusRetry(content);
 }

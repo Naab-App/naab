@@ -2,41 +2,27 @@ import {
   floorTimestampToIntervalMs,
   getPatientActivityReferenceTimestampMs,
 } from "@naab/shared/patient-activity";
-import { DEFAULT_LIST_PAGE_SIZE } from "@naab/shared/listing";
 import { getReservationsInitialVisitListParams } from "@naab/shared/warmup-reservations";
-import type { Id } from "../../_generated/dataModel";
+import { DEFAULT_LIST_PAGE_SIZE } from "@naab/shared/listing";
 import type { WarmupClientHints } from "./types";
 
-const HOUR_MS = 60 * 60 * 1000;
 const MINUTES_TO_MS = 60 * 1000;
 const LOCAL_MONTH_REFERENCE_DAY = 15;
 const LOCAL_MONTH_REFERENCE_HOUR = 12;
-export const ALL_BRANCH_STOCK_SCOPE_VALUE = "__all_branches__";
 
-/** Matches `useTablePageQuery` defaults in naab-fe (`initialPage` 1, `initialPageSize` 10). */
-export const DEFAULT_TABLE_PAGE = 1;
-export const DEFAULT_TABLE_PAGE_SIZE = DEFAULT_LIST_PAGE_SIZE;
+export const ALL_BRANCH_STOCK_SCOPE_VALUE = "__all_branches__";
 
 export function buildTablePageListParams(
   extra: Record<string, unknown> = {},
 ): Record<string, unknown> {
-  return {
-    page: DEFAULT_TABLE_PAGE,
-    limit: DEFAULT_TABLE_PAGE_SIZE,
-    ...extra,
-  };
+  return { page: 1, limit: DEFAULT_LIST_PAGE_SIZE, ...extra };
 }
 
 export function buildTablePageSourceParams(
   extra: Record<string, unknown> = {},
 ): Record<string, unknown> {
-  return {
-    limit: 1,
-    ...extra,
-  };
+  return { limit: 1, ...extra };
 }
-
-export { floorTimestampToIntervalMs, getPatientActivityReferenceTimestampMs };
 
 export function buildPatientListParams(nowMs: number = Date.now()) {
   return buildTablePageListParams({
@@ -44,16 +30,12 @@ export function buildPatientListParams(nowMs: number = Date.now()) {
   });
 }
 
-export function buildBranchListParams() {
-  return buildTablePageListParams();
+export function buildFamilyListParams() {
+  return { page: 1, limit: 100, sortOrder: "asc" as const };
 }
 
-export function buildFamilyListParams() {
-  return {
-    page: 1,
-    limit: 100,
-    sortOrder: "asc" as const,
-  };
+export function buildBranchListParams() {
+  return buildTablePageListParams();
 }
 
 export function buildTreatmentListParams() {
@@ -70,6 +52,10 @@ export function buildInvoiceListParams() {
 
 export function buildReportListParams() {
   return {};
+}
+
+export function getVisitRangeForSearch(nowMs: number = Date.now()) {
+  return getReservationsInitialVisitListParams(nowMs);
 }
 
 export function getSalesStatsQueryParams(
@@ -90,18 +76,10 @@ export function getSalesStatsQueryParams(
     ) +
     timezoneOffsetMinutes * MINUTES_TO_MS;
 
-  return {
-    referenceTimestamp,
-    timezoneOffsetMinutes,
-  };
+  return { referenceTimestamp, timezoneOffsetMinutes };
 }
 
-/** Matches default reservations calendar mount (doctor day view). */
-export function getVisitRangeForSearch(nowMs: number = Date.now()) {
-  return getReservationsInitialVisitListParams(nowMs);
-}
-
-export function getTodayVisitsReferenceTimestampMs(
+function todayVisitsReferenceTimestampMs(
   nowMs: number,
   timezoneOffsetMinutes: number,
 ): number {
@@ -137,7 +115,7 @@ export function getDashboardTodayVisitsParams(
     hints?.timezoneOffsetMinutes ?? new Date(nowMs).getTimezoneOffset();
 
   return {
-    referenceTimestamp: getTodayVisitsReferenceTimestampMs(
+    referenceTimestamp: todayVisitsReferenceTimestampMs(
       nowMs,
       timezoneOffsetMinutes,
     ),
@@ -145,22 +123,20 @@ export function getDashboardTodayVisitsParams(
   };
 }
 
-export function buildStockListParams(branchId?: string) {
-  const scope: Record<string, unknown> = {};
+function stockScopeExtra(branchId?: string): Record<string, unknown> {
   if (branchId && branchId !== ALL_BRANCH_STOCK_SCOPE_VALUE) {
-    scope.branchId = branchId;
+    return { branchId };
   }
 
-  return buildTablePageListParams(scope);
+  return {};
+}
+
+export function buildStockListParams(branchId?: string) {
+  return buildTablePageListParams(stockScopeExtra(branchId));
 }
 
 export function buildStockSourceListParams(branchId?: string) {
-  const scope: Record<string, unknown> = {};
-  if (branchId && branchId !== ALL_BRANCH_STOCK_SCOPE_VALUE) {
-    scope.branchId = branchId;
-  }
-
-  return buildTablePageSourceParams(scope);
+  return buildTablePageSourceParams(stockScopeExtra(branchId));
 }
 
 export function resolveStockBranchScope(
@@ -182,24 +158,9 @@ export function resolveStockBranchScope(
   return undefined;
 }
 
-export function buildMedicineListParams(clinicId: Id<"clinics">) {
-  return { clinicId };
-}
-
-export function buildAllergyListParams(clinicId: Id<"clinics">) {
-  return { clinicId };
-}
-
-export function getAdminUsersReferenceTimestampMs(nowMs: number = Date.now()) {
-  return floorTimestampToIntervalMs(nowMs);
-}
-
 export function buildAdminUsersListParams(nowMs: number = Date.now()) {
-  const referenceTimestamp = getAdminUsersReferenceTimestampMs(nowMs);
-
   return buildTablePageListParams({
     includeArchived: true,
-    referenceTimestamp,
+    referenceTimestamp: floorTimestampToIntervalMs(nowMs),
   });
 }
-

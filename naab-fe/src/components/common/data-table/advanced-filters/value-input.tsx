@@ -18,7 +18,7 @@ import {
 import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 
-const VALUE_CONTROL_WIDTH_CLASS = 'flex-1 min-w-36';
+const VALUE_CONTROL_CLASS = 'flex-1 min-w-36';
 
 interface ValueInputProps {
   field: FilterFieldDefinition | undefined;
@@ -36,35 +36,38 @@ interface EnumSingleSelectValueProps {
   isFirstValueFocusTarget?: boolean;
 }
 
+function valueControlFocusProps(isFirstValueFocusTarget?: boolean) {
+  const autoFocus = resolveAutoFocus(!!isFirstValueFocusTarget);
+  return {
+    autoFocus,
+    ...(autoFocus ? ({ 'data-advanced-filter-first-value': '' } as const) : {})
+  };
+}
+
 function EnumSingleSelectValue(props: EnumSingleSelectValueProps) {
   const { t } = useTranslation();
-  const resolvedOption =
+  const focus = valueControlFocusProps(props.isFirstValueFocusTarget);
+  const selected =
     props.options.find((option) => option.value === String(props.value)) ??
     props.options[0];
-  const shouldAutoFocus = resolveAutoFocus(!!props.isFirstValueFocusTarget);
 
   useLayoutEffect(() => {
-    if (resolvedOption.value !== String(props.value)) {
-      props.onChange(resolvedOption.value);
+    if (selected.value !== String(props.value)) {
+      props.onChange(selected.value);
     }
-  }, [resolvedOption.value, props.value, props.onChange]);
-
-  const firstValueMark = shouldAutoFocus
-    ? ({ 'data-advanced-filter-first-value': '' } as const)
-    : {};
+  }, [selected.value, props.value, props.onChange]);
 
   return (
-    <Select value={resolvedOption.value} onValueChange={props.onChange}>
+    <Select value={selected.value} onValueChange={props.onChange}>
       <SelectTrigger
         className={cn(
           'h-9 gap-2 text-sm ps-3 pe-2 whitespace-nowrap',
-          VALUE_CONTROL_WIDTH_CLASS
+          VALUE_CONTROL_CLASS
         )}
-        autoFocus={shouldAutoFocus}
-        {...firstValueMark}
+        {...focus}
       >
         <SelectValue placeholder={t('common.advancedFilter.value')}>
-          <TruncateText>{resolvedOption.label}</TruncateText>
+          <TruncateText>{selected.label}</TruncateText>
         </SelectValue>
       </SelectTrigger>
       <SelectContent>
@@ -80,17 +83,11 @@ function EnumSingleSelectValue(props: EnumSingleSelectValueProps) {
 
 export function ValueInput(props: ValueInputProps) {
   const { t } = useTranslation();
-  const isMultiSelect =
-    props.operator === 'isAnyOf' || props.operator === 'isNoneOf';
-  const shouldAutoFocus = resolveAutoFocus(!!props.isFirstValueFocusTarget);
-  const firstValueMark = shouldAutoFocus
-    ? ({ 'data-advanced-filter-first-value': '' } as const)
-    : {};
+  const focus = valueControlFocusProps(props.isFirstValueFocusTarget);
   const inputProps = {
     size: 'md' as const,
-    className: VALUE_CONTROL_WIDTH_CLASS,
-    autoFocus: shouldAutoFocus,
-    ...firstValueMark
+    className: VALUE_CONTROL_CLASS,
+    ...focus
   };
 
   if (props.field?.type === 'enum') {
@@ -98,7 +95,7 @@ export function ValueInput(props: ValueInputProps) {
     if (options.length === 0) {
       return null;
     }
-    if (isMultiSelect) {
+    if (props.operator === 'isAnyOf' || props.operator === 'isNoneOf') {
       return (
         <MultiSelectValue
           options={options}
@@ -128,29 +125,22 @@ export function ValueInput(props: ValueInputProps) {
         placeholder={t('common.advancedFilter.value')}
         value={props.value === '' ? '' : String(props.value)}
         onChange={(event) => {
-          const value = event.target.value;
-          props.onChange(value === '' ? '' : Number(value));
+          const next = event.target.value;
+          props.onChange(next === '' ? '' : Number(next));
         }}
       />
     );
   }
 
-  if (props.field?.type === 'date') {
-    return (
-      <Input
-        type="date"
-        {...inputProps}
-        value={String(props.value ?? '')}
-        onChange={(event) => props.onChange(event.target.value)}
-      />
-    );
-  }
+  const inputType = props.field?.type === 'date' ? 'date' : 'text';
 
   return (
     <Input
-      type="text"
+      type={inputType}
       {...inputProps}
-      placeholder={t('common.advancedFilter.value')}
+      {...(inputType === 'text'
+        ? { placeholder: t('common.advancedFilter.value') }
+        : {})}
       value={String(props.value ?? '')}
       onChange={(event) => props.onChange(event.target.value)}
     />

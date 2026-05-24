@@ -1,13 +1,8 @@
 'use client';
 
-import { type ReactNode, useCallback, useState } from 'react';
 import { Tooltip as TooltipPrimitive } from '@base-ui/react/tooltip';
 import { type VariantProps, cva } from 'class-variance-authority';
-import { AnimatePresence, motion } from 'motion/react';
 import { cn } from '@/utils/common/cn';
-
-const SIZE_TRANSITION = { type: 'spring', bounce: 0, duration: 0.25 } as const;
-const CONTENT_TRANSITION = { duration: 0.15, ease: 'easeOut' } as const;
 
 const TooltipCreateHandle = TooltipPrimitive.createHandle;
 
@@ -56,51 +51,12 @@ const tooltipPopupVariants = cva(
   }
 );
 
-interface AnimatedTooltipContentProps {
-  contentKey: string | number | boolean;
-  children: ReactNode;
-}
-
-function AnimatedTooltipContent(props: AnimatedTooltipContentProps) {
-  const [width, setWidth] = useState<number | undefined>(undefined);
-
-  const measureRef = useCallback((node: HTMLSpanElement | null) => {
-    if (node) {
-      setWidth(node.getBoundingClientRect().width);
-    }
-  }, []);
-
-  return (
-    <motion.div
-      animate={width !== undefined ? { width } : undefined}
-      initial={false}
-      transition={SIZE_TRANSITION}
-      className="relative min-h-5 overflow-clip"
-    >
-      <AnimatePresence mode="sync" initial={false}>
-        <motion.span
-          key={String(props.contentKey)}
-          ref={measureRef}
-          initial={{ opacity: 1 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={CONTENT_TRANSITION}
-          className="absolute top-0 start-0 block w-max"
-        >
-          {props.children}
-        </motion.span>
-      </AnimatePresence>
-    </motion.div>
-  );
-}
-
 function TooltipPopup(
   props: TooltipPrimitive.Popup.Props & {
     align?: TooltipPrimitive.Positioner.Props['align'];
     side?: TooltipPrimitive.Positioner.Props['side'];
     sideOffset?: TooltipPrimitive.Positioner.Props['sideOffset'];
     collisionPadding?: TooltipPrimitive.Positioner.Props['collisionPadding'];
-    contentKey?: string | number | boolean;
     positionerClassName?: string;
     viewportClassName?: string;
   } & VariantProps<typeof tooltipPopupVariants>
@@ -113,20 +69,10 @@ function TooltipPopup(
     collisionPadding = 16,
     variant,
     children,
-    contentKey,
     positionerClassName,
     viewportClassName,
     ...popupProps
   } = props;
-
-  const content =
-    contentKey !== undefined ? (
-      <AnimatedTooltipContent contentKey={contentKey}>
-        {children}
-      </AnimatedTooltipContent>
-    ) : (
-      children
-    );
 
   return (
     <TooltipPrimitive.Portal>
@@ -153,7 +99,7 @@ function TooltipPopup(
             )}
             data-slot="tooltip-viewport"
           >
-            <div className="whitespace-normal break-words">{content}</div>
+            <div className="whitespace-normal break-words">{children}</div>
           </TooltipPrimitive.Viewport>
         </TooltipPrimitive.Popup>
       </TooltipPrimitive.Positioner>

@@ -5,21 +5,16 @@ import {
   type EditableDateTimeSegmentRef
 } from '@/components/common/date-time-input/editable-date-time-segment';
 
-type DateSegmentProps = Omit<
-  EditableDateTimeSegmentProps,
-  'inputMode' | 'onPrev' | 'shiftTabBehavior'
->;
-
 export const DateSegment = React.forwardRef<
   EditableDateTimeSegmentRef,
-  DateSegmentProps
->((props, ref) => (
-  <EditableDateTimeSegment
-    {...props}
-    ref={ref}
-    inputMode="text"
-    shiftTabBehavior="next"
-  />
-));
-
-DateSegment.displayName = 'DateSegment';
+  Omit<EditableDateTimeSegmentProps, 'inputMode' | 'onPrev' | 'shiftTabBehavior'>
+>(function DateSegment(props, ref) {
+  return (
+    <EditableDateTimeSegment
+      {...props}
+      ref={ref}
+      inputMode="text"
+      shiftTabBehavior="next"
+    />
+  );
+});

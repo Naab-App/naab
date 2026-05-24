@@ -1,8 +1,1 @@
-import {
-  createSearchValidator,
-  optionalEmailSearchParam
-} from '@/schemas/common/search-params';
-
-export const verifyEmailSearchSchema = createSearchValidator({
-  email: optionalEmailSearchParam
-});
+export { verifyOtpSearchSchema as verifyEmailSearchSchema } from '@/schemas/routes/_auth/verify-otp';

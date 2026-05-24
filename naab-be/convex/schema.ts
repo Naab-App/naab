@@ -35,7 +35,17 @@ import {
   themeModeValidator,
   unsavedChangesBehaviourValidator,
 } from "./model/userPreferences";
-import { notionSyncStatusValidator } from "./model/bugReports/notion";
+import {
+  notionSyncStatusValidator,
+  replayStoredContentTypeValidator,
+} from "./model/bugReports/notion";
+import {
+  clinicMemberStatusValidator,
+  financialCounterScopeValidator,
+  invitationStatusValidator,
+  memberPermissionEffectValidator,
+  nullableStringValidator,
+} from "./lib/validators";
 
 export default defineSchema({
   ...authTables,
@@ -45,9 +55,7 @@ export default defineSchema({
     impersonatedByUserId: v.optional(v.id("users")),
     impersonatedActiveClinicId: v.optional(v.id("clinics")),
     impersonationStartedAt: v.optional(v.number()),
-  })
-    .index("userId", ["userId"])
-    .index("by_impersonated_by", ["impersonatedByUserId"]),
+  }).index("userId", ["userId"]),
   users: defineTable({
     name: v.optional(v.string()),
     image: v.optional(v.string()),
@@ -149,7 +157,7 @@ export default defineSchema({
     userId: v.id("users"),
     clinicId: v.id("clinics"),
     roleId: v.id("roles"),
-    status: v.optional(v.union(v.literal("pending"), v.literal("active"))),
+    status: clinicMemberStatusValidator,
     invitedBy: v.optional(v.id("users")),
     invitedAt: v.optional(v.number()),
     acceptedAt: v.optional(v.number()),
@@ -187,7 +195,7 @@ export default defineSchema({
   memberPermissionOverrides: defineTable({
     memberId: v.id("clinicMembers"),
     permissionId: v.id("permissions"),
-    effect: v.union(v.literal("grant"), v.literal("revoke")),
+    effect: memberPermissionEffectValidator,
   })
     .index("by_member", ["memberId"])
     .index("by_member_and_permission", ["memberId", "permissionId"]),
@@ -206,13 +214,7 @@ export default defineSchema({
     clinicId: v.id("clinics"),
     roleId: v.id("roles"),
     inviterId: v.id("users"),
-    status: v.union(
-      v.literal("pending"),
-      v.literal("accepted"),
-      v.literal("declined"),
-      v.literal("expired"),
-      v.literal("revoked"),
-    ),
+    status: invitationStatusValidator,
     expiresAt: v.number(),
     tokenHash: v.string(),
     createdAt: v.number(),
@@ -255,26 +257,18 @@ export default defineSchema({
     actorUserId: v.union(v.id("users"), v.null()),
     type: v.string(),
     title: v.string(),
-    body: v.union(v.string(), v.null()),
-    actionUrl: v.union(v.string(), v.null()),
-    entityType: v.union(v.string(), v.null()),
-    entityId: v.union(v.string(), v.null()),
-
+    body: nullableStringValidator,
+    actionUrl: nullableStringValidator,
+    entityType: nullableStringValidator,
+    entityId: nullableStringValidator,
     metadata: v.optional(v.any()),
-
-    groupKey: v.union(v.string(), v.null()),
+    groupKey: nullableStringValidator,
     isRead: v.boolean(),
     readAt: v.union(v.number(), v.null()),
     createdAt: v.number(),
     updatedAt: v.number(),
   })
-    .index("by_user_and_created_at", ["userId", "createdAt"])
     .index("by_user_and_updated_at", ["userId", "updatedAt"])
-    .index("by_user_and_is_read_and_created_at", [
-      "userId",
-      "isRead",
-      "createdAt",
-    ])
     .index("by_user_and_is_read_and_updated_at", [
       "userId",
       "isRead",
@@ -284,8 +278,7 @@ export default defineSchema({
       "userId",
       "groupKey",
       "updatedAt",
-    ])
-    .index("by_clinic_and_created_at", ["clinicId", "createdAt"]),
+    ]),
   families: defineTable({
     clinicId: v.id("clinics"),
     name: v.optional(v.string()),
@@ -300,8 +293,7 @@ export default defineSchema({
       "clinicId",
       "deletedAt",
       "createdAt",
-    ])
-    .index("by_clinic_head", ["clinicId", "headPatientId"]),
+    ]),
   patients: defineTable({
     clinicId: v.id("clinics"),
     familyId: v.optional(v.id("families")),
@@ -333,13 +325,9 @@ export default defineSchema({
     deletedAt: v.optional(v.number()),
     createdAt: v.number(),
     updatedAt: v.number(),
-    // Legacy patient-portal fields — remove after stripPatientLinkFields migration.
-    linkCode: v.optional(v.string()),
-    linkToken: v.optional(v.string()),
   })
     .index("by_clinic", ["clinicId"])
     .index("by_clinic_created_at", ["clinicId", "createdAt"])
-    .index("by_clinic_full_name", ["clinicId", "fullName"])
     .index("by_clinic_deleted_created_at", [
       "clinicId",
       "deletedAt",
@@ -350,14 +338,8 @@ export default defineSchema({
     .index("by_clinic_phone", ["clinicId", "phone"])
     .index("by_clinic_custom_id", ["clinicId", "customId"])
     .index("by_clinic_primary_dentist", ["clinicId", "primaryDentistId"])
-    .index("by_clinic_created_by", ["clinicId", "createdByUserId"])
-    .index("by_user_id", ["userId"])
     .searchIndex("search_text", {
       searchField: "searchText",
-      filterFields: ["clinicId", "deletedAt"],
-    })
-    .searchIndex("search_full_name", {
-      searchField: "fullName",
       filterFields: ["clinicId", "deletedAt"],
     }),
   patientAccessStates: defineTable({
@@ -644,7 +626,7 @@ export default defineSchema({
   }).index("by_clinic", ["clinicId"]),
   financialCounters: defineTable({
     clinicId: v.id("clinics"),
-    scope: v.union(v.literal("clinic"), v.literal("dentist")),
+    scope: financialCounterScopeValidator,
     dentistId: v.optional(v.id("dentists")),
     outstandingTotal: v.number(),
     outstandingCount: v.number(),
@@ -831,7 +813,6 @@ export default defineSchema({
     .index("by_clinic", ["clinicId"])
     .index("by_clinic_and_created_at", ["clinicId", "createdAt"])
     .index("by_clinic_and_entity_type", ["clinicId", "entityType"])
-    .index("by_status", ["status"])
     .searchIndex("search_text", {
       searchField: "searchText",
       filterFields: ["clinicId", "entityType", "status"],
@@ -849,9 +830,7 @@ export default defineSchema({
     durationMs: v.number(),
     eventCount: v.number(),
     replayStorageId: v.optional(v.string()),
-    replayContentType: v.optional(
-      v.union(v.literal("application/json"), v.literal("application/gzip")),
-    ),
+    replayContentType: v.optional(replayStoredContentTypeValidator),
     replaySizeBytes: v.optional(v.number()),
     metadata: v.optional(v.any()),
     notionSyncStatus: notionSyncStatusValidator,
@@ -863,15 +842,7 @@ export default defineSchema({
     notionSyncError: v.optional(v.string()),
     createdAt: v.number(),
     updatedAt: v.number(),
-  })
-    .index("by_clinic", ["clinicId"])
-    .index("by_clinic_and_created_at", ["clinicId", "createdAt"])
-    .index("by_reported_by_user_and_created_at", [
-      "reportedByUserId",
-      "createdAt",
-    ])
-    .index("by_notion_sync_status", ["notionSyncStatus"])
-    .index("by_created_at", ["createdAt"]),
+  }),
   bugReportReplayBookmarks: defineTable({
     clinicId: v.id("clinics"),
     bugReportId: v.id("bugReports"),

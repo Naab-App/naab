@@ -5,11 +5,9 @@ import { requirePatient } from '../clinical/records';
 
 type DbCtx = Pick<QueryCtx, 'db'> | Pick<MutationCtx, 'db'>;
 
-export function getEffectiveBillingPatientId(
+export const getEffectiveBillingPatientId = (
   invoice: Pick<Doc<'invoices'>, 'patientId' | 'billingPatientId'>
-): Id<'patients'> {
-  return invoice.billingPatientId ?? invoice.patientId;
-}
+): Id<'patients'> => invoice.billingPatientId ?? invoice.patientId;
 
 export async function assertAllowedInvoicePayer(
   ctx: DbCtx,
@@ -17,25 +15,18 @@ export async function assertAllowedInvoicePayer(
   invoice: Pick<Doc<'invoices'>, 'patientId'>,
   paidByPatientId: Id<'patients'>
 ): Promise<void> {
-  const invoicePatient = await requirePatient(
-    ctx,
-    clinicId,
-    invoice.patientId
-  );
+  if (paidByPatientId === invoice.patientId) return;
 
-  if (paidByPatientId === invoicePatient._id) {
+  const patient = await requirePatient(ctx, clinicId, invoice.patientId);
+  const family = patient.familyId ? await ctx.db.get(patient.familyId) : null;
+
+  if (
+    family &&
+    family.deletedAt === undefined &&
+    family.headPatientId === paidByPatientId
+  ) {
     return;
   }
 
-  const family = invoicePatient.familyId
-    ? await ctx.db.get(invoicePatient.familyId)
-    : null;
-
-  if (
-    !family ||
-    family.deletedAt !== undefined ||
-    family.headPatientId !== paidByPatientId
-  ) {
-    throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
-  }
+  throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
 }

@@ -343,6 +343,53 @@ export async function listPaymentFactsInPaidAtRange(
     .collect();
 }
 
+export async function rebuildClinicFinancialAggregates(
+  ctx: WriteCtx,
+  clinicId: Id<'clinics'>
+) {
+  const [counters, facts, states] = await Promise.all([
+    ctx.db
+      .query('financialCounters')
+      .withIndex('by_clinic_scope', (q) => q.eq('clinicId', clinicId))
+      .collect(),
+    ctx.db
+      .query('treasuryPaymentFacts')
+      .withIndex('by_clinic_paid_at', (q) => q.eq('clinicId', clinicId))
+      .collect(),
+    ctx.db
+      .query('financialAggregateStates')
+      .withIndex('by_clinic', (q) => q.eq('clinicId', clinicId))
+      .collect()
+  ]);
+
+  await Promise.all(
+    [...counters, ...facts, ...states].map((row) => ctx.db.delete(row._id))
+  );
+
+  const invoices = await ctx.db
+    .query('invoices')
+    .withIndex('by_clinic', (q) => q.eq('clinicId', clinicId))
+    .collect();
+  for (const invoice of invoices) {
+    await adjustOutstandingForInvoiceChange(ctx, null, invoice);
+  }
+
+  const payments = await ctx.db
+    .query('payments')
+    .withIndex('by_clinic_paid_at', (q) => q.eq('clinicId', clinicId))
+    .collect();
+  for (const payment of payments) {
+    await syncPaymentFactForPayment(ctx, payment);
+  }
+
+  const timestamp = Date.now();
+  await ctx.db.insert('financialAggregateStates', {
+    clinicId,
+    rebuiltAt: timestamp,
+    updatedAt: timestamp
+  });
+}
+
 export async function listDentistPaymentFactsInPaidAtRange(
   ctx: ReadCtx,
   clinicId: Id<'clinics'>,

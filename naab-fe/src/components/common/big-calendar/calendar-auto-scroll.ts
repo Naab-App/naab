@@ -1,24 +1,17 @@
-const CALENDAR_SCROLL_VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
+const VIEWPORT_SELECTOR = '[data-slot="scroll-area-viewport"]';
 
 export function canAutoScrollCalendarElement(
   element: Element,
   rootElement: HTMLElement | null
 ): boolean {
-  if (!rootElement) return false;
-
-  const ownerDocument = element.ownerDocument;
-  const documentScrollingElement = ownerDocument?.scrollingElement ?? null;
-
-  if (
-    element === documentScrollingElement ||
-    element === ownerDocument?.documentElement ||
-    element === ownerDocument?.body
-  ) {
-    return false;
-  }
+  const doc = element.ownerDocument;
 
   return (
+    rootElement !== null &&
     rootElement.contains(element) &&
-    element.matches(CALENDAR_SCROLL_VIEWPORT_SELECTOR)
+    element.matches(VIEWPORT_SELECTOR) &&
+    element !== doc?.scrollingElement &&
+    element !== doc?.documentElement &&
+    element !== doc?.body
   );
 }

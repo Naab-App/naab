@@ -7,22 +7,8 @@ import {
   useOnlineStatus
 } from '@/hooks/core/online-status';
 
-function OfflineStatusBanner() {
-  const { t } = useTranslation();
-
-  return (
-    <div className="rounded-lg border border-border-default bg-background-elevated px-4 py-3 shadow-md">
-      <p className="text-sm font-medium text-text-primary">
-        {t('common.offline.title')}
-      </p>
-      <p className="mt-1 text-xs leading-relaxed text-text-secondary">
-        {t('common.offline.description')}
-      </p>
-    </div>
-  );
-}
-
 export function ConnectionCheckOverlay() {
+  const { t } = useTranslation();
   useOnlineStatus();
   const router = useRouter();
   const connectionIssue = useConnectionIssue();
@@ -30,18 +16,15 @@ export function ConnectionCheckOverlay() {
 
   useEffect(() => {
     const wasOffline = prevIssueRef.current !== null;
-    const isNowOnline = connectionIssue === null;
-
     prevIssueRef.current = connectionIssue;
-
-    if (wasOffline && isNowOnline) {
+    if (wasOffline && connectionIssue === null) {
       void router.invalidate();
     }
   }, [connectionIssue, router]);
 
   return (
     <AnimatePresence>
-      {connectionIssue && (
+      {connectionIssue ? (
         <motion.div
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -49,11 +32,16 @@ export function ConnectionCheckOverlay() {
           transition={{ duration: 0.2 }}
           className="pointer-events-none fixed inset-x-0 top-0 z-100 flex justify-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))]"
         >
-          <div className="pointer-events-auto w-full max-w-lg">
-            <OfflineStatusBanner />
+          <div className="w-full max-w-lg rounded-lg border border-border-default bg-background-elevated px-4 py-3 shadow-md">
+            <p className="text-sm font-medium text-text-primary">
+              {t('common.offline.title')}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-text-secondary">
+              {t('common.offline.description')}
+            </p>
           </div>
         </motion.div>
-      )}
+      ) : null}
     </AnimatePresence>
   );
 }

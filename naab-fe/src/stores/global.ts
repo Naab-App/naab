@@ -1,6 +1,5 @@
 import {
   type Locale,
-  SUPPORTED_LANGUAGES,
   changeAppLanguage,
   getDirection,
   i18n,
@@ -20,52 +19,49 @@ interface GlobalState {
   syncLanguage: (language: Locale) => void;
 }
 
-const storageKey = 'global-settings';
-
-function applyResolvedLanguage(
-  set: (partial: Partial<GlobalState>) => void,
+function languagePatch(
   get: () => GlobalState,
-  language: Locale,
-  loadResources: boolean
-): void {
+  language: Locale
+): Pick<GlobalState, 'language' | 'direction'> | null {
   const resolved = resolveLocale(language);
   if (get().language === resolved) {
-    return;
+    return null;
   }
 
-  set({ language: resolved, direction: getDirection(resolved) });
-
-  if (loadResources) {
-    void changeAppLanguage(resolved).catch(() => undefined);
-  }
+  return { language: resolved, direction: getDirection(resolved) };
 }
+
+const bootLocale = resolveLocale(i18n.language);
 
 export const useGlobalStore = create<GlobalState>()(
   persist(
     (set, get) => ({
-      language: resolveLocale(i18n.language),
-      direction: getDirection(resolveLocale(i18n.language)),
-      setLanguage: (language) =>
-        applyResolvedLanguage(set, get, language, true),
-      syncLanguage: (language) =>
-        applyResolvedLanguage(set, get, language, false)
+      language: bootLocale,
+      direction: getDirection(bootLocale),
+      setLanguage: (language) => {
+        const patch = languagePatch(get, language);
+        if (!patch) {
+          return;
+        }
+        set(patch);
+        void changeAppLanguage(patch.language).catch(() => undefined);
+      },
+      syncLanguage: (language) => {
+        const patch = languagePatch(get, language);
+        if (patch) {
+          set(patch);
+        }
+      }
     }),
     {
-      name: storageKey,
+      name: 'global-settings',
       storage: createJSONStorage(createLocalStorageOrNoop),
-      partialize: (state) => ({
-        language: state.language,
-        direction: state.direction
-      }),
+      partialize: (state) => ({ language: state.language }),
       onRehydrateStorage: () => (state) => {
         if (!state) {
           return;
         }
-
-        if (!SUPPORTED_LANGUAGES.includes(state.language)) {
-          state.language = resolveLocale(state.language);
-        }
-
+        state.language = resolveLocale(state.language);
         state.direction = getDirection(state.language);
       }
     }

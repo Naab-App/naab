@@ -251,6 +251,27 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     return allMembers.find((m) => m.id === selectedMemberId) ?? null;
   }, [allMembers, selectedMemberId]);
 
+  const selectedMemberIsOwner = selectedMember?.role === 'owner';
+
+  const hasEditableMembers = useMemo(() => {
+    return allMembers.some((member) => member.role !== 'owner');
+  }, [allMembers]);
+
+  const staffListEmptyMessageKey = useMemo(() => {
+    if (filteredMembers.length > 0) {
+      return null;
+    }
+
+    if (searchQuery.trim() && hasEditableMembers) {
+      return 'common.dataTable.criteriaEmptyDescription' as const;
+    }
+
+    return 'staffPermissions.noMembers' as const;
+  }, [filteredMembers.length, hasEditableMembers, searchQuery]);
+
+  const isPermissionsReadOnly =
+    selectedMemberIsOwner || !props.canEditPermissions;
+
   const availableBackendPermissionNames = useMemo(() => {
     return buildAvailableBackendPermissionNames(props.groupedPermissions);
   }, [props.groupedPermissions]);
@@ -454,8 +475,11 @@ export function useStaffDetail(props: StaffDetailPropsHook) {
     setSearchQuery,
     allMembers,
     filteredMembers,
+    staffListEmptyMessageKey,
     selectedMemberId,
     selectedMember,
+    selectedMemberIsOwner,
+    isPermissionsReadOnly,
     selectMember,
     permissionGroups,
     enabledPermissions,

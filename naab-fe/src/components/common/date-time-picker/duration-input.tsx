@@ -6,16 +6,12 @@ interface DurationInputProps {
   dateTimePicker: DateTimePickerResultHook;
   onPrev?: () => void;
   onApply?: () => void;
-  hasError?: boolean;
   className?: string;
   direction?: 'ltr' | 'rtl';
 }
 
 function formatDurationValue(hours: number, minutes: number): string {
-  const h = String(hours).padStart(2, '0');
-  const m = String(minutes).padStart(2, '0');
-
-  return `${h}:${m}`;
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}`;
 }
 
 export const DurationInput = React.forwardRef<
@@ -23,6 +19,7 @@ export const DurationInput = React.forwardRef<
   DurationInputProps
 >((props, ref) => {
   const isRtl = props.direction === 'rtl';
+  const textAlignment = isRtl ? 'text-end' : 'text-start';
   const [isEditing, setIsEditing] = React.useState(false);
   const [editValue, setEditValue] = React.useState('');
   const inputRef = React.useRef<HTMLInputElement>(null);
@@ -32,16 +29,13 @@ export const DurationInput = React.forwardRef<
     props.dateTimePicker.durationMinutes
   );
 
-  const handleClick = () => {
+  function beginEditing() {
     setIsEditing(true);
     setEditValue(displayValue);
-  };
+  }
 
   React.useImperativeHandle(ref, () => ({
-    focus: () => {
-      setIsEditing(true);
-      setEditValue(displayValue);
-    }
+    focus: beginEditing
   }));
 
   React.useEffect(() => {
@@ -58,6 +52,16 @@ export const DurationInput = React.forwardRef<
       }
     }
   }, [isEditing]);
+
+  const processInput = (shouldClose = true) => {
+    const trimmed = editValue.trim();
+    if (trimmed) {
+      void props.dateTimePicker.handleDurationInput(trimmed);
+    }
+    if (shouldClose) {
+      setIsEditing(false);
+    }
+  };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
@@ -90,16 +94,6 @@ export const DurationInput = React.forwardRef<
     }
   };
 
-  const processInput = (shouldClose = true) => {
-    const trimmed = editValue.trim();
-    if (trimmed) {
-      void props.dateTimePicker.handleDurationInput(trimmed);
-    }
-    if (shouldClose) {
-      setIsEditing(false);
-    }
-  };
-
   const handleBlur = () => {
     if (editValue.trim()) {
       processInput();
@@ -108,39 +102,35 @@ export const DurationInput = React.forwardRef<
     }
   };
 
-  if (isEditing) {
-    return (
-      <input
-        ref={inputRef}
-        type="text"
-        dir="ltr"
-        value={editValue}
-        onChange={(e) => setEditValue(e.target.value)}
-        onKeyDown={handleKeyDown}
-        onBlur={handleBlur}
-        placeholder={displayValue}
-        className={cn(
-          'bg-transparent border-none outline-none text-sm text-foreground w-full',
-          isRtl ? 'text-end' : 'text-start',
-          props.className
-        )}
-      />
-    );
-  }
-
   return (
-    <button
-      type="button"
-      onClick={handleClick}
+    <input
+      ref={inputRef}
+      type="text"
+      inputMode="numeric"
+      autoComplete="off"
+      spellCheck={false}
       dir="ltr"
+      readOnly={!isEditing}
+      value={isEditing ? editValue : displayValue}
+      onChange={(e) => {
+        if (isEditing) {
+          setEditValue(e.target.value);
+        }
+      }}
+      onFocus={() => {
+        if (!isEditing) {
+          beginEditing();
+        }
+      }}
+      onKeyDown={handleKeyDown}
+      onBlur={handleBlur}
+      placeholder={displayValue}
       className={cn(
-        'text-sm text-foreground cursor-text w-full',
-        isRtl ? 'text-end' : 'text-start',
+        'cursor-text min-w-0 w-full bg-transparent border-none outline-none text-sm text-foreground',
+        textAlignment,
         props.className
       )}
-    >
-      {displayValue}
-    </button>
+    />
   );
 });
 

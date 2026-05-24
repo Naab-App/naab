@@ -3,12 +3,14 @@ import z from 'zod';
 
 export function createPrescriptionFormSchema(t: TFunction) {
   return z.object({
-    clinicalDiagnosis: z.string().trim().nullable().optional(),
-    drugNames: z.array(z.string().trim().min(1)).min(1, {
-      message: t(
-        'patientDetail.prescriptions.dialog.validation.atLeastOneMedication'
-      )
-    })
+    clinicalDiagnosis: z.string().trim(),
+    drugNames: z
+      .array(z.string().trim().min(1))
+      .min(1, {
+        message: t(
+          'patientDetail.prescriptions.dialog.validation.atLeastOneMedication'
+        )
+      })
   });
 }
 

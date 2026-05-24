@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
 import {
   type AdvancedFiltersResultHook,
-  useAdvancedFilters
+  useAdvancedFilters,
+  useAdvancedFiltersSelector
 } from '@/hooks/common/advanced-filters';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
 import {
@@ -27,50 +28,45 @@ interface ServerAdvancedFilterResultHook {
 export function useServerAdvancedFilters(
   props: ServerAdvancedFilterPropsHook
 ): ServerAdvancedFilterResultHook {
-  const { initialRoot, initialBackendFilter } = useMemo(() => {
-    const root = props.initialFilterParam
+  const [initialRoot] = useState(() =>
+    props.initialFilterParam
       ? (decodeFiltersFromUrl(props.initialFilterParam) ?? undefined)
-      : undefined;
-
-    return {
-      initialRoot: root,
-      initialBackendFilter: root?.items.length
-        ? serializeFilterForBackend(root)
-        : undefined
-    };
-  }, []);
-
-  const [serializedFilter, setSerializedFilter] =
-    useState(initialBackendFilter);
-  const onFiltersChangeRef = useRef(props.onFiltersChange);
-  onFiltersChangeRef.current = props.onFiltersChange;
+      : undefined
+  );
 
   const advancedFilters = useAdvancedFilters({
     fields: props.fields,
     feature: props.feature,
     initialRoot,
-    onApply: setSerializedFilter,
     savedFilterContext: props.savedFilterContext,
     onSavedFilterContextLoad: props.onSavedFilterContextLoad
   });
 
+  const serializedFilter = useAdvancedFiltersSelector(advancedFilters, (snapshot) =>
+    snapshot.isActive
+      ? serializeFilterForBackend(snapshot.appliedRoot)
+      : undefined
+  );
+
+  const onFiltersChangeRef = useRef(props.onFiltersChange);
+  onFiltersChangeRef.current = props.onFiltersChange;
   const prevEncodedRef = useRef(props.initialFilterParam);
 
-  const syncEncodedFiltersToUrl = useCallback(() => {
-    const { isActive, appliedRoot } = advancedFilters.getSnapshot();
-    const nextEncoded = isActive ? encodeFiltersToUrl(appliedRoot) : undefined;
-
-    if (nextEncoded !== prevEncodedRef.current) {
-      prevEncodedRef.current = nextEncoded;
-      onFiltersChangeRef.current?.(nextEncoded);
-    }
-  }, [advancedFilters]);
-
   useEffect(() => {
+    const syncEncodedFiltersToUrl = () => {
+      const { isActive, appliedRoot } = advancedFilters.getSnapshot();
+      const nextEncoded = isActive ? encodeFiltersToUrl(appliedRoot) : undefined;
+
+      if (nextEncoded !== prevEncodedRef.current) {
+        prevEncodedRef.current = nextEncoded;
+        onFiltersChangeRef.current?.(nextEncoded);
+      }
+    };
+
     syncEncodedFiltersToUrl();
 
     return advancedFilters.subscribe(syncEncodedFiltersToUrl);
-  }, [advancedFilters, syncEncodedFiltersToUrl]);
+  }, [advancedFilters]);
 
   return { advancedFilters, serializedFilter };
 }

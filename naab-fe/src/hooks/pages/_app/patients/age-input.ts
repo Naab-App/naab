@@ -2,14 +2,15 @@ import {
   type ChangeEvent,
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type Ref,
-  type RefObject,
   useCallback,
   useEffect,
   useRef,
   useState
 } from 'react';
 import { assignRef } from '@/utils/common/assign-ref';
+import { shouldSkipInputContainerFocus } from '@/utils/common/input-adornment';
 
 const ISO_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const DIGITS_ONLY_REGEX = /\D/g;
@@ -148,6 +149,7 @@ interface UseAgeInputProps {
   onChange?: (value: string | null) => void;
   onBlur?: () => void;
   externalRef?: Ref<HTMLInputElement>;
+  disabled?: boolean;
 }
 
 export function useAgeInput(props: UseAgeInputProps) {
@@ -159,15 +161,6 @@ export function useAgeInput(props: UseAgeInputProps) {
   const monthRef = useRef<HTMLInputElement>(null);
   const yearRef = useRef<HTMLInputElement>(null);
   const lastEmittedRef = useRef<string | null>(props.value ?? null);
-
-  const segmentRefs: Record<
-    AgeInputSegmentKey,
-    RefObject<HTMLInputElement | null>
-  > = {
-    day: dayRef,
-    month: monthRef,
-    year: yearRef
-  };
 
   useEffect(() => {
     const externalValue = props.value ?? null;
@@ -196,7 +189,12 @@ export function useAgeInput(props: UseAgeInputProps) {
 
   const focusSegment = useCallback(
     (segmentKey: AgeInputSegmentKey, selectAll: boolean) => {
-      const node = segmentRefs[segmentKey].current;
+      const node =
+        segmentKey === 'day'
+          ? dayRef.current
+          : segmentKey === 'month'
+            ? monthRef.current
+            : yearRef.current;
       if (!node) return;
       node.focus();
       if (selectAll) {
@@ -207,7 +205,7 @@ export function useAgeInput(props: UseAgeInputProps) {
       const length = node.value.length;
       node.setSelectionRange(length, length);
     },
-    [segmentRefs]
+    []
   );
 
   const handleSegmentChange = useCallback(
@@ -268,19 +266,28 @@ export function useAgeInput(props: UseAgeInputProps) {
     [props.onBlur]
   );
 
-  const focusFirstSegment = useCallback(() => {
-    focusSegment('day', false);
-  }, [focusSegment]);
+  const handleContainerClick = useCallback(
+    (event: MouseEvent<HTMLDivElement>) => {
+      if (props.disabled) return;
+      if (shouldSkipInputContainerFocus(event.target)) return;
+      focusSegment('day', false);
+    },
+    [focusSegment, props.disabled]
+  );
+
+  const segmentRefs = {
+    day: setDayRef,
+    month: monthRef,
+    year: yearRef
+  } as const;
 
   return {
     segments,
     containerRef,
-    monthRef,
-    yearRef,
-    setDayRef,
+    segmentRefs,
     handleSegmentChange,
     handleSegmentKeyDown,
     handleContainerBlur,
-    focusFirstSegment
+    handleContainerClick
   };
 }

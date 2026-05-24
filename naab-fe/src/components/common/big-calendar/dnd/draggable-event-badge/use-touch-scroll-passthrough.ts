@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import type { RefObject, TouchEvent } from 'react';
 import type { TouchState } from '@/@types/common/components/big-calendar/dnd/draggable-event-badge/use-touch-scroll-passthrough';
 import {
   CALENDAR_TOUCH_DRAG_ACTIVATION_DELAY_MS,
@@ -6,34 +7,23 @@ import {
   CALENDAR_TOUCH_HOLD_FEEDBACK_LEAD_MS
 } from '@/constants/common/big-calendar-dnd';
 
-const SCROLL_ACTIVATION_THRESHOLD = 8;
+const SCROLL_THRESHOLD_PX = 8;
 const HOLD_FEEDBACK_DELAY_MS = Math.max(
   0,
   CALENDAR_TOUCH_DRAG_ACTIVATION_DELAY_MS - CALENDAR_TOUCH_HOLD_FEEDBACK_LEAD_MS
 );
 
-function findScrollableParent(element: HTMLElement | null): HTMLElement | null {
-  let current = element;
-  while (current) {
-    const style = window.getComputedStyle(current);
-    const overflowY = style.overflowY;
+function findScrollableParent(el: HTMLElement | null): HTMLElement | null {
+  for (let node = el; node; node = node.parentElement) {
+    const { overflowY } = window.getComputedStyle(node);
     if (
       (overflowY === 'auto' || overflowY === 'scroll') &&
-      current.scrollHeight > current.clientHeight
+      node.scrollHeight > node.clientHeight
     ) {
-      return current;
+      return node;
     }
-
-    if (
-      current.hasAttribute('data-slot') &&
-      current.getAttribute('data-slot') === 'scroll-area-viewport'
-    ) {
-      return current;
-    }
-
-    current = current.parentElement;
+    if (node.dataset.slot === 'scroll-area-viewport') return node;
   }
-
   return null;
 }
 
@@ -42,39 +32,38 @@ interface UseTouchScrollPassthroughOptions {
 }
 
 export function useTouchScrollPassthrough(
-  nodeRef: React.RefObject<HTMLDivElement | null>,
+  nodeRef: RefObject<HTMLDivElement | null>,
   canDrag: boolean,
   isMoveDragging: boolean,
   options?: UseTouchScrollPassthroughOptions
 ) {
   const touchStateRef = useRef<TouchState | null>(null);
-  const holdFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isTouchHoldFeedback, setIsTouchHoldFeedback] = useState(false);
   const shouldIgnoreTouch = options?.shouldIgnoreTouch;
 
-  const clearHoldFeedback = useCallback(() => {
-    if (holdFeedbackTimerRef.current !== null) {
-      clearTimeout(holdFeedbackTimerRef.current);
-      holdFeedbackTimerRef.current = null;
-    }
-    setIsTouchHoldFeedback(false);
+  const clearHoldTimer = useCallback(() => {
+    if (holdTimerRef.current === null) return;
+    clearTimeout(holdTimerRef.current);
+    holdTimerRef.current = null;
   }, []);
+
+  const clearHoldFeedback = useCallback(() => {
+    clearHoldTimer();
+    setIsTouchHoldFeedback(false);
+  }, [clearHoldTimer]);
 
   const scheduleHoldFeedback = useCallback(() => {
-    if (holdFeedbackTimerRef.current !== null) {
-      clearTimeout(holdFeedbackTimerRef.current);
-    }
-    holdFeedbackTimerRef.current = setTimeout(() => {
-      holdFeedbackTimerRef.current = null;
+    clearHoldTimer();
+    holdTimerRef.current = setTimeout(() => {
+      holdTimerRef.current = null;
       const state = touchStateRef.current;
-      if (state && !state.isScrolling) {
-        setIsTouchHoldFeedback(true);
-      }
+      if (state && !state.isScrolling) setIsTouchHoldFeedback(true);
     }, HOLD_FEEDBACK_DELAY_MS);
-  }, []);
+  }, [clearHoldTimer]);
 
   const handleTouchStart = useCallback(
-    (e: React.TouchEvent) => {
+    (e: TouchEvent) => {
       if (!canDrag || shouldIgnoreTouch?.(e.target)) return;
       const touch = e.touches[0];
       if (!touch) return;
@@ -94,41 +83,42 @@ export function useTouchScrollPassthrough(
   );
 
   const handleTouchMove = useCallback(
-    (e: React.TouchEvent) => {
+    (e: TouchEvent) => {
       const state = touchStateRef.current;
       if (!state || !canDrag || shouldIgnoreTouch?.(e.target)) return;
 
       const touch = e.touches[0];
       if (!touch) return;
 
-      const deltaX = touch.clientX - state.startX;
-      const deltaY = touch.clientY - state.startY;
-      const elapsed = Date.now() - state.startTime;
-      const holdDistance = Math.hypot(deltaX, deltaY);
+      const holdDistance = Math.hypot(
+        touch.clientX - state.startX,
+        touch.clientY - state.startY
+      );
 
       if (holdDistance > CALENDAR_TOUCH_DRAG_HOLD_TOLERANCE_PX) {
         clearHoldFeedback();
       }
 
-      if (!state.isScrolling && elapsed < CALENDAR_TOUCH_DRAG_ACTIVATION_DELAY_MS) {
-        if (holdDistance > SCROLL_ACTIVATION_THRESHOLD) {
-          state.isScrolling = true;
-          clearHoldFeedback();
-        }
+      if (
+        !state.isScrolling &&
+        Date.now() - state.startTime < CALENDAR_TOUCH_DRAG_ACTIVATION_DELAY_MS &&
+        holdDistance > SCROLL_THRESHOLD_PX
+      ) {
+        state.isScrolling = true;
+        clearHoldFeedback();
       }
 
-      if (state.isScrolling) {
-        const scrollDeltaX = state.lastX - touch.clientX;
-        const scrollDeltaY = state.lastY - touch.clientY;
-        state.lastX = touch.clientX;
-        state.lastY = touch.clientY;
+      if (!state.isScrolling) return;
 
-        const scrollable = findScrollableParent(nodeRef.current);
-        if (scrollable) {
-          if (scrollDeltaX !== 0) scrollable.scrollLeft += scrollDeltaX;
-          if (scrollDeltaY !== 0) scrollable.scrollTop += scrollDeltaY;
-        }
-      }
+      const scrollable = findScrollableParent(nodeRef.current);
+      if (!scrollable) return;
+
+      const dx = state.lastX - touch.clientX;
+      const dy = state.lastY - touch.clientY;
+      state.lastX = touch.clientX;
+      state.lastY = touch.clientY;
+      if (dx) scrollable.scrollLeft += dx;
+      if (dy) scrollable.scrollTop += dy;
     },
     [canDrag, clearHoldFeedback, nodeRef, shouldIgnoreTouch]
   );
@@ -139,17 +129,14 @@ export function useTouchScrollPassthrough(
   }, [clearHoldFeedback]);
 
   useEffect(() => {
-    if (isMoveDragging) {
-      touchStateRef.current = null;
-      if (holdFeedbackTimerRef.current !== null) {
-        clearTimeout(holdFeedbackTimerRef.current);
-        holdFeedbackTimerRef.current = null;
-      }
-      setIsTouchHoldFeedback(true);
-    } else {
+    if (!isMoveDragging) {
       setIsTouchHoldFeedback(false);
+      return;
     }
-  }, [isMoveDragging]);
+    touchStateRef.current = null;
+    clearHoldTimer();
+    setIsTouchHoldFeedback(true);
+  }, [isMoveDragging, clearHoldTimer]);
 
   useEffect(() => () => clearHoldFeedback(), [clearHoldFeedback]);
 

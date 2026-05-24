@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import {
   type GetStockItemsQueryParams,
   type StockItemListItem,
@@ -12,6 +14,7 @@ import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
 import {
+  type StockHook,
   type StockStatusTab,
   buildStockColumns,
   useStock
@@ -37,6 +40,10 @@ function stockTabToParams(
 
   return {};
 }
+
+type StockTableRow = StockHook['data'][number];
+
+export type StockPageHook = ReturnType<typeof useStockPage>;
 
 export function useStockPage() {
   const { t } = useTranslation();
@@ -88,18 +95,67 @@ export function useStockPage() {
 
   const highlight = useUrlHighlight({ to: '/stock', highlightId });
 
+  const dataTablePageProps = useMemo(
+    (): DataTablePageProps<StockTableRow, unknown, StockStatusTab> => ({
+      tableId: 'stock',
+      columns: stock.columns,
+      data: stock.data,
+      isLoading: stock.isLoading,
+      isFetching: stock.isFetching,
+      tabs: stock.tabs,
+      action: stock.action,
+      actionPermission: { permission: PERMISSIONS.STOCK_CREATE },
+      rowActions: stock.rowActions,
+      labels: stock.labels,
+      isSourceEmpty: tablePage.isSourceEmpty,
+      isError: tablePage.isError,
+      onRetry: tablePage.refetch,
+      advancedFilters: tablePage.advancedFilters,
+      onSearchChange: tablePage.onSearchChange,
+      onRowClick: stock.handleRowClick,
+      onRowHover: stock.handleRowHover,
+      isRowClickable: stock.isRowClickable,
+      highlightedRowId: highlight.highlightedRowId,
+      onHighlightHandled: highlight.onHighlightHandled,
+      searchResetToken: highlight.highlightedRowId,
+      getRowId: (row) => row.id,
+      tabFilter: stock.tabFilter,
+      onTabFilterChange: stock.handleTabFilterChange,
+      columnSortMapping: tablePage.tableSort.columnSortMapping,
+      onSortingChange: tablePage.tableSort.onSortingChange,
+      serverPagination: tablePage.serverPagination,
+      manualTabFilter: true
+    }),
+    [
+      highlight.highlightedRowId,
+      highlight.onHighlightHandled,
+      stock.action,
+      stock.columns,
+      stock.data,
+      stock.handleRowClick,
+      stock.handleRowHover,
+      stock.handleTabFilterChange,
+      stock.isFetching,
+      stock.isLoading,
+      stock.isRowClickable,
+      stock.labels,
+      stock.rowActions,
+      stock.tabFilter,
+      stock.tabs,
+      tablePage.advancedFilters,
+      tablePage.isError,
+      tablePage.isSourceEmpty,
+      tablePage.onSearchChange,
+      tablePage.refetch,
+      tablePage.serverPagination,
+      tablePage.tableSort.columnSortMapping,
+      tablePage.tableSort.onSortingChange
+    ]
+  );
+
   return {
-    stock,
     stockFilters,
-    advancedFilters: tablePage.advancedFilters,
-    onSearchChange: tablePage.onSearchChange,
-    isSourceEmpty: tablePage.isSourceEmpty,
-    isError: tablePage.isError,
-    onRetry: tablePage.refetch,
-    tableSort: tablePage.tableSort,
-    serverPagination: tablePage.serverPagination,
-    highlightedRowId: highlight.highlightedRowId,
-    onHighlightHandled: highlight.onHighlightHandled,
+    dataTablePageProps,
     restockDialog
   };
 }

@@ -2,12 +2,19 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { onlineManager } from '@tanstack/react-query';
 import {
   type ConnectionIssue,
-  isBlockingConnectionIssue,
   useConnectionStore
 } from '@/stores/connection';
 import { isBrowserOffline } from '@/utils/common/network-status';
 
-export { isBlockingConnectionIssue };
+export function isBlockingConnectionIssue(issue: ConnectionIssue): boolean {
+  return issue !== null;
+}
+
+function syncBrowserConnectionStatus(): void {
+  const isOnline = !isBrowserOffline();
+  onlineManager.setOnline(isOnline);
+  useConnectionStore.getState().setIssue(isOnline ? null : 'offline');
+}
 
 function getConnectionIssue(): ConnectionIssue {
   const storeIssue = useConnectionStore.getState().issue;
@@ -20,22 +27,34 @@ export function hasBlockingConnectionIssue(): boolean {
   return isBlockingConnectionIssue(getConnectionIssue());
 }
 
+function listenToBrowserConnectionStatus(listener: () => void): () => void {
+  if (typeof window === 'undefined') {
+    return () => undefined;
+  }
+  window.addEventListener('online', listener);
+  window.addEventListener('offline', listener);
+
+  return () => {
+    window.removeEventListener('online', listener);
+    window.removeEventListener('offline', listener);
+  };
+}
+
 function subscribeToConnectionIssue(onStoreChange: () => void) {
+  const onBrowserConnectionChange = () => {
+    syncBrowserConnectionStatus();
+    onStoreChange();
+  };
   const unsubscribeStore = useConnectionStore.subscribe(onStoreChange);
   const unsubscribeOnlineManager = onlineManager.subscribe(onStoreChange);
-  const isBrowser = typeof window !== 'undefined';
-  if (isBrowser) {
-    window.addEventListener('online', onStoreChange);
-    window.addEventListener('offline', onStoreChange);
-  }
+  const unsubscribeBrowser = listenToBrowserConnectionStatus(
+    onBrowserConnectionChange
+  );
 
   return () => {
     unsubscribeStore();
     unsubscribeOnlineManager();
-    if (isBrowser) {
-      window.removeEventListener('online', onStoreChange);
-      window.removeEventListener('offline', onStoreChange);
-    }
+    unsubscribeBrowser();
   };
 }
 
@@ -53,27 +72,6 @@ export function useHasConnectionIssue() {
 
 export function useOnlineStatus() {
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const syncOnlineStatus = () => {
-      const isOnline = !isBrowserOffline();
-      onlineManager.setOnline(isOnline);
-      useConnectionStore.setState((state) =>
-        !isOnline
-          ? state.issue === 'offline'
-            ? state
-            : { issue: 'offline' }
-          : state.issue === 'offline'
-            ? { issue: null }
-            : state
-      );
-    };
-    syncOnlineStatus();
-    window.addEventListener('online', syncOnlineStatus);
-    window.addEventListener('offline', syncOnlineStatus);
-
-    return () => {
-      window.removeEventListener('online', syncOnlineStatus);
-      window.removeEventListener('offline', syncOnlineStatus);
-    };
+    syncBrowserConnectionStatus();
   }, []);
 }

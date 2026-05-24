@@ -1,36 +1,39 @@
 import type { ResetPasswordContext } from '@/@types/common/lib/reset-password-context';
 
 export type { ResetPasswordContext } from '@/@types/common/lib/reset-password-context';
+
 const RESET_PASSWORD_CONTEXT_KEY = 'naab:reset-password-context';
 
-function isSessionStorageAvailable(): boolean {
-  return (
-    typeof window !== 'undefined' &&
-    typeof window.sessionStorage !== 'undefined'
-  );
+function getSessionStorage(): Storage | null {
+  if (typeof window === 'undefined') {
+    return null;
+  }
+
+  return window.sessionStorage;
 }
 
 function isResetPasswordContext(value: unknown): value is ResetPasswordContext {
-  if (!value || typeof value !== 'object') {
+  if (typeof value !== 'object' || value === null) {
     return false;
   }
 
-  const context = value as Partial<ResetPasswordContext>;
+  const record = value as Record<string, unknown>;
 
   return (
-    typeof context.email === 'string' &&
-    context.email.length > 0 &&
-    typeof context.otp === 'string' &&
-    context.otp.length > 0
+    typeof record.email === 'string' &&
+    record.email.length > 0 &&
+    typeof record.otp === 'string' &&
+    record.otp.length > 0
   );
 }
 
 export function readResetPasswordContext(): ResetPasswordContext | null {
-  if (!isSessionStorageAvailable()) {
+  const storage = getSessionStorage();
+  if (!storage) {
     return null;
   }
 
-  const storedValue = window.sessionStorage.getItem(RESET_PASSWORD_CONTEXT_KEY);
+  const storedValue = storage.getItem(RESET_PASSWORD_CONTEXT_KEY);
   if (!storedValue) {
     return null;
   }
@@ -40,9 +43,7 @@ export function readResetPasswordContext(): ResetPasswordContext | null {
     if (isResetPasswordContext(parsedValue)) {
       return parsedValue;
     }
-  } catch {
-    void 0;
-  }
+  } catch {}
 
   clearResetPasswordContext();
 
@@ -50,20 +51,19 @@ export function readResetPasswordContext(): ResetPasswordContext | null {
 }
 
 export function writeResetPasswordContext(context: ResetPasswordContext): void {
-  if (!isSessionStorageAvailable()) {
+  const storage = getSessionStorage();
+  if (!storage) {
     return;
   }
 
-  window.sessionStorage.setItem(
-    RESET_PASSWORD_CONTEXT_KEY,
-    JSON.stringify(context)
-  );
+  storage.setItem(RESET_PASSWORD_CONTEXT_KEY, JSON.stringify(context));
 }
 
 export function clearResetPasswordContext(): void {
-  if (!isSessionStorageAvailable()) {
+  const storage = getSessionStorage();
+  if (!storage) {
     return;
   }
 
-  window.sessionStorage.removeItem(RESET_PASSWORD_CONTEXT_KEY);
+  storage.removeItem(RESET_PASSWORD_CONTEXT_KEY);
 }

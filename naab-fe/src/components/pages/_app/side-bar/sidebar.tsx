@@ -1,59 +1,34 @@
-import { memo, useMemo, useState } from 'react';
-import {
-  DynamicTooltipProvider,
-  createDynamicTooltipHandle
-} from '@/components/common/dynamic-tooltip-stable';
+import { memo } from 'react';
+import { DynamicTooltipProvider } from '@/components/common/dynamic-tooltip-stable';
 import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
 import { GlobalSearch } from '@/components/pages/_app/side-bar/global-search';
 import { MobileSidebarDrawer } from '@/components/pages/_app/side-bar/mobile-sidebar-drawer';
-import {
-  CLINIC_LINKS,
-  NavigationLinks,
-  PATIENT_LINKS,
-  SETTINGS_LINKS
-} from '@/components/pages/_app/side-bar/navigation-links/navigation-links';
+import { NavigationLinks } from '@/components/pages/_app/side-bar/navigation-links/navigation-links';
 import { SideBarHeader } from '@/components/pages/_app/side-bar/sidebar-header';
 import { SuperAdminModeSwitch } from '@/components/pages/_app/side-bar/super-admin-mode-switch';
 import { UpgradeReminder } from '@/components/pages/_app/side-bar/upgrade-reminder';
 import { UserModeSwitch } from '@/components/pages/_app/side-bar/user-mode-switch';
-import { useBreakpoint } from '@/hooks/common/breakpoint';
-import { useDirection } from '@/hooks/common/direction';
 import { useClinicSwitcher } from '@/hooks/pages/_app/side-bar/clinic-switcher';
 import {
   type NavigationLinkConfig,
   useNavigationLinks,
   useSidebarNavPathnameSync
 } from '@/hooks/pages/_app/side-bar/navigation-links';
-import { useSidebarNumberHotkeys } from '@/hooks/pages/_app/side-bar/sidebar-number-hotkeys';
-import { useSidebarToggleHotkey } from '@/hooks/pages/_app/side-bar/sidebar-toggle-hotkey';
+import {
+  SIDEBAR_TOOLTIP_DELAY_MS,
+  type SidebarAppOptions,
+  type SidebarLinkConfigs,
+  useSidebarApp
+} from '@/hooks/pages/_app/side-bar/sidebar-app';
 import { useSuperAdminModeSwitch } from '@/hooks/pages/_app/side-bar/super-admin-mode-switch';
 import { useUpgradeReminder } from '@/hooks/pages/_app/side-bar/upgrade-reminder';
 import { useUserModeSwitch } from '@/hooks/pages/_app/side-bar/user-mode-switch';
-import { useSidebar } from '@/hooks/pages/_app/sidebar';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { cn } from '@/utils/common/cn';
 
-interface SidebarLinkConfigs {
-  patientLinks: NavigationLinkConfig[];
-  clinicLinks: NavigationLinkConfig[];
-  settingsLinks: NavigationLinkConfig[];
-}
+export type { SidebarLinkConfigs } from '@/hooks/pages/_app/side-bar/sidebar-app';
 
-interface SidebarProps {
-  linkConfigs?: SidebarLinkConfigs;
-  showGlobalSearch?: boolean;
-  showClinicSwitcher?: boolean;
-  showSuperAdminModeSwitch?: boolean;
-  showUserModeSwitch?: boolean;
-  showUpgradeReminder?: boolean;
-}
-
-const DEFAULT_LINK_CONFIGS = {
-  patientLinks: PATIENT_LINKS,
-  clinicLinks: CLINIC_LINKS,
-  settingsLinks: SETTINGS_LINKS
-};
-const SIDEBAR_TOOLTIP_DELAY_MS = 1000;
+interface SidebarProps extends SidebarAppOptions {}
 
 interface SidebarNavigationLinksSectionProps extends SidebarLinkConfigs {
   sidebar: SidebarHook;
@@ -145,115 +120,89 @@ function MobileSidebarLayer(props: MobileSidebarLayerProps) {
 }
 
 function SidebarComponent(props?: SidebarProps) {
-  const sidebar = useSidebar();
-  const { isMobile } = useBreakpoint();
-  const linkConfigs = props?.linkConfigs ?? DEFAULT_LINK_CONFIGS;
-  useSidebarToggleHotkey({ sidebar });
-  useSidebarNumberHotkeys({ sidebar, ...linkConfigs });
-  const showGlobalSearch = props?.showGlobalSearch ?? true;
-  const showClinicSwitcher = props?.showClinicSwitcher ?? true;
-  const showSuperAdminModeSwitch = props?.showSuperAdminModeSwitch ?? true;
-  const showUserModeSwitch = props?.showUserModeSwitch ?? false;
-  const showUpgradeReminder = props?.showUpgradeReminder ?? true;
-  const direction = useDirection();
-  const [mainTooltipHandle] = useState(createDynamicTooltipHandle);
-  const [clinicTooltipHandle] = useState(createDynamicTooltipHandle);
-  const drawerDirection = direction === 'rtl' ? 'right' : 'left';
-  const tooltipSide = direction === 'rtl' ? 'left' : 'right';
-  const isDesktopTooltipDisabled = sidebar.isOpen;
-
-  const mobileSidebar = useMemo<SidebarHook>(
-    () => ({
-      isOpen: true,
-      isMobile: true,
-      isMobileOpen: true,
-      isTablet: false,
-      canExpand: true,
-      toggleOpen: sidebar.closeMobile,
-      toggleWithHotkey: sidebar.closeMobile,
-      closeMobile: sidebar.closeMobile
-    }),
-    [sidebar.closeMobile]
-  );
-  const desktopUpgradeReminder = useUpgradeReminder({ sidebar });
-  const desktopSuperAdminModeSwitch = useSuperAdminModeSwitch({ sidebar });
-  const desktopUserModeSwitch = useUserModeSwitch({ sidebar });
-  const clinicSwitcher = useClinicSwitcher();
+  const sidebarApp = useSidebarApp(props);
 
   return (
     <>
-      <SidebarNavPathnameSync sidebar={sidebar} {...linkConfigs} />
-      {isMobile && (
+      <SidebarNavPathnameSync
+        sidebar={sidebarApp.sidebar}
+        {...sidebarApp.linkConfigs}
+      />
+      {sidebarApp.isMobile && (
         <MobileSidebarLayer
-          direction={direction}
-          drawerDirection={drawerDirection}
-          mobileSidebar={mobileSidebar}
-          isOpen={sidebar.isMobileOpen}
-          onClose={sidebar.closeMobile}
-          tooltipSide={tooltipSide}
-          clinicSwitcher={clinicSwitcher}
-          showClinicSwitcher={showClinicSwitcher}
-          showSuperAdminModeSwitch={showSuperAdminModeSwitch}
-          showUserModeSwitch={showUserModeSwitch}
-          showUpgradeReminder={showUpgradeReminder}
-          {...linkConfigs}
+          direction={sidebarApp.direction}
+          drawerDirection={sidebarApp.drawerDirection}
+          mobileSidebar={sidebarApp.mobileSidebar}
+          isOpen={sidebarApp.sidebar.isMobileOpen}
+          onClose={sidebarApp.sidebar.closeMobile}
+          tooltipSide={sidebarApp.tooltipSide}
+          clinicSwitcher={sidebarApp.clinicSwitcher}
+          showClinicSwitcher={sidebarApp.showClinicSwitcher}
+          showSuperAdminModeSwitch={sidebarApp.showSuperAdminModeSwitch}
+          showUserModeSwitch={sidebarApp.showUserModeSwitch}
+          showUpgradeReminder={sidebarApp.showUpgradeReminder}
+          {...sidebarApp.linkConfigs}
         />
       )}
       <div
         className={cn(
           'relative hidden md:flex flex-col h-full bg-background-surface border-e transition-[width] duration-300 group overflow-hidden',
-          sidebar.isOpen ? 'w-70' : 'w-17'
+          sidebarApp.sidebar.isOpen ? 'w-70' : 'w-17'
         )}
       >
         <DynamicTooltipProvider
-          disabled={isDesktopTooltipDisabled}
-          handle={mainTooltipHandle}
+          disabled={sidebarApp.isDesktopTooltipDisabled}
+          handle={sidebarApp.mainTooltipHandle}
           onOpenChange={(open) => {
             if (open) {
-              clinicTooltipHandle.close();
+              sidebarApp.clinicTooltipHandle.close();
             }
           }}
           openDelay={SIDEBAR_TOOLTIP_DELAY_MS}
-          side={tooltipSide}
+          side={sidebarApp.tooltipSide}
           sideOffset={8}
         >
-          <div className="flex flex-1 flex-col gap-y-3 overflow-hidden pt-3 px-3 pb-[12px]">
-            <SideBarHeader sidebar={sidebar} />
-            {showGlobalSearch && <GlobalSearch sidebar={sidebar} />}
+          <div className="flex flex-1 flex-col gap-y-3 overflow-hidden pt-3 px-3 pb-3">
+            <SideBarHeader sidebar={sidebarApp.sidebar} />
+            {sidebarApp.showGlobalSearch && (
+              <GlobalSearch sidebar={sidebarApp.sidebar} />
+            )}
             <div className="flex-1 min-h-0 overflow-y-auto hide-scrollbar">
               <SidebarNavigationLinksSection
-                sidebar={sidebar}
-                {...linkConfigs}
+                sidebar={sidebarApp.sidebar}
+                {...sidebarApp.linkConfigs}
               />
             </div>
-            {showSuperAdminModeSwitch && (
+            {sidebarApp.showSuperAdminModeSwitch && (
               <SuperAdminModeSwitch
-                superAdminModeSwitch={desktopSuperAdminModeSwitch}
+                superAdminModeSwitch={sidebarApp.desktopSuperAdminModeSwitch}
               />
             )}
-            {showUserModeSwitch && (
-              <UserModeSwitch userModeSwitch={desktopUserModeSwitch} />
+            {sidebarApp.showUserModeSwitch && (
+              <UserModeSwitch userModeSwitch={sidebarApp.desktopUserModeSwitch} />
             )}
-            {showUpgradeReminder &&
-              desktopSuperAdminModeSwitch.shouldShowUpgradeReminder && (
-                <UpgradeReminder upgradeReminder={desktopUpgradeReminder} />
-              )}
+            {sidebarApp.showDesktopUpgradeReminder && (
+              <UpgradeReminder upgradeReminder={sidebarApp.desktopUpgradeReminder} />
+            )}
           </div>
         </DynamicTooltipProvider>
-        {showClinicSwitcher && (
+        {sidebarApp.showClinicSwitcher && (
           <DynamicTooltipProvider
-            disabled={isDesktopTooltipDisabled}
-            handle={clinicTooltipHandle}
+            disabled={sidebarApp.isDesktopTooltipDisabled}
+            handle={sidebarApp.clinicTooltipHandle}
             onOpenChange={(open) => {
               if (open) {
-                mainTooltipHandle.close();
+                sidebarApp.mainTooltipHandle.close();
               }
             }}
             openDelay={SIDEBAR_TOOLTIP_DELAY_MS}
-            side={tooltipSide}
+            side={sidebarApp.tooltipSide}
             sideOffset={8}
           >
-            <ClinicSwitcher sidebar={sidebar} clinicSwitcher={clinicSwitcher} />
+            <ClinicSwitcher
+              sidebar={sidebarApp.sidebar}
+              clinicSwitcher={sidebarApp.clinicSwitcher}
+            />
           </DynamicTooltipProvider>
         )}
       </div>

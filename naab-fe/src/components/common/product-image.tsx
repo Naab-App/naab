@@ -1,65 +1,39 @@
 import { PackageIcon } from '@phosphor-icons/react';
-import { type VariantProps, cva } from 'class-variance-authority';
 import { CachedImage } from '@/components/common/cached-image';
 import { cn } from '@/utils/common/cn';
 
-const productImageVariants = cva(
-  'relative flex shrink-0 bg-background-elevated items-center justify-center overflow-hidden rounded-lg',
-  {
-    variants: {
-      size: {
-        xs: 'size-6',
-        sm: 'size-8',
-        md: 'size-10',
-        lg: 'size-12'
-      }
-    },
-    defaultVariants: {
-      size: 'md'
-    }
-  }
-);
+const PRODUCT_IMAGE_SIZE = {
+  xs: { container: 'size-6', icon: 'size-3.5' },
+  sm: { container: 'size-8', icon: 'size-4' },
+  md: { container: 'size-10', icon: 'size-5' },
+  lg: { container: 'size-12', icon: 'size-6' }
+} as const;
 
-const iconSizeVariants = cva('', {
-  variants: {
-    size: {
-      xs: 'size-3.5',
-      sm: 'size-4',
-      md: 'size-5',
-      lg: 'size-6'
-    }
-  },
-  defaultVariants: {
-    size: 'md'
-  }
-});
+type ProductImageSize = keyof typeof PRODUCT_IMAGE_SIZE;
 
-interface ProductImageProps extends VariantProps<typeof productImageVariants> {
+interface ProductImageProps {
   name: string;
   imageUrl?: string | null;
   className?: string;
+  size?: ProductImageSize;
 }
 
 export function ProductImage(props: ProductImageProps) {
+  const size = PRODUCT_IMAGE_SIZE[props.size ?? 'md'];
+
   return (
     <div
       className={cn(
-        productImageVariants({ size: props.size }),
+        'relative flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-background-elevated',
+        size.container,
         props.className
       )}
     >
       {props.imageUrl ? (
-        <CachedImage
-          src={props.imageUrl}
-          alt={props.name}
-          className="size-full object-cover"
-        />
+        <CachedImage src={props.imageUrl} className="size-full object-cover" />
       ) : (
         <PackageIcon
-          className={cn(
-            iconSizeVariants({ size: props.size }),
-            'text-text-secondary'
-          )}
+          className={cn('text-text-secondary', size.icon)}
           weight="duotone"
         />
       )}

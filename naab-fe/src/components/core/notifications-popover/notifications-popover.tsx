@@ -26,10 +26,17 @@ import {
 } from '@/constants/core/notifications-popover';
 import { useDirection } from '@/hooks/common/direction';
 import { useOpenAssignedVisitNotification } from '@/hooks/core/open-assigned-visit-notification';
-import { getTrimmedName } from '@/utils/common/trimmed-string';
+import {
+  getActionUrlSearchParam,
+  getNotificationMetadataNumber,
+  getNotificationMetadataString,
+  getNotificationMetadataStringArray,
+  getNotificationTargetId,
+  getPatientIdFromActionUrl,
+  PATIENT_ACTION_URL_PATTERN
+} from '@/utils/core/notifications/notification-metadata';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 
-const PATIENT_ACTION_URL_PATTERN = /^\/patients\/([^/?#]+)/;
 const STAFF_ACTION_URL_PATTERN = /^\/staff\/([^/?#]+)/;
 const STATIC_ACTION_ROUTES = [
   '/patients',
@@ -43,10 +50,6 @@ const VISIT_NOTIFICATION_TYPES = new Set([
   'visit_cancelled_by_other',
   'visit_no_show_by_other'
 ]);
-
-interface StaffNotificationTarget {
-  id: string | null;
-}
 
 interface SalesNotificationTarget {
   invoiceId: string | null;
@@ -62,105 +65,6 @@ interface ReservationsNotificationTarget {
 interface ExportNotificationTarget {
   exportJobId: string | null;
   entityType: 'expenses' | 'invoices' | 'payments' | null;
-}
-
-function isExternalActionUrl(actionUrl: string): boolean {
-  return /^https?:\/\//.test(actionUrl);
-}
-
-function isVisitNotificationType(type: string): boolean {
-  return VISIT_NOTIFICATION_TYPES.has(type);
-}
-
-function getNotificationMetadataRecord(
-  notification: NotificationResponse
-): Record<string, unknown> | null {
-  const metadata = notification.metadata;
-  if (!metadata || Array.isArray(metadata)) {
-    return null;
-  }
-
-  return metadata as Record<string, unknown>;
-}
-
-function getNotificationMetadataString(
-  notification: NotificationResponse,
-  key: string
-): string | null {
-  const value = getNotificationMetadataRecord(notification)?.[key];
-
-  return getTrimmedName(value);
-}
-
-function getNotificationMetadataNumber(
-  notification: NotificationResponse,
-  key: string
-): number | null {
-  const value = getNotificationMetadataRecord(notification)?.[key];
-
-  return typeof value === 'number' && Number.isFinite(value) ? value : null;
-}
-
-function getNotificationMetadataStringArray(
-  notification: NotificationResponse,
-  key: string
-): string[] {
-  const value = getNotificationMetadataRecord(notification)?.[key];
-  if (!Array.isArray(value)) {
-    return [];
-  }
-
-  return value.filter(
-    (item): item is string => typeof item === 'string' && item.trim().length > 0
-  );
-}
-
-function getNotificationTargetId(
-  notification: NotificationResponse,
-  key: string
-): string | null {
-  return (
-    getNotificationMetadataString(notification, key) ?? notification.entityId
-  );
-}
-
-function getPatientIdFromActionUrl(actionUrl: string | null): string | null {
-  return actionUrl
-    ? (PATIENT_ACTION_URL_PATTERN.exec(actionUrl)?.[1] ?? null)
-    : null;
-}
-
-function getActionUrlSearchParam(
-  actionUrl: string | null,
-  key: string
-): string | null {
-  if (!actionUrl) {
-    return null;
-  }
-
-  const queryStart = actionUrl.indexOf('?');
-  if (queryStart === -1) {
-    return null;
-  }
-
-  const hashStart = actionUrl.indexOf('#', queryStart);
-  const query = actionUrl.slice(
-    queryStart + 1,
-    hashStart === -1 ? undefined : hashStart
-  );
-  const value = new URLSearchParams(query).get(key)?.trim();
-
-  return value && value.length > 0 ? value : null;
-}
-
-function resolveStaffNotificationTarget(
-  notification: NotificationResponse
-): StaffNotificationTarget {
-  return {
-    id:
-      getNotificationMetadataString(notification, 'affectedUserId') ??
-      notification.entityId
-  };
 }
 
 function resolveSalesNotificationTarget(
@@ -203,56 +107,37 @@ function resolveExportNotificationTarget(
   };
 }
 
-function prepareSelectClinicInvitationScrollTarget(
+function staffScrollTargetId(
   notification: NotificationResponse
-) {
-  if (
-    notification.type !== 'clinic_invited' ||
-    notification.actionUrl !== '/select-clinic' ||
-    typeof window === 'undefined'
-  ) {
-    return;
-  }
-
-  const clinicId = getNotificationMetadataString(notification, 'clinicId');
-  if (!clinicId) {
-    return;
-  }
-
-  window.sessionStorage.setItem(
-    SELECT_CLINIC_INVITATION_SCROLL_TARGET_STORAGE_KEY,
-    clinicId
-  );
-}
-
-function prepareStaffNotificationScrollTarget(
-  target: StaffNotificationTarget
 ): string | null {
-  if (!target.id || typeof window === 'undefined') {
+  const id =
+    getNotificationMetadataString(notification, 'affectedUserId') ??
+    notification.entityId;
+  if (!id) {
     return null;
   }
 
-  window.sessionStorage.setItem(
-    STAFF_NOTIFICATION_SCROLL_TARGET_STORAGE_KEY,
-    target.id
-  );
+  if (typeof window !== 'undefined') {
+    window.sessionStorage.setItem(
+      STAFF_NOTIFICATION_SCROLL_TARGET_STORAGE_KEY,
+      id
+    );
+  }
 
-  return target.id;
+  return id;
 }
 
 function prepareReservationsNotificationHighlight(
   target: ReservationsNotificationTarget
-): boolean {
+) {
   if (target.visitIds.length === 0 || typeof window === 'undefined') {
-    return false;
+    return;
   }
 
   window.sessionStorage.setItem(
     RESERVATIONS_NOTIFICATION_HIGHLIGHT_STORAGE_KEY,
     JSON.stringify(target)
   );
-
-  return true;
 }
 
 async function navigateToSalesNotificationTarget(
@@ -311,34 +196,22 @@ async function navigateToTypedNotificationTarget(
 ): Promise<boolean> {
   switch (notification.type) {
     case 'payment_received':
-      return await navigateToSalesNotificationTarget(
-        resolveSalesNotificationTarget(notification),
-        navigate
-      );
-
     case 'invoice_created':
-      return await navigateToSalesNotificationTarget(
-        {
-          invoiceId: getNotificationMetadataString(notification, 'invoiceId'),
-          paymentId: null,
-          patientId:
-            getNotificationMetadataString(notification, 'patientId') ??
-            getPatientIdFromActionUrl(notification.actionUrl)
-        },
+      return navigateToSalesNotificationTarget(
+        notification.type === 'invoice_created'
+          ? { ...resolveSalesNotificationTarget(notification), paymentId: null }
+          : resolveSalesNotificationTarget(notification),
         navigate
       );
 
     case 'staff_added': {
-      const staffTargetId = prepareStaffNotificationScrollTarget(
-        resolveStaffNotificationTarget(notification)
-      );
-
+      const memberId = staffScrollTargetId(notification);
       await navigate({
         to: '/staff',
         search: {
           tab: undefined,
           filters: undefined,
-          memberId: staffTargetId ?? undefined
+          memberId: memberId ?? undefined
         }
       });
 
@@ -350,17 +223,29 @@ async function navigateToTypedNotificationTarget(
 
       return true;
 
-    case 'visits_bulk_shifted': {
+    case 'clinic_invited': {
+      const clinicId = getNotificationMetadataString(notification, 'clinicId');
+      if (clinicId && typeof window !== 'undefined') {
+        window.sessionStorage.setItem(
+          SELECT_CLINIC_INVITATION_SCROLL_TARGET_STORAGE_KEY,
+          clinicId
+        );
+      }
+      await navigate({ to: '/select-clinic' });
+
+      return true;
+    }
+
+    case 'visits_bulk_shifted':
       prepareReservationsNotificationHighlight(
         resolveReservationsNotificationTarget(notification)
       );
       await navigate({ to: '/reservations' });
 
       return true;
-    }
 
     case 'export_ready':
-      return await navigateToExportNotificationTarget(
+      return navigateToExportNotificationTarget(
         resolveExportNotificationTarget(notification),
         navigate
       );
@@ -372,8 +257,7 @@ async function navigateToTypedNotificationTarget(
 
 async function navigateToInternalActionUrl(
   actionUrl: string,
-  navigate: ReturnType<typeof useNavigate>,
-  options?: { staffTargetId?: string | null }
+  navigate: ReturnType<typeof useNavigate>
 ): Promise<boolean> {
   const patientMatch = PATIENT_ACTION_URL_PATTERN.exec(actionUrl);
   if (patientMatch?.[1]) {
@@ -382,9 +266,7 @@ async function navigateToInternalActionUrl(
       preparePatientVisitHighlight(visitId);
       await navigate({
         to: '/patients/$patientId',
-        params: {
-          patientId: patientMatch[1]
-        },
+        params: { patientId: patientMatch[1] },
         search: { tab: 'teeth-diagram', visitId }
       });
 
@@ -393,9 +275,7 @@ async function navigateToInternalActionUrl(
 
     await navigate({
       to: '/patients/$patientId',
-      params: {
-        patientId: patientMatch[1]
-      }
+      params: { patientId: patientMatch[1] }
     });
 
     return true;
@@ -405,22 +285,7 @@ async function navigateToInternalActionUrl(
   if (staffMatch?.[1]) {
     await navigate({
       to: '/staff/$memberId',
-      params: {
-        memberId: staffMatch[1]
-      }
-    });
-
-    return true;
-  }
-
-  if (actionUrl === '/staff') {
-    await navigate({
-      to: '/staff',
-      search: {
-        tab: undefined,
-        filters: undefined,
-        memberId: options?.staffTargetId ?? undefined
-      }
+      params: { memberId: staffMatch[1] }
     });
 
     return true;
@@ -496,25 +361,22 @@ export function NotificationsContent() {
 
       close();
 
-      if (isVisitNotificationType(notification.type)) {
+      if (VISIT_NOTIFICATION_TYPES.has(notification.type)) {
         const openedVisit = await openAssignedVisitNotification(notification);
         if (openedVisit) {
           return;
         }
       }
 
-      if (isExternalActionUrl(notification.actionUrl)) {
+      if (/^https?:\/\//.test(notification.actionUrl)) {
         window.location.assign(notification.actionUrl);
 
         return;
       }
 
       try {
-        prepareSelectClinicInvitationScrollTarget(notification);
-        const didNavigateToTypedTarget =
-          await navigateToTypedNotificationTarget(notification, navigate);
         const didNavigate =
-          didNavigateToTypedTarget ||
+          (await navigateToTypedNotificationTarget(notification, navigate)) ||
           (await navigateToInternalActionUrl(notification.actionUrl, navigate));
         if (!didNavigate) {
           window.location.assign(notification.actionUrl);

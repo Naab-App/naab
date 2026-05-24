@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useRef } from 'react';
+import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import {
   hasAdminImpersonationReturnSession,
   restoreAdminImpersonationReturnSession
@@ -59,14 +60,33 @@ export function useSuperAdminModeSwitch(props: SuperAdminModeSwitchPropsHook) {
     void navigate({ to: '/sign-in', replace: true });
   }, [navigate, onNavigate]);
 
+  const { bindPress } = useMouseImmediatePress();
+  const switchModePress = useMemo(
+    () =>
+      bindPress(
+        isImpersonating
+          ? handleReturnToSuperAdminMode
+          : handleSwitchToSuperAdminMode
+      ),
+    [
+      bindPress,
+      handleReturnToSuperAdminMode,
+      handleSwitchToSuperAdminMode,
+      isImpersonating
+    ]
+  );
+  const actionLabelKey = isImpersonating
+    ? 'sidebar.superAdminModeSwitch.returnAction'
+    : 'sidebar.superAdminModeSwitch.action';
+
   return {
     sidebar: props.sidebar,
     isSuperAdmin: isSuperAdmin || isImpersonating,
     isImpersonating,
     isLoading: session.isLoading,
     shouldAnimateOnExpand,
-    handleSwitchToSuperAdminMode,
-    handleReturnToSuperAdminMode,
+    switchModePress,
+    actionLabelKey,
     shouldShowUpgradeReminder:
       !session.isLoading && !isSuperAdmin && !isImpersonating
   };

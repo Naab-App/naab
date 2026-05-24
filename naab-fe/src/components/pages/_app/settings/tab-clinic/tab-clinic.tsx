@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { SettingsDescriptionRow } from '@/components/pages/_app/settings/settings-row';
 import { ClinicLogo } from '@/components/pages/_app/settings/tab-clinic/clinic-logo';
@@ -11,68 +10,66 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
+import { useTabClinic } from '@/hooks/pages/_app/settings/tab-clinic';
 
 interface TabClinicProps {
   clinic: ClinicSettingsHook;
 }
 
 export function TabClinic(props: TabClinicProps) {
-  const { t } = useTranslation();
-  const isOwner = props.clinic.isOwner;
+  const tabClinic = useTabClinic({ clinic: props.clinic });
 
   return (
     <div className="flex flex-col">
-      <ClinicLogo clinic={props.clinic} />
+      <ClinicLogo clinic={tabClinic.clinic} />
       <ProfileRow
-        label={t('settings.clinic.clinicName')}
-        value={props.clinic.clinicData.name || '-'}
+        label={tabClinic.clinicNameLabel}
+        value={tabClinic.clinic.clinicData.name || '-'}
         action={
-          isOwner
+          tabClinic.isOwner
             ? {
-                label: t('settings.clinic.change'),
-                onClick: props.clinic.handleEditName
+                label: tabClinic.changeLabel,
+                onClick: tabClinic.clinic.handleEditName
               }
             : undefined
         }
       />
-      {isOwner && (
+      {tabClinic.isOwner && (
         <SettingsDescriptionRow
-          title={t('settings.clinic.transferOwnership.label')}
-          description={t('settings.clinic.transferOwnership.description')}
+          title={tabClinic.transferOwnership.label}
+          description={tabClinic.transferOwnership.description}
           bordered
           action={{
-            label: t('settings.clinic.transferOwnership.action'),
-            onClick: props.clinic.handleTransferOwnership,
-            disabled: !props.clinic.hasEligibleOwners,
-            disabledReason: props.clinic.transferDisabledReason,
+            label: tabClinic.transferOwnership.action,
+            onClick: tabClinic.clinic.handleTransferOwnership,
+            disabled: !tabClinic.clinic.hasEligibleOwners,
+            disabledReason: tabClinic.clinic.transferDisabledReason,
             variant: 'outline'
           }}
         />
       )}
-      {!props.clinic.isSingleBranchMode && (
+      {!tabClinic.clinic.isSingleBranchMode && (
         <SettingsDescriptionRow
-          title={t('settings.clinic.defaultBranchFilter.label')}
-          description={t('settings.clinic.defaultBranchFilter.description')}
+          title={tabClinic.defaultBranchFilter.label}
+          description={tabClinic.defaultBranchFilter.description}
           bordered
         >
           <Select
-            value={props.clinic.stockBranchScope}
-            onValueChange={props.clinic.setStockBranchScope}
+            value={tabClinic.clinic.stockBranchScope}
+            onValueChange={tabClinic.clinic.setStockBranchScope}
           >
             <SelectTrigger className="w-32 md:w-40">
               <SelectValue
-                placeholder={t(
-                  'settings.clinic.defaultBranchFilter.placeholder'
-                )}
+                placeholder={tabClinic.defaultBranchFilter.placeholder}
               />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value={props.clinic.allBranchStockScopeValue}>
+              <SelectItem value={tabClinic.clinic.allBranchStockScopeValue}>
                 <TruncateText>
-                  {t('settings.clinic.defaultBranchFilter.allBranches')}
+                  {tabClinic.defaultBranchFilter.allBranches}
                 </TruncateText>
               </SelectItem>
-              {props.clinic.branchStockScopeBranches.map((branch) => (
+              {tabClinic.clinic.branchStockScopeBranches.map((branch) => (
                 <SelectItem key={branch.id} value={branch.id}>
                   <TruncateText>{branch.name}</TruncateText>
                 </SelectItem>

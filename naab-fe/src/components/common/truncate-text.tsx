@@ -3,27 +3,19 @@ import type { TruncateTextElement } from '@/@types/common/components/truncate-te
 import { useTruncateText } from '@/hooks/common/truncate-text';
 import { cn } from '@/utils/common/cn';
 
-type TruncateTextProps<T extends TruncateTextElement = 'span'> = Omit<
-  ComponentPropsWithoutRef<T>,
-  'children'
-> & {
+interface TruncateTextProps
+  extends Omit<ComponentPropsWithoutRef<'span'>, 'children'> {
   children: ReactNode;
-  as?: T;
-  title?: string;
-};
+  as?: TruncateTextElement;
+}
 
-export function TruncateText<T extends TruncateTextElement = 'span'>(
-  props: TruncateTextProps<T>
-) {
+export function TruncateText(props: TruncateTextProps) {
   const { as, children, className, dir, title, ...rest } = props;
-  const Component = (as ?? 'span') as ElementType;
-  const truncateText = useTruncateText({
-    children,
-    title
-  });
+  const truncateText = useTruncateText({ children, title });
+  const Tag = (as ?? 'span') as ElementType;
 
   return (
-    <Component
+    <Tag
       {...rest}
       ref={truncateText.elementRef}
       title={truncateText.title}
@@ -34,6 +26,6 @@ export function TruncateText<T extends TruncateTextElement = 'span'>(
       )}
     >
       {children}
-    </Component>
+    </Tag>
   );
 }

@@ -3,12 +3,31 @@ import { StyleSheet } from '@react-pdf/renderer';
 const CLINIC_LOGO_SIZE = 56;
 
 export function createInvoicePdfStyles(isRtl: boolean) {
-  const dir = isRtl ? 'rtl' : 'ltr';
-  const startAlign = isRtl ? ('right' as const) : ('left' as const);
-  const endAlign = isRtl ? ('left' as const) : ('right' as const);
+  const direction = isRtl ? ('rtl' as const) : ('ltr' as const);
+  const textStart = isRtl ? ('right' as const) : ('left' as const);
+  const textEnd = isRtl ? ('left' as const) : ('right' as const);
   const flexStart = isRtl ? ('flex-end' as const) : ('flex-start' as const);
   const flexEnd = isRtl ? ('flex-start' as const) : ('flex-end' as const);
   const rowDirection = isRtl ? ('row-reverse' as const) : ('row' as const);
+  const columnStartPadding = isRtl
+    ? { paddingRight: 16 }
+    : { paddingLeft: 16 };
+  const sectionBorder = isRtl
+    ? {
+        borderRightWidth: 1,
+        borderRightColor: '#cccccc',
+        paddingRight: 16
+      }
+    : {
+        borderLeftWidth: 1,
+        borderLeftColor: '#cccccc',
+        paddingLeft: 16
+      };
+  const summaryLabelGap = isRtl
+    ? { marginLeft: 16 }
+    : { marginRight: 16 };
+  const textAtStart = { textAlign: textStart };
+  const textAtEnd = { textAlign: textEnd };
 
   return StyleSheet.create({
     page: {
@@ -17,10 +36,10 @@ export function createInvoicePdfStyles(isRtl: boolean) {
       padding: 40,
       backgroundColor: '#ffffff',
       color: '#000000',
-      direction: dir
+      direction
     },
     textDirection: {
-      direction: dir
+      direction
     },
     header: {
       flexDirection: rowDirection,
@@ -65,13 +84,13 @@ export function createInvoicePdfStyles(isRtl: boolean) {
     headerLabel: {
       fontSize: 9,
       color: '#666666',
-      textAlign: startAlign
+      ...textAtStart
     },
     headerValue: {
       fontSize: 11,
       color: '#000000',
       marginTop: 2,
-      textAlign: startAlign
+      ...textAtStart
     },
     divider: {
       height: 3,
@@ -85,32 +104,28 @@ export function createInvoicePdfStyles(isRtl: boolean) {
     },
     infoColumn: {
       width: '32%',
-      ...(isRtl ? { paddingRight: 16 } : { paddingLeft: 16 })
+      ...columnStartPadding
     },
-    infoColumnBorder: {
-      ...(isRtl
-        ? { borderRightWidth: 1, borderRightColor: '#cccccc', paddingRight: 16 }
-        : { borderLeftWidth: 1, borderLeftColor: '#cccccc', paddingLeft: 16 })
-    },
+    infoColumnBorder: sectionBorder,
     infoLabel: {
       fontSize: 10,
       fontWeight: 700,
       color: '#000000',
       marginBottom: 8,
-      textAlign: startAlign
+      ...textAtStart
     },
     infoText: {
       fontSize: 9,
       color: '#333333',
       marginBottom: 2,
-      textAlign: startAlign
+      ...textAtStart
     },
     infoTextBold: {
       fontSize: 10,
       fontWeight: 500,
       color: '#000000',
       marginBottom: 2,
-      textAlign: startAlign
+      ...textAtStart
     },
     infoBadge: {
       alignSelf: flexStart,
@@ -155,11 +170,11 @@ export function createInvoicePdfStyles(isRtl: boolean) {
     },
     tableHeaderLabelCol1: {
       width: '100%',
-      textAlign: startAlign
+      ...textAtStart
     },
     tableHeaderLabelCol2: {
       width: '100%',
-      textAlign: endAlign
+      ...textAtEnd
     },
     tableHeaderText: {
       fontSize: 10,
@@ -189,16 +204,16 @@ export function createInvoicePdfStyles(isRtl: boolean) {
     },
     tableCol1: {
       width: '70%',
-      textAlign: startAlign
+      ...textAtStart
     },
     tableCol2: {
       width: '30%',
-      textAlign: endAlign
+      ...textAtEnd
     },
     itemName: {
       fontSize: 10,
       color: '#000000',
-      textAlign: startAlign
+      ...textAtStart
     },
     tableText: {
       fontSize: 10,
@@ -207,7 +222,7 @@ export function createInvoicePdfStyles(isRtl: boolean) {
     summarySection: {
       marginTop: 32,
       width: '100%',
-      alignItems: 'flex-end'
+      alignItems: flexEnd
     },
     summaryTable: {
       width: 280,
@@ -226,17 +241,17 @@ export function createInvoicePdfStyles(isRtl: boolean) {
     summaryLabel: {
       fontSize: 10,
       color: '#000000',
-      textAlign: startAlign,
       maxWidth: '58%',
-      ...(isRtl ? { marginLeft: 16 } : { marginRight: 16 }),
-      flexShrink: 1
+      ...summaryLabelGap,
+      flexShrink: 1,
+      ...textAtStart
     },
     summaryValue: {
       fontSize: 10,
       color: '#000000',
-      textAlign: endAlign,
       flexShrink: 0,
-      minWidth: 72
+      minWidth: 72,
+      ...textAtEnd
     },
     totalRow: {
       flexDirection: rowDirection,
@@ -251,18 +266,18 @@ export function createInvoicePdfStyles(isRtl: boolean) {
       fontSize: 12,
       fontWeight: 700,
       color: '#000000',
-      textAlign: startAlign,
       maxWidth: '58%',
-      ...(isRtl ? { marginLeft: 16 } : { marginRight: 16 }),
-      flexShrink: 1
+      ...summaryLabelGap,
+      flexShrink: 1,
+      ...textAtStart
     },
     totalValue: {
       fontSize: 14,
       fontWeight: 700,
       color: '#000000',
-      textAlign: endAlign,
       flexShrink: 0,
-      minWidth: 72
+      minWidth: 72,
+      ...textAtEnd
     }
   });
 }

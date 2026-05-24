@@ -9,8 +9,6 @@ import type {
   CommandPaletteItem
 } from '@/constants/core/command-palette';
 
-export type { CommandPaletteTranslate } from '@/@types/core/utils/command-palette';
-
 export function normalizeQuery(value: string): string {
   return normalizeSearchText(value);
 }
@@ -19,41 +17,43 @@ export function stripQuery(value: string): string {
   return value.trim();
 }
 
-function toStringArray(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.map(String)
-    : typeof value === 'string'
-      ? [value]
-      : [];
+function keywordsFromTranslation(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.map(String);
+  }
+  if (typeof value === 'string') {
+    return [value];
+  }
+
+  return [];
 }
 
 function resolveKeywords(
   item: CommandPaletteItem,
   t: CommandPaletteTranslate
 ): string[] {
-  const baseKeywords = item.keywords ?? [];
+  const base = item.keywords ?? [];
   if (!item.keywordsKey) {
-    return baseKeywords;
+    return base;
   }
 
-  const translated = t(item.keywordsKey as never, {
-    returnObjects: true
-  }) as unknown;
-  const translatedKeywords = toStringArray(translated);
+  const translated = keywordsFromTranslation(
+    t(item.keywordsKey, { returnObjects: true })
+  );
+  if (translated.length === 0) {
+    return base;
+  }
 
-  return translatedKeywords.length
-    ? [...baseKeywords, ...translatedKeywords]
-    : baseKeywords;
+  return [...base, ...translated];
 }
 
-function computeItemSearchText(
+function itemSearchText(
   item: CommandPaletteItem,
   t: CommandPaletteTranslate
 ): string {
   const label = String(t(item.labelKey));
-  const resolvedKeywords = resolveKeywords(item, t);
 
-  return normalizeQuery([label, ...resolvedKeywords].join(' '));
+  return normalizeQuery([label, ...resolveKeywords(item, t)].join(' '));
 }
 
 function itemMatchesQuery(
@@ -61,36 +61,40 @@ function itemMatchesQuery(
   normalizedQuery: string,
   t: CommandPaletteTranslate
 ): boolean {
-  const searchText = computeItemSearchText(item, t);
+  return itemSearchText(item, t).includes(normalizedQuery);
+}
 
-  return searchText.includes(normalizedQuery);
+function activeNormalizedQuery(query: string): string | null {
+  const normalized = normalizeQuery(query);
+
+  return normalized.length > 0 ? normalized : null;
 }
 
 export function filterGroups(
   params: FilterGroupsParams
 ): CommandPaletteGroup[] {
-  const normalized = normalizeQuery(params.query);
-  if (!normalized.length) return params.groups;
+  const normalized = activeNormalizedQuery(params.query);
+  if (normalized === null) {
+    return params.groups;
+  }
 
   return params.groups
-    .map((group) => {
-      const items = group.items.filter((item) =>
+    .map((group) => ({
+      ...group,
+      items: group.items.filter((item) =>
         itemMatchesQuery(item, normalized, params.t)
-      );
-
-      return {
-        ...group,
-        items
-      };
-    })
+      )
+    }))
     .filter((group) => group.items.length > 0);
 }
 
 export function getDeepSearchItems(
   params: GetDeepSearchItemsParams
 ): CommandPaletteItem[] {
-  const normalized = normalizeQuery(params.query);
-  if (!normalized.length) return [];
+  const normalized = activeNormalizedQuery(params.query);
+  if (normalized === null) {
+    return [];
+  }
 
   return params.configs.flatMap((config) => {
     const parentLabel = String(params.t(config.parentLabelKey));

@@ -38,27 +38,39 @@ interface PickerMobileContentProps {
 
 export function PickerMobileContent(props: PickerMobileContentProps) {
   const { t } = useTranslation();
-  const [mobileActiveTab, setMobileActiveTab] = React.useState<MobileTab>(
-    props.includesDate ? 'date' : 'time'
+  const [mobileActiveTab, setMobileActiveTab] = React.useState<MobileTab>(() =>
+    props.includesDate ? 'date' : props.includesTime ? 'time' : 'duration'
   );
-
-  const mobileTabs = React.useMemo(() => {
-    const tabs: { id: MobileTab; label: string }[] = [];
-    if (props.includesDate) {
-      tabs.push({ id: 'date', label: t('common.dateTimePicker.tabs.date') });
-    }
-    if (props.includesTime) {
-      tabs.push({ id: 'time', label: t('common.dateTimePicker.tabs.time') });
-    }
-    if (props.showDuration) {
-      tabs.push({
-        id: 'duration',
-        label: t('common.dateTimePicker.tabs.duration')
-      });
-    }
-
-    return tabs;
-  }, [props.includesDate, props.includesTime, props.showDuration, t]);
+  const mobileTabs: { id: MobileTab; label: string }[] = [];
+  if (props.includesDate) {
+    mobileTabs.push({ id: 'date', label: t('common.dateTimePicker.tabs.date') });
+  }
+  if (props.includesTime) {
+    mobileTabs.push({ id: 'time', label: t('common.dateTimePicker.tabs.time') });
+  }
+  if (props.showDuration) {
+    mobileTabs.push({
+      id: 'duration',
+      label: t('common.dateTimePicker.tabs.duration')
+    });
+  }
+  const activeTab =
+    mobileTabs.length === 1 ? mobileTabs[0].id : mobileActiveTab;
+  const dateTimeInputProps = {
+    ref: props.dateTimeInputRef,
+    date: props.dateTimePicker.selectedDate,
+    hours: props.dateTimePicker.hours,
+    minutes: props.dateTimePicker.minutes,
+    onDateInput: props.dateTimePicker.handleFlexibleDateInput,
+    onTimeInput: props.dateTimePicker.handleFlexibleTimeInput,
+    onApply: props.handleApply,
+    onTimeNext: props.handleTimeNext,
+    dateError: props.dateTimePicker.dateInputError,
+    timeError: props.dateTimePicker.timeInputError,
+    autoFocus: false,
+    direction: props.direction,
+    forceTextStart: props.forceTextStart
+  };
 
   return (
     <Drawer open={props.open} onOpenChange={props.onOpenChange}>
@@ -67,7 +79,6 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
         showCloseButton={false}
         dir={props.direction}
         accessibilityTitle={t('common.dateTimePicker.title')}
-        accessibilityDescription={t('common.dateTimePicker.title')}
         className="p-0 rounded-t-2xl max-h-[85dvh]"
       >
         {mobileTabs.length > 1 && (
@@ -79,13 +90,13 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
                 onClick={() => setMobileActiveTab(tab.id)}
                 className={cn(
                   'flex-1 py-3 text-sm font-medium relative',
-                  mobileActiveTab === tab.id
+                  activeTab === tab.id
                     ? 'text-primary'
                     : 'text-text-secondary hover:text-text-primary'
                 )}
               >
                 {tab.label}
-                {mobileActiveTab === tab.id && (
+                {activeTab === tab.id && (
                   <div className="absolute bottom-0 inset-x-0 h-0.5 bg-primary" />
                 )}
               </button>
@@ -93,25 +104,13 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
           </div>
         )}
         <div className="overflow-y-auto max-h-[60dvh]">
-          {mobileActiveTab === 'date' && props.includesDate && (
+          {activeTab === 'date' && (
             <div className="p-4">
               {props.showInput && (
                 <DateTimeInput
-                  ref={props.dateTimeInputRef}
-                  date={props.dateTimePicker.selectedDate}
-                  hours={props.dateTimePicker.hours}
-                  minutes={props.dateTimePicker.minutes}
-                  onDateInput={props.dateTimePicker.handleFlexibleDateInput}
-                  onTimeInput={props.dateTimePicker.handleFlexibleTimeInput}
-                  onApply={props.handleApply}
-                  onTimeNext={props.handleTimeNext}
-                  dateError={props.dateTimePicker.dateInputError}
-                  timeError={props.dateTimePicker.timeInputError}
-                  autoFocus={false}
+                  {...dateTimeInputProps}
                   showDate={true}
                   showTime={false}
-                  direction={props.direction}
-                  forceTextStart={props.forceTextStart}
                   className="w-full mb-4"
                 />
               )}
@@ -121,31 +120,19 @@ export function PickerMobileContent(props: PickerMobileContentProps) {
               />
             </div>
           )}
-          {mobileActiveTab === 'time' && props.includesTime && (
+          {activeTab === 'time' && (
             <div className="p-4">
               {props.showInput && (
                 <DateTimeInput
-                  ref={props.dateTimeInputRef}
-                  date={props.dateTimePicker.selectedDate}
-                  hours={props.dateTimePicker.hours}
-                  minutes={props.dateTimePicker.minutes}
-                  onDateInput={props.dateTimePicker.handleFlexibleDateInput}
-                  onTimeInput={props.dateTimePicker.handleFlexibleTimeInput}
-                  onApply={props.handleApply}
-                  onTimeNext={props.handleTimeNext}
-                  dateError={props.dateTimePicker.dateInputError}
-                  timeError={props.dateTimePicker.timeInputError}
-                  autoFocus={false}
+                  {...dateTimeInputProps}
                   showDate={false}
                   showTime={true}
-                  direction={props.direction}
-                  forceTextStart={props.forceTextStart}
                   className="w-full"
                 />
               )}
             </div>
           )}
-          {mobileActiveTab === 'duration' && props.showDuration && (
+          {activeTab === 'duration' && (
             <div className="p-4">
               <div className="flex items-center gap-3 bg-background-base rounded-lg px-3 py-2 border border-border-default mb-4">
                 <DurationInput

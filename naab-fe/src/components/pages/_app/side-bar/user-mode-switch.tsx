@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import type { UserModeSwitchHook } from '@/hooks/pages/_app/side-bar/user-mode-switch';
 
 const switchAnimationVariants = {
@@ -16,14 +15,10 @@ interface UserModeSwitchProps {
 
 export function UserModeSwitch(props: UserModeSwitchProps) {
   const { t } = useTranslation();
-  const mouseImmediatePress = useMouseImmediatePress();
-  const switchToUserModePress = mouseImmediatePress.bindPress(
-    props.userModeSwitch.handleSwitchToUserMode
-  );
 
   const button = (
     <Button
-      {...switchToUserModePress}
+      {...props.userModeSwitch.switchModePress}
       type="button"
       variant="outline"
       size="lgTall"
@@ -44,7 +39,9 @@ export function UserModeSwitch(props: UserModeSwitchProps) {
         <motion.div
           className="shrink-0"
           variants={switchAnimationVariants}
-          initial="hidden"
+          initial={
+            props.userModeSwitch.shouldAnimateOnExpand ? 'hidden' : false
+          }
           animate="visible"
           exit="exit"
           transition={{ duration: 0.15, ease: 'easeOut' }}

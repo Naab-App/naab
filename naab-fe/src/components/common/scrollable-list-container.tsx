@@ -1,9 +1,4 @@
-import {
-  type HTMLAttributes,
-  type ReactNode,
-  type RefObject,
-  useRef
-} from 'react';
+import { type ReactNode, type RefObject, useRef } from 'react';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
@@ -15,9 +10,22 @@ interface ScrollableListContainerProps {
   children: ReactNode;
   className?: string;
   containerRef?: RefObject<HTMLDivElement | null>;
-  containerProps?: Omit<HTMLAttributes<HTMLDivElement>, 'ref' | 'className'> &
-    Record<`data-${string}`, string>;
   topHint?: boolean;
+}
+
+function scrollHintButtonClass(
+  isTouch: boolean,
+  visible: boolean,
+  edgeClassName: string
+) {
+  return cn(
+    'absolute inset-x-0 z-10 flex h-8 justify-center transition-opacity duration-300',
+    edgeClassName,
+    isTouch ? 'pointer-events-none' : 'cursor-pointer',
+    visible
+      ? !isTouch && 'pointer-events-auto'
+      : 'pointer-events-none opacity-0'
+  );
 }
 
 export function ScrollableListContainer(props: ScrollableListContainerProps) {
@@ -25,25 +33,18 @@ export function ScrollableListContainer(props: ScrollableListContainerProps) {
   const scrollContainerRef = props.containerRef ?? internalRef;
   const scrollHints = useVerticalScrollHints(scrollContainerRef);
   const stepScroll = useVerticalStepScroll(scrollContainerRef);
-  const touchScreen = useTouchScreen();
+  const isTouch = useTouchScreen().isPrimaryTouch;
   const { bindPress } = useMouseImmediatePress();
-  const scrollUpPress = touchScreen.isPrimaryTouch
-    ? undefined
-    : bindPress(stepScroll.scrollUp);
-  const scrollDownPress = touchScreen.isPrimaryTouch
-    ? undefined
-    : bindPress(stepScroll.scrollDown);
   const topHintEnabled = props.topHint ?? true;
+  const scrollPress = isTouch ? undefined : bindPress;
   const showTopHint =
     topHintEnabled && scrollHints.showTop && !stepScroll.hideTopHint;
   const showBottomHint = scrollHints.showBottom && !stepScroll.hideBottomHint;
-  const topScrollHandlers = topHintEnabled ? scrollUpPress : null;
 
   return (
     <div className="relative flex-1 min-h-0">
       <div
         ref={scrollContainerRef}
-        {...props.containerProps}
         className={cn('h-full overflow-y-auto hide-scrollbar', props.className)}
       >
         {props.children}
@@ -51,15 +52,11 @@ export function ScrollableListContainer(props: ScrollableListContainerProps) {
       {topHintEnabled ? (
         <button
           type="button"
-          {...(topScrollHandlers ?? {})}
-          className={cn(
-            'absolute inset-x-0 top-0 z-10 flex h-8 items-start justify-center pt-0.5 transition-opacity duration-300',
-            touchScreen.isPrimaryTouch
-              ? 'pointer-events-none'
-              : 'cursor-pointer',
-            showTopHint
-              ? !touchScreen.isPrimaryTouch && 'pointer-events-auto'
-              : 'pointer-events-none opacity-0'
+          {...(scrollPress?.(stepScroll.scrollUp) ?? {})}
+          className={scrollHintButtonClass(
+            isTouch,
+            showTopHint,
+            'top-0 items-start pt-0.5'
           )}
         >
           <CaretUpIcon
@@ -70,13 +67,11 @@ export function ScrollableListContainer(props: ScrollableListContainerProps) {
       ) : null}
       <button
         type="button"
-        {...(scrollDownPress ?? {})}
-        className={cn(
-          'absolute inset-x-0 bottom-0 z-10 flex h-8 items-end justify-center pb-0.5 transition-opacity duration-300',
-          touchScreen.isPrimaryTouch ? 'pointer-events-none' : 'cursor-pointer',
-          showBottomHint
-            ? !touchScreen.isPrimaryTouch && 'pointer-events-auto'
-            : 'pointer-events-none opacity-0'
+        {...(scrollPress?.(stepScroll.scrollDown) ?? {})}
+        className={scrollHintButtonClass(
+          isTouch,
+          showBottomHint,
+          'bottom-0 items-end pb-0.5'
         )}
       >
         <CaretDownIcon

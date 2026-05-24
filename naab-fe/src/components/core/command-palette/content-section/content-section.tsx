@@ -25,30 +25,21 @@ interface ContentSectionProps {
 }
 
 const SCROLL_THRESHOLD = 50;
+const PRETRANSLATED_ITEM_ID =
+  /^(?:patient|staff|invoice|reports|globalSearch|deepSearch)\./;
 
-function getItemLabel(
+function resolveItemLabel(
   itemId: string,
   labelKey: string,
   t: (key: string) => string
 ): string {
-  if (
-    itemId.startsWith('patient.') ||
-    itemId.startsWith('dentist.') ||
-    itemId.startsWith('staff.') ||
-    itemId.startsWith('invoice.') ||
-    itemId.startsWith('reports.') ||
-    itemId.startsWith('globalSearch.') ||
-    itemId.startsWith('deepSearch.')
-  ) {
-    return labelKey;
-  }
-
-  return t(labelKey);
+  return PRETRANSLATED_ITEM_ID.test(itemId) ? labelKey : t(labelKey);
 }
 
 function BreadcrumbHeading(props: { segments: string[] }) {
   const direction = useDirection();
   const SeparatorIcon = direction === 'rtl' ? CaretLeftIcon : CaretRightIcon;
+  const lastIndex = props.segments.length - 1;
 
   return (
     <div className="flex min-w-0 items-center gap-1.5 overflow-hidden px-2 pt-2 pb-2 text-xs font-medium">
@@ -63,7 +54,7 @@ function BreadcrumbHeading(props: { segments: string[] }) {
           <TruncateText
             as="span"
             className={
-              index === props.segments.length - 1
+              index === lastIndex
                 ? 'text-text-secondary'
                 : 'text-text-tertiary'
             }
@@ -79,15 +70,15 @@ function BreadcrumbHeading(props: { segments: string[] }) {
 export function ContentSection(props: ContentSectionProps) {
   const translation = useTranslation();
   const listRef = useRef<HTMLDivElement>(null);
-  const lastRestoredLocationRef = useRef<string | null>(null);
+  const lastRestoredScrollKeyRef = useRef<string | null>(null);
 
   const handleScroll = useCallback(() => {
     const element = listRef.current;
     if (!element) return;
 
-    const { scrollTop, scrollHeight, clientHeight } = element;
-    props.commandPalette.saveCurrentLevelScrollTop(scrollTop);
-    const distanceToBottom = scrollHeight - scrollTop - clientHeight;
+    props.commandPalette.saveCurrentLevelScrollTop(element.scrollTop);
+    const distanceToBottom =
+      element.scrollHeight - element.scrollTop - element.clientHeight;
 
     if (
       distanceToBottom < SCROLL_THRESHOLD &&
@@ -99,43 +90,40 @@ export function ContentSection(props: ContentSectionProps) {
   }, [props.commandPalette]);
 
   useLayoutEffect(() => {
-    const restoreScrollTop = () => {
-      const element = listRef.current;
-      if (!element) return;
-
-      element.scrollTop = props.commandPalette.listScrollTop;
-      lastRestoredLocationRef.current =
-        props.commandPalette.listScrollRestorationKey;
-    };
-
     const element = listRef.current;
     if (!element) return;
 
+    const scrollKey = props.commandPalette.listScrollRestorationKey;
+    const scrollTop = props.commandPalette.listScrollTop;
+
     if (
-      lastRestoredLocationRef.current ===
-        props.commandPalette.listScrollRestorationKey &&
-      Math.abs(element.scrollTop - props.commandPalette.listScrollTop) < 1
+      lastRestoredScrollKeyRef.current === scrollKey &&
+      Math.abs(element.scrollTop - scrollTop) < 1
     ) {
       return;
     }
 
-    restoreScrollTop();
-    const animationFrameId = window.requestAnimationFrame(restoreScrollTop);
+    const applyScrollTop = () => {
+      const listElement = listRef.current;
+      if (!listElement) return;
 
-    return () => window.cancelAnimationFrame(animationFrameId);
+      listElement.scrollTop = scrollTop;
+      lastRestoredScrollKeyRef.current = scrollKey;
+    };
+
+    applyScrollTop();
+    const frameId = requestAnimationFrame(applyScrollTop);
+
+    return () => cancelAnimationFrame(frameId);
   }, [
     props.commandPalette.hasResults,
     props.commandPalette.listScrollRestorationKey,
     props.commandPalette.listScrollTop
   ]);
 
-  const shouldShowLoadingState =
-    !props.commandPalette.hasResults &&
-    props.commandPalette.isResolvingVisibleResults;
-  const shouldShowEmptyState =
-    !props.commandPalette.hasResults && !shouldShowLoadingState;
-  const shouldShowCenteredState =
-    shouldShowLoadingState || shouldShowEmptyState;
+  const isListEmpty = !props.commandPalette.hasResults;
+  const isListLoading =
+    isListEmpty && props.commandPalette.isResolvingVisibleResults;
 
   return (
     <Command.List
@@ -143,7 +131,7 @@ export function ContentSection(props: ContentSectionProps) {
       onScroll={handleScroll}
       className={cn(
         'min-h-0 flex-1 px-3',
-        shouldShowCenteredState
+        isListEmpty
           ? [
               'flex min-h-0 flex-col overflow-hidden py-0',
               '[&>div]:flex [&>div]:min-h-0 [&>div]:flex-1 [&>div]:flex-col [&>div]:items-center [&>div]:justify-center'
@@ -157,7 +145,9 @@ export function ContentSection(props: ContentSectionProps) {
             key={group.id}
             heading={
               props.commandPalette.breadcrumb ? (
-                <BreadcrumbHeading segments={props.commandPalette.breadcrumb} />
+                <BreadcrumbHeading
+                  segments={props.commandPalette.breadcrumb}
+                />
               ) : (
                 <div className="px-2 pt-2 pb-2 text-xs font-medium text-text-tertiary">
                   {translation.t(group.labelKey)}
@@ -166,55 +156,44 @@ export function ContentSection(props: ContentSectionProps) {
             }
             className="flex flex-col"
           >
-            {group.items.map((item) => {
-              const itemId = item.id;
-              const itemLabel = getItemLabel(itemId, item.labelKey, (key) =>
-                translation.t(key)
-              );
-
-              return (
-                <ItemRow
-                  key={itemId}
-                  itemRow={{
-                    item,
-                    label: itemLabel,
-                    onIntent: () => props.commandPalette.onItemIntent(itemId),
-                    onSelect: () => props.commandPalette.onSelectItem(item)
-                  }}
-                />
-              );
-            })}
+            {group.items.map((item) => (
+              <ItemRow
+                key={item.id}
+                itemRow={{
+                  item,
+                  label: resolveItemLabel(item.id, item.labelKey, (key) =>
+                    translation.t(key)
+                  ),
+                  onIntent: () =>
+                    props.commandPalette.onItemIntent(item.id),
+                  onSelect: () => props.commandPalette.onSelectItem(item)
+                }}
+              />
+            ))}
           </Command.Group>
         ))}
-      {shouldShowLoadingState && (
+      {isListEmpty && (
         <div
-          role="status"
           className="flex w-full flex-col items-center py-6"
           {...{ 'cmdk-empty': '' }}
         >
-          <LoadingSpinner size="sm" color="primary" removePadding />
-          <span className="sr-only">
-            {translation.t('common.tooltips.loading')}
-          </span>
-        </div>
-      )}
-      {shouldShowEmptyState && (
-        <div
-          role="presentation"
-          className="flex w-full flex-col items-center py-6"
-          {...{ 'cmdk-empty': '' }}
-        >
-          <Empty className="!flex-none">
-            <EmptyHeader>
-              <EmptyMedia variant="icon">
-                <MagnifyingGlassIcon className="size-5" />
-              </EmptyMedia>
-              <EmptyTitle>{translation.t('commandPalette.empty')}</EmptyTitle>
-              <EmptyDescription>
-                {translation.t('commandPalette.emptyDescription')}
-              </EmptyDescription>
-            </EmptyHeader>
-          </Empty>
+          {isListLoading ? (
+            <LoadingSpinner size="sm" color="primary" removePadding />
+          ) : (
+            <Empty className="!flex-none">
+              <EmptyHeader>
+                <EmptyMedia variant="icon">
+                  <MagnifyingGlassIcon className="size-5" />
+                </EmptyMedia>
+                <EmptyTitle>
+                  {translation.t('commandPalette.empty')}
+                </EmptyTitle>
+                <EmptyDescription>
+                  {translation.t('commandPalette.emptyDescription')}
+                </EmptyDescription>
+              </EmptyHeader>
+            </Empty>
+          )}
         </div>
       )}
     </Command.List>

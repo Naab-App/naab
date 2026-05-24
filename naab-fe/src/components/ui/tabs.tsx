@@ -16,6 +16,9 @@ type TabsSize = 'default' | 'dense';
 
 const TabsSizeContext = React.createContext<TabsSize>('default');
 
+const TAB_TRIGGER_SELECTOR = '[data-slot="tabs-trigger"]';
+const ACTIVE_TAB_SELECTOR = `${TAB_TRIGGER_SELECTOR}[data-active]`;
+
 interface IndicatorPosition {
   left: number;
   top: number;
@@ -32,37 +35,43 @@ const INDICATOR_TRANSITION = {
 const POINTER_MOVE_CANCEL_THRESHOLD_PX = 10;
 const POINTER_UP_COMMIT_GRACE_MS = 180;
 
-function Tabs(props: TabsPrimitive.Root.Props) {
-  const { className, ...rootProps } = props;
+function measureIndicatorPosition(
+  listElement: HTMLDivElement,
+  tabElement: HTMLElement
+): IndicatorPosition {
+  const listRect = listElement.getBoundingClientRect();
+  const tabRect = tabElement.getBoundingClientRect();
 
-  return (
-    <TabsPrimitive.Root
-      className={cn(
-        'flex flex-col gap-2 data-[orientation=vertical]:flex-row',
-        className
-      )}
-      data-slot="tabs"
-      {...rootProps}
-    />
-  );
+  return {
+    left: tabRect.left - listRect.left,
+    top: tabRect.top - listRect.top,
+    width: tabRect.width,
+    height: tabRect.height,
+    bottom: listRect.bottom - tabRect.bottom
+  };
 }
 
-function TabsList(
-  props: TabsPrimitive.List.Props & {
-    variant?: TabsVariant;
-    animated?: boolean;
-    size?: TabsSize;
-  }
-) {
-  const {
-    variant = 'default',
-    animated = true,
-    size = 'default',
-    className,
-    children,
-    ...listProps
-  } = props;
+function getActiveTabTrigger(listElement: HTMLElement): HTMLElement | null {
+  return listElement.querySelector(ACTIVE_TAB_SELECTOR) as HTMLElement | null;
+}
 
+function mergePressPreviewIndicator(
+  activePosition: IndicatorPosition,
+  targetPosition: IndicatorPosition
+): IndicatorPosition {
+  const previewPosition = getPressPreviewIndicatorPosition({
+    activePosition,
+    targetPosition
+  });
+
+  return {
+    ...activePosition,
+    left: previewPosition.left,
+    width: previewPosition.width
+  };
+}
+
+function useTabsListIndicator(animated: boolean) {
   const listRef = React.useRef<HTMLDivElement>(null);
   const [indicatorPosition, setIndicatorPosition] =
     React.useState<IndicatorPosition | null>(null);
@@ -70,13 +79,8 @@ function TabsList(
     React.useState<IndicatorPosition | null>(null);
   const [shouldAnimate, setShouldAnimate] = React.useState(false);
   const previewCleanupTimeoutRef = React.useRef<number | null>(null);
-  const pressedPreviewRef = React.useRef<{
-    pointerId: number | null;
-    startX: number;
-    startY: number;
-    tabElement: HTMLElement;
-  } | null>(null);
-  const pressPreviewEnabled = animated;
+  const pressedPreviewRef = React.useRef<PressedPreviewState | null>(null);
+  const hasPressPreview = previewIndicatorPosition !== null;
 
   const clearScheduledPreviewCleanup = React.useCallback(() => {
     if (previewCleanupTimeoutRef.current === null) {
@@ -93,7 +97,7 @@ function TabsList(
     setPreviewIndicatorPosition(null);
   }, [clearScheduledPreviewCleanup]);
 
-  const measureIndicatorPosition = React.useCallback(
+  const measureTabIndicator = React.useCallback(
     (tabElement: HTMLElement | null): IndicatorPosition | null => {
       const listElement = listRef.current;
 
@@ -101,28 +105,18 @@ function TabsList(
         return null;
       }
 
-      const listRect = listElement.getBoundingClientRect();
-      const tabRect = tabElement.getBoundingClientRect();
-
-      return {
-        left: tabRect.left - listRect.left,
-        top: tabRect.top - listRect.top,
-        width: tabRect.width,
-        height: tabRect.height,
-        bottom: listRect.bottom - tabRect.bottom
-      };
+      return measureIndicatorPosition(listElement, tabElement);
     },
     []
   );
 
-  const updateIndicatorPosition = React.useCallback(() => {
+  const syncIndicatorPositions = React.useCallback(() => {
     const listElement = listRef.current;
-    if (!listElement) return;
+    if (!listElement) {
+      return;
+    }
 
-    const activeTab = listElement.querySelector(
-      '[data-slot="tabs-trigger"][data-active]'
-    ) as HTMLElement | null;
-
+    const activeTab = getActiveTabTrigger(listElement);
     if (!activeTab) {
       setIndicatorPosition(null);
       setPreviewIndicatorPosition(null);
@@ -130,11 +124,10 @@ function TabsList(
       return;
     }
 
-    const measuredActiveIndicator = measureIndicatorPosition(activeTab);
-
+    const measuredActiveIndicator = measureTabIndicator(activeTab);
     setIndicatorPosition(measuredActiveIndicator);
 
-    if (!pressPreviewEnabled || !measuredActiveIndicator) {
+    if (!animated || !measuredActiveIndicator) {
       setPreviewIndicatorPosition(null);
 
       return;
@@ -148,7 +141,7 @@ function TabsList(
       return;
     }
 
-    const measuredPressedIndicator = measureIndicatorPosition(
+    const measuredPressedIndicator = measureTabIndicator(
       pressedPreview.tabElement
     );
 
@@ -158,32 +151,28 @@ function TabsList(
       return;
     }
 
-    const previewPosition = getPressPreviewIndicatorPosition({
-      activePosition: measuredActiveIndicator,
-      targetPosition: measuredPressedIndicator
-    });
-
-    setPreviewIndicatorPosition({
-      ...measuredActiveIndicator,
-      left: previewPosition.left,
-      width: previewPosition.width
-    });
-  }, [measureIndicatorPosition, pressPreviewEnabled]);
+    setPreviewIndicatorPosition(
+      mergePressPreviewIndicator(
+        measuredActiveIndicator,
+        measuredPressedIndicator
+      )
+    );
+  }, [animated, measureTabIndicator]);
 
   React.useEffect(() => {
-    updateIndicatorPosition();
+    syncIndicatorPositions();
 
     const listElement = listRef.current;
     if (!listElement) {
       return;
     }
 
-    const observer = new MutationObserver(() => {
+    const mutationObserver = new MutationObserver(() => {
       setShouldAnimate(true);
-      updateIndicatorPosition();
+      syncIndicatorPositions();
       clearPreview();
     });
-    observer.observe(listElement, {
+    mutationObserver.observe(listElement, {
       attributes: true,
       subtree: true,
       attributeFilter: ['data-active']
@@ -191,31 +180,30 @@ function TabsList(
 
     const resizeObserver = new ResizeObserver(() => {
       setShouldAnimate(false);
-      updateIndicatorPosition();
+      syncIndicatorPositions();
     });
     resizeObserver.observe(listElement);
-    listElement
-      .querySelectorAll('[data-slot="tabs-trigger"]')
-      .forEach((element) => {
-        resizeObserver.observe(element);
-      });
+    listElement.querySelectorAll(TAB_TRIGGER_SELECTOR).forEach((element) => {
+      resizeObserver.observe(element);
+    });
 
     return () => {
-      observer.disconnect();
+      mutationObserver.disconnect();
       resizeObserver.disconnect();
+      clearScheduledPreviewCleanup();
     };
-  }, [clearPreview, updateIndicatorPosition]);
+  }, [clearPreview, clearScheduledPreviewCleanup, syncIndicatorPositions]);
 
   React.useEffect(() => {
-    if (pressPreviewEnabled) {
+    if (animated) {
       return;
     }
 
     clearPreview();
-  }, [clearPreview, pressPreviewEnabled]);
+  }, [animated, clearPreview]);
 
   React.useEffect(() => {
-    if (!pressPreviewEnabled || !previewIndicatorPosition) {
+    if (!animated || !hasPressPreview) {
       return;
     }
 
@@ -288,25 +276,17 @@ function TabsList(
       window.removeEventListener('pointercancel', handlePointerCancel, true);
       window.removeEventListener('blur', handlePointerCancel);
     };
-  }, [clearPreview, pressPreviewEnabled, previewIndicatorPosition]);
-
-  React.useEffect(() => {
-    return () => {
-      clearScheduledPreviewCleanup();
-    };
-  }, [clearScheduledPreviewCleanup]);
+  }, [animated, clearPreview, hasPressPreview]);
 
   const handlePointerDownCapture = React.useCallback(
     (event: React.PointerEvent<HTMLDivElement>) => {
-      if (!pressPreviewEnabled || event.button !== 0) {
+      if (!animated || event.button !== 0) {
         return;
       }
 
       const listElement = listRef.current;
       const target = event.target as HTMLElement | null;
-      const pressedTab = target?.closest(
-        '[data-slot="tabs-trigger"]'
-      ) as HTMLElement | null;
+      const pressedTab = target?.closest(TAB_TRIGGER_SELECTOR) as HTMLElement | null;
 
       if (
         !listElement ||
@@ -317,11 +297,9 @@ function TabsList(
         return;
       }
 
-      const activeTab = listElement.querySelector(
-        '[data-slot="tabs-trigger"][data-active]'
-      ) as HTMLElement | null;
-      const measuredActiveIndicator = measureIndicatorPosition(activeTab);
-      const measuredPressedIndicator = measureIndicatorPosition(pressedTab);
+      const activeTab = getActiveTabTrigger(listElement);
+      const measuredActiveIndicator = measureTabIndicator(activeTab);
+      const measuredPressedIndicator = measureTabIndicator(pressedTab);
 
       if (!measuredActiveIndicator || !measuredPressedIndicator) {
         return;
@@ -338,32 +316,61 @@ function TabsList(
         tabElement: pressedTab
       };
       setShouldAnimate(true);
-
-      const previewPosition = getPressPreviewIndicatorPosition({
-        activePosition: measuredActiveIndicator,
-        targetPosition: measuredPressedIndicator
-      });
-
-      setPreviewIndicatorPosition({
-        ...measuredActiveIndicator,
-        left: previewPosition.left,
-        width: previewPosition.width
-      });
+      setPreviewIndicatorPosition(
+        mergePressPreviewIndicator(
+          measuredActiveIndicator,
+          measuredPressedIndicator
+        )
+      );
     },
-    [
-      clearScheduledPreviewCleanup,
-      measureIndicatorPosition,
-      pressPreviewEnabled
-    ]
+    [animated, clearScheduledPreviewCleanup, measureTabIndicator]
   );
-  const displayIndicatorPosition =
-    previewIndicatorPosition ?? indicatorPosition;
+
+  return {
+    listRef,
+    displayIndicatorPosition: previewIndicatorPosition ?? indicatorPosition,
+    shouldAnimate,
+    handlePointerDownCapture
+  };
+}
+
+function Tabs(props: TabsPrimitive.Root.Props) {
+  const { className, ...rootProps } = props;
+
+  return (
+    <TabsPrimitive.Root
+      className={cn(
+        'flex flex-col gap-2 data-[orientation=vertical]:flex-row',
+        className
+      )}
+      data-slot="tabs"
+      {...rootProps}
+    />
+  );
+}
+
+function TabsList(
+  props: TabsPrimitive.List.Props & {
+    variant?: TabsVariant;
+    animated?: boolean;
+    size?: TabsSize;
+  }
+) {
+  const {
+    variant = 'default',
+    animated = true,
+    size = 'default',
+    className,
+    children,
+    ...listProps
+  } = props;
+  const indicator = useTabsListIndicator(animated);
 
   return (
     <TabsSizeContext.Provider value={size}>
       <TabsPrimitive.List
-        ref={listRef}
-        onPointerDownCapture={handlePointerDownCapture}
+        ref={indicator.listRef}
+        onPointerDownCapture={indicator.handlePointerDownCapture}
         className={cn(
           'relative z-0 flex w-fit items-stretch justify-center text-text-secondary',
           size === 'dense' ? 'gap-x-px' : 'gap-x-0.5',
@@ -380,7 +387,7 @@ function TabsList(
         {...listProps}
       >
         {children}
-        {displayIndicatorPosition && (
+        {indicator.displayIndicatorPosition && (
           <motion.div
             className={cn(
               'absolute left-0',
@@ -394,19 +401,19 @@ function TabsList(
             )}
             initial={false}
             animate={{
-              x: displayIndicatorPosition.left,
+              x: indicator.displayIndicatorPosition.left,
               y:
                 variant === 'underline'
-                  ? -displayIndicatorPosition.bottom
-                  : displayIndicatorPosition.top,
-              width: displayIndicatorPosition.width,
+                  ? -indicator.displayIndicatorPosition.bottom
+                  : indicator.displayIndicatorPosition.top,
+              width: indicator.displayIndicatorPosition.width,
               height:
                 variant === 'underline'
                   ? undefined
-                  : displayIndicatorPosition.height
+                  : indicator.displayIndicatorPosition.height
             }}
             transition={
-              shouldAnimate && pressPreviewEnabled
+              indicator.shouldAnimate && animated
                 ? INDICATOR_TRANSITION
                 : { duration: 0 }
             }

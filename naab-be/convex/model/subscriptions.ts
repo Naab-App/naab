@@ -2,6 +2,8 @@ import type { Doc, Id } from "../_generated/dataModel";
 import { internal } from "../_generated/api";
 import type { MutationCtx } from "../_generated/server";
 import { AppError, ERROR_CODES } from "../lib/errors";
+import { isActiveMember } from "./authz/membership";
+import { getVerifiedUserOrThrow } from "./users";
 import {
   calculateBillingPeriodEndTimestamp,
   calculateTrialEndTimestamp,
@@ -649,4 +651,235 @@ export async function removeClinicSubscription(
   });
 
   return current._id;
+}
+
+export function assertValidAdminTrialDays(days: number) {
+  if (!Number.isInteger(days) || days < 1 || days > 365) {
+    throw new Error("Trial days must be a whole number between 1 and 365");
+  }
+}
+
+type SubscriptionReadCtx = Pick<MutationCtx, "db"> | Pick<import("../_generated/server").QueryCtx, "db">;
+
+export async function requireClinicForSubscription(
+  ctx: SubscriptionReadCtx,
+  clinicId: Id<"clinics">,
+): Promise<Doc<"clinics">> {
+  const clinic = await ctx.db.get(clinicId);
+  if (!clinic) {
+    throw new AppError(ERROR_CODES.CLINIC_NOT_FOUND);
+  }
+
+  return clinic;
+}
+
+async function resolveAccessibleClinicForUser(
+  ctx: Pick<MutationCtx, "db">,
+  userId: Id<"users">,
+  clinicId: Id<"clinics">,
+) {
+  const clinic = await ctx.db.get(clinicId);
+  if (!clinic) {
+    return null;
+  }
+
+  if (clinic.ownerId === userId) {
+    return clinic;
+  }
+
+  const membership = await ctx.db
+    .query("clinicMembers")
+    .withIndex("by_user_and_clinic", (q) =>
+      q.eq("userId", userId).eq("clinicId", clinicId),
+    )
+    .unique();
+
+  if (
+    membership &&
+    membership.deletedAt === undefined &&
+    isActiveMember(membership)
+  ) {
+    return clinic;
+  }
+
+  return null;
+}
+
+export async function resolvePrimaryClinicForAdminUser(
+  ctx: Pick<MutationCtx, "db">,
+  userId: Id<"users">,
+  clinicId?: Id<"clinics">,
+) {
+  await getVerifiedUserOrThrow(ctx, userId);
+
+  if (clinicId) {
+    const clinic = await resolveAccessibleClinicForUser(ctx, userId, clinicId);
+    if (!clinic) {
+      throw new AppError(ERROR_CODES.CLINIC_NOT_FOUND);
+    }
+
+    return clinic;
+  }
+
+  const user = await ctx.db.get(userId);
+  if (!user) {
+    throw new AppError(ERROR_CODES.USER_NOT_FOUND);
+  }
+
+  if (user.activeClinicId) {
+    const activeClinic = await resolveAccessibleClinicForUser(
+      ctx,
+      userId,
+      user.activeClinicId,
+    );
+    if (activeClinic) {
+      return activeClinic;
+    }
+  }
+
+  const memberships = await ctx.db
+    .query("clinicMembers")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .collect();
+
+  for (const membership of memberships) {
+    if (membership.deletedAt !== undefined || !isActiveMember(membership)) {
+      continue;
+    }
+
+    const clinic = await ctx.db.get(membership.clinicId);
+    if (clinic) {
+      return clinic;
+    }
+  }
+
+  const ownedClinic = await ctx.db
+    .query("clinics")
+    .withIndex("by_owner", (q) => q.eq("ownerId", userId))
+    .first();
+  if (ownedClinic) {
+    return ownedClinic;
+  }
+
+  throw new AppError(ERROR_CODES.CLINIC_NOT_FOUND);
+}
+
+async function syncOwnedTrialSubscriptions(
+  ctx: SubscriptionWriterCtx,
+  input: {
+    userId: Id<"users">;
+    trialEndsAt: number;
+    deactivatedAt?: number;
+  },
+) {
+  const ownedClinics = await ctx.db
+    .query("clinics")
+    .withIndex("by_owner", (q) => q.eq("ownerId", input.userId))
+    .collect();
+  let updatedSubscriptions = 0;
+
+  for (const clinic of ownedClinics) {
+    const current = await getCurrentClinicSubscription(ctx, clinic._id);
+    if (!current || current.status !== "trialing") {
+      continue;
+    }
+
+    await persistClinicSubscription(ctx, {
+      clinicId: clinic._id,
+      plan: current.plan as SubscriptionPlanId,
+      status: "trialing",
+      source: current.source as SubscriptionSourceId,
+      cancelAtPeriodEnd: current.cancelAtPeriodEnd,
+      stripeSubscriptionId: current.stripeSubscriptionId,
+      trialStartedAt: current.trialStartedAt ?? Date.now(),
+      trialEndsAt: input.trialEndsAt,
+      periodEndsAt: current.periodEndsAt,
+      gracePeriodEndsAt: current.gracePeriodEndsAt,
+      trialConsumedPlans: current.trialConsumedPlans as SubscriptionPlanId[],
+      deactivatedAt: input.deactivatedAt,
+    });
+    updatedSubscriptions += 1;
+  }
+
+  return updatedSubscriptions;
+}
+
+export async function endAdminAccountTrial(
+  ctx: SubscriptionWriterCtx,
+  input: {
+    userId: Id<"users">;
+    now?: number;
+    fallbackPlan?: SubscriptionPlanId;
+    requireActiveTrial?: boolean;
+  },
+) {
+  if (input.requireActiveTrial) {
+    await getVerifiedUserOrThrow(ctx, input.userId);
+  }
+
+  const now = input.now ?? Date.now();
+  const currentTrial = await getCurrentAccountTrial(ctx, input.userId);
+  if (
+    input.requireActiveTrial &&
+    (!currentTrial || currentTrial.endsAt <= now)
+  ) {
+    throw new AppError(ERROR_CODES.SUBSCRIPTION_TRIAL_NOT_ACTIVE);
+  }
+
+  const plan = (currentTrial?.plan ??
+    input.fallbackPlan ??
+    DEFAULT_STARTER_TRIAL_PLAN) as SubscriptionPlanId;
+
+  await upsertAccountTrial(ctx, {
+    userId: input.userId,
+    plan,
+    source: "admin",
+    startedAt: currentTrial?.startedAt ?? now,
+    endsAt: now,
+  });
+
+  const updatedSubscriptions = await syncOwnedTrialSubscriptions(ctx, {
+    userId: input.userId,
+    trialEndsAt: now,
+    deactivatedAt: now,
+  });
+
+  return {
+    trialEndsAt: now,
+    updatedSubscriptions,
+  };
+}
+
+export async function extendAdminUserTrial(
+  ctx: SubscriptionWriterCtx,
+  userId: Id<"users">,
+  days: number,
+) {
+  assertValidAdminTrialDays(days);
+  await getVerifiedUserOrThrow(ctx, userId);
+
+  const now = Date.now();
+  const currentTrial = await getCurrentAccountTrial(ctx, userId);
+  const trialEndsAt =
+    Math.max(currentTrial?.endsAt ?? now, now) + toMsFromDays(days);
+  const plan = (currentTrial?.plan ??
+    DEFAULT_STARTER_TRIAL_PLAN) as SubscriptionPlanId;
+
+  await upsertAccountTrial(ctx, {
+    userId,
+    plan,
+    source: "admin",
+    startedAt: currentTrial?.startedAt ?? now,
+    endsAt: trialEndsAt,
+  });
+
+  const updatedSubscriptions = await syncOwnedTrialSubscriptions(ctx, {
+    userId,
+    trialEndsAt,
+  });
+
+  return {
+    trialEndsAt,
+    updatedSubscriptions,
+  };
 }

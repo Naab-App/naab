@@ -1,9 +1,9 @@
-import { InvoicePDF } from '@/components/pages/_app/sales/invoice-pdf';
+import { InvoicePDF } from '@/components/pages/_app/sales/invoice-pdf/invoice-pdf';
 import {
   createPdfBlobCache,
-  printCachedPdfDocument
+  printCachedPdfDocument,
+  renderPdfBlob
 } from '@/utils/common/pdf-document-pipeline';
-import { renderPdfBlob } from '@/utils/common/render-pdf-blob';
 import {
   getInvoicePreviewCacheKey,
   mapInvoiceToPdfData
@@ -11,15 +11,11 @@ import {
 import type { InvoicePrintSource } from '@/utils/pages/_app/sales/invoice-print-types';
 
 const getInvoicePdfBlob = createPdfBlobCache<InvoicePrintSource>(
-  getInvoicePreviewCacheKey
+  getInvoicePreviewCacheKey,
+  (ctx, innerArgs) =>
+    renderPdfBlob(<InvoicePDF data={mapInvoiceToPdfData(ctx, innerArgs)} />)
 );
 
 export async function downloadInvoice(invoice: InvoicePrintSource) {
-  await printCachedPdfDocument(
-    (args) =>
-      getInvoicePdfBlob(args, (ctx, innerArgs) =>
-        renderPdfBlob(<InvoicePDF data={mapInvoiceToPdfData(ctx, innerArgs)} />)
-      ),
-    invoice
-  );
+  await printCachedPdfDocument(getInvoicePdfBlob, invoice);
 }

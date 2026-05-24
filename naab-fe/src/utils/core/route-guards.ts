@@ -26,24 +26,25 @@ type ConvexAuthSession = Awaited<
   ReturnType<typeof fetchFreshConvexAuthSession>
 >;
 
+const UNAUTHENTICATED_CONVEX_SESSION: ConvexAuthSession = {
+  isAuthenticated: false,
+  user: null
+};
+
 function toSessionUser(
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    emailVerified: boolean;
-    isSuperAdmin?: boolean;
-  } | null
+  user: ConvexAuthSession['user']
 ): SessionProperties['user'] {
-  return user
-    ? {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        emailVerified: user.emailVerified,
-        isSuperAdmin: user.isSuperAdmin === true
-      }
-    : undefined;
+  if (!user) {
+    return undefined;
+  }
+
+  return {
+    id: user.id,
+    name: user.name,
+    email: user.email,
+    emailVerified: user.emailVerified,
+    isSuperAdmin: user.isSuperAdmin === true
+  };
 }
 
 function toSessionProperties(
@@ -56,6 +57,10 @@ function toSessionProperties(
     isEmailVerified: !!session.user?.emailVerified,
     activeOrganizationId
   };
+}
+
+function unauthenticatedSession(): SessionProperties {
+  return toSessionProperties(UNAUTHENTICATED_CONVEX_SESSION);
 }
 
 function getConvexSessionPropertiesFromCache(): SessionProperties | null {
@@ -120,6 +125,16 @@ async function fetchConvexActiveOrganizationId(): Promise<string | undefined> {
   }
 }
 
+async function resolveActiveOrganizationId(
+  session: ConvexAuthSession
+): Promise<string | undefined> {
+  if (!session.isAuthenticated || !session.user) {
+    return undefined;
+  }
+
+  return fetchConvexActiveOrganizationId();
+}
+
 function scheduleConvexRouteSessionRefresh(): void {
   scheduleConvexAuthSessionRefresh();
   scheduleActiveClinicRefresh();
@@ -153,12 +168,11 @@ function scheduleActiveOrganizationGuard(session: SessionProperties): void {
 
 async function fetchConvexSessionProperties(): Promise<SessionProperties> {
   const session = await fetchFreshConvexAuthSession({ forceNetwork: true });
-  const activeOrganizationId =
-    session.isAuthenticated && session.user
-      ? await fetchConvexActiveOrganizationId()
-      : undefined;
 
-  return toSessionProperties(session, activeOrganizationId);
+  return toSessionProperties(
+    session,
+    await resolveActiveOrganizationId(session)
+  );
 }
 
 async function getConvexRouteSession(): Promise<SessionProperties> {
@@ -166,10 +180,7 @@ async function getConvexRouteSession(): Promise<SessionProperties> {
 
   if (!cachedSession) {
     if (isBrowserOffline()) {
-      return toSessionProperties({
-        isAuthenticated: false,
-        user: null
-      });
+      return unauthenticatedSession();
     }
 
     return await fetchConvexSessionProperties();
@@ -196,15 +207,6 @@ function getVerifyEmailSearch(
   return email ? { email } : undefined;
 }
 
-function readIsSuperAdmin(user: SessionProperties['user']): boolean {
-  return (
-    !!user &&
-    typeof user === 'object' &&
-    'isSuperAdmin' in user &&
-    (user as { isSuperAdmin?: boolean }).isSuperAdmin === true
-  );
-}
-
 function assertAuthenticated(session: SessionProperties): void {
   if (!session.isAuthenticated) {
     throw redirect({ to: '/sign-in', replace: true });
@@ -222,9 +224,26 @@ function assertAuthenticated(session: SessionProperties): void {
 function assertSuperAdminAccess(session: SessionProperties): void {
   assertAuthenticated(session);
 
-  if (!readIsSuperAdmin(session.user)) {
+  if (session.user?.isSuperAdmin !== true) {
     throw redirect({ to: '/', replace: true });
   }
+}
+
+function guardWithSessionAssert(
+  cachedSession: SessionProperties | null,
+  assert: (session: SessionProperties) => void
+): void | Promise<void> {
+  if (cachedSession) {
+    assert(cachedSession);
+
+    return;
+  }
+
+  if (isBrowserOffline()) {
+    throw redirect({ to: '/sign-in', replace: true });
+  }
+
+  return fetchConvexSessionProperties().then(assert);
 }
 
 async function guardSignInRoute(): Promise<void> {
@@ -232,11 +251,7 @@ async function guardSignInRoute(): Promise<void> {
   const session = cachedSession?.isAuthenticated
     ? cachedSession
     : isBrowserOffline()
-      ? (cachedSession ??
-        toSessionProperties({
-          isAuthenticated: false,
-          user: null
-        }))
+      ? (cachedSession ?? unauthenticatedSession())
       : await fetchConvexSessionProperties();
   const skipCleanup =
     session.isAuthenticated ||
@@ -257,46 +272,22 @@ function guardConvexRoute(routePath: Route): void | Promise<void> {
 
   switch (routeType) {
     case 'public':
-      return;
     case 'guest':
       return;
-    case 'setup': {
-      if (cachedSession) {
-        assertAuthenticated(cachedSession);
-
-        return;
-      }
-
-      if (isBrowserOffline()) {
-        throw redirect({ to: '/sign-in', replace: true });
-      }
-
-      return fetchConvexSessionProperties().then(assertAuthenticated);
-    }
+    case 'setup':
+      return guardWithSessionAssert(cachedSession, assertAuthenticated);
     case 'superAdmin':
-      if (cachedSession) {
-        assertSuperAdminAccess(cachedSession);
-
-        return;
-      }
-
-      if (isBrowserOffline()) {
-        throw redirect({ to: '/sign-in', replace: true });
-      }
-
-      return fetchConvexSessionProperties().then(assertSuperAdminAccess);
+      return guardWithSessionAssert(cachedSession, assertSuperAdminAccess);
     case 'protected':
       return (async () => {
         let session = await getConvexRouteSession();
 
         if (!session.isAuthenticated && isSignInSubmitInProgressActive()) {
           const authSession = await waitForAuthenticatedConvexAuthSession();
-          const activeOrganizationId =
-            authSession.isAuthenticated && authSession.user
-              ? await fetchConvexActiveOrganizationId()
-              : undefined;
-
-          session = toSessionProperties(authSession, activeOrganizationId);
+          session = toSessionProperties(
+            authSession,
+            await resolveActiveOrganizationId(authSession)
+          );
         }
 
         assertAuthenticated(session);

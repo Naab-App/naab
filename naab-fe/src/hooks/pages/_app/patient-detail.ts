@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { hooks as allergiesHooks } from '@/lib/convex/data/allergies';
-import type { PatientAllergyItem } from '@/lib/convex/data/allergies/types';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as patientsHooks } from '@/lib/convex/data/patients';
-import type {
-  PatientFamilySummary,
-  PatientResponse
-} from '@/lib/convex/data/patients/types';
+import type { PatientResponse } from '@/lib/convex/data/patients/types';
 import type { Id } from '@convex-be/_generated/dataModel';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { useNavigate, useParams, useSearch } from '@tanstack/react-router';
@@ -18,84 +14,25 @@ import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { useHasConnectionIssue } from '@/hooks/core/online-status';
 import {
+  createPlaceholderPatient,
+  mapPatientResponseToPatientData
+} from '@/hooks/pages/_app/patient-detail/patient-data';
+import { PRESCRIPTIONS_VIEW_REQUIREMENT } from '@/constants/core/prescription-requirements';
+import {
   DEFAULT_PATIENT_DETAIL_TAB,
-  PRESCRIPTIONS_VIEW_REQUIREMENT,
   canAccessPatientDetailTab,
   resolvePatientDetailTabAfterPermissionChange
 } from '@/hooks/pages/_app/patient-detail/patient-detail-permissions';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
-export type PatientDetailTab =
-  | 'patient-information'
-  | 'teeth-diagram'
-  | 'visit-history'
-  | 'invoices'
-  | 'prescriptions';
+export type { PatientData } from '@/hooks/pages/_app/patient-detail/patient-data';
 
-interface PatientData {
-  id: string;
-  customId?: string | null;
-  fullName: string;
-  name: string;
-  dateOfBirth?: string | null;
-  age?: number | null;
-  gender?: 'male' | 'female' | 'other' | null;
-  isChild: boolean;
-  email?: string | null;
-  phone?: string | null;
-  address?: string | null;
-  city?: string | null;
-  state?: string | null;
-  postalCode?: string | null;
-  country?: string | null;
-  notes?: string | null;
-  avatar?: string | null;
-  primaryDentistId?: string | null;
-  familyId?: string | null;
-  family?: PatientFamilySummary | null;
-  organizationId: string;
-  createdAt: string;
-  updatedAt: string;
-  allergies: PatientAllergyItem[];
-  hasDangerAllergy: boolean;
-  availableBalance: number;
-  userId?: string | null;
-}
+export type { PatientDetailTab } from '@/@types/pages/_app/patient-detail/patient-detail-tab';
 
 interface PatientDetailPropsHook {
   patientData?: PatientResponse | null;
 }
-
-const EMPTY_PATIENT: PatientData = {
-  id: '',
-  customId: null,
-  fullName: '',
-  name: '',
-  dateOfBirth: null,
-  age: null,
-  gender: null,
-  isChild: false,
-  email: null,
-  phone: null,
-  address: null,
-  city: null,
-  state: null,
-  postalCode: null,
-  country: null,
-  notes: null,
-  avatar: null,
-  primaryDentistId: null,
-  familyId: null,
-  family: null,
-  organizationId: '',
-  createdAt: '',
-  updatedAt: '',
-  allergies: [],
-  hasDangerAllergy: false,
-  availableBalance: 0,
-  userId: null
-};
 
 export type PatientDetailHook = ReturnType<typeof usePatientDetail>;
 
@@ -108,8 +45,7 @@ export function usePatientDetail(props: PatientDetailPropsHook = {}) {
     select: (s) => s.tab
   });
   const patientId = routeParams.patientId as Id<'patients'>;
-  const normalizedTab = tab === 'visit-history' ? 'visit-history' : tab;
-  const requestedActiveTab = normalizedTab ?? DEFAULT_PATIENT_DETAIL_TAB;
+  const requestedActiveTab = tab ?? DEFAULT_PATIENT_DETAIL_TAB;
   const permissions = usePermissions();
   const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
   const canViewInvoices =
@@ -161,63 +97,11 @@ export function usePatientDetail(props: PatientDetailPropsHook = {}) {
   const isPatientReady = patientData !== null && patientData.id === patientId;
   const livePatientAllergies = patientAllergiesResponse.data?.data;
 
-  const patient: PatientData = useMemo(
+  const patient = useMemo(
     () =>
       patientData
-        ? {
-            id: patientData.id,
-            customId: patientData.customId ?? null,
-            fullName: patientData.fullName,
-            name: patientData.fullName,
-            dateOfBirth: patientData.dateOfBirth ?? null,
-            age: patientData.age ?? null,
-            gender: patientData.gender ?? null,
-            isChild: patientData.isChild ?? false,
-            phone: patientData.phone ?? null,
-            email: patientData.email ?? null,
-            address: patientData.address ?? null,
-            city: patientData.city ?? null,
-            state: patientData.state ?? null,
-            postalCode: patientData.postalCode ?? null,
-            country: patientData.country ?? null,
-            notes: patientData.notes ?? null,
-            avatar: patientData.photoUrl ?? null,
-            primaryDentistId: patientData.primaryDentistId ?? null,
-            familyId:
-              (patientData as PatientResponse & { familyId?: string | null })
-                .familyId ?? null,
-            family: patientData.family ?? null,
-            organizationId: patientData.organizationId,
-            createdAt: patientData.createdAt,
-            updatedAt: patientData.updatedAt,
-            allergies:
-              livePatientAllergies ??
-              (
-                patientData as PatientResponse & {
-                  allergies?: PatientAllergyItem[];
-                }
-              ).allergies ??
-              [],
-            hasDangerAllergy: (
-              livePatientAllergies ??
-              (
-                patientData as PatientResponse & {
-                  allergies?: PatientAllergyItem[];
-                }
-              ).allergies ??
-              []
-            ).some((allergy) => allergy.dangerLevel === 'danger'),
-            availableBalance:
-              (patientData as PatientResponse & { availableBalance?: number })
-                .availableBalance ?? 0,
-            userId:
-              (patientData as PatientResponse & { userId?: string | null })
-                .userId ?? null
-          }
-        : {
-            ...EMPTY_PATIENT,
-            id: patientId
-          },
+        ? mapPatientResponseToPatientData(patientData, livePatientAllergies)
+        : createPlaceholderPatient(patientId),
     [livePatientAllergies, patientData, patientId]
   );
 

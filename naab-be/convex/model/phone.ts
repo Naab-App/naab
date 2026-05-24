@@ -7,26 +7,9 @@ import { AppError } from '../lib/errors';
 
 export function normalizeOptionalPhone(
   value: string | null | undefined,
-  options?: { required?: boolean },
 ): string | undefined {
-  if (value === null || value === undefined) {
-    if (options?.required) {
-      throw new AppError(phoneValidationErrorKeyToErrorCode('validation.phoneRequired'));
-    }
-
-    return undefined;
-  }
-
-  const trimmed = value.trim();
-  if (trimmed.length === 0) {
-    if (options?.required) {
-      throw new AppError(phoneValidationErrorKeyToErrorCode('validation.phoneRequired'));
-    }
-
-    return undefined;
-  }
-
-  const validation = validatePhone(trimmed, options);
+  const trimmed = value?.trim() ?? '';
+  const validation = validatePhone(trimmed);
   if (!validation.valid) {
     throw new AppError(
       phoneValidationErrorKeyToErrorCode(

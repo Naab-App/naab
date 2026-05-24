@@ -1,26 +1,18 @@
 import { DataTablePage } from '@/components/common/data-table/data-table-page/data-table-page';
 import { BillingSectionLoading } from '@/components/pages/_app/settings/tab-billing/billing-section-loading';
 import type { BillingHook } from '@/hooks/pages/_app/settings/billing';
+import { useBillingHistory } from '@/hooks/pages/_app/settings/billing-history';
 
 interface BillingHistoryProps {
   billing: BillingHook;
 }
 
 export function BillingHistory(props: BillingHistoryProps) {
-  if (props.billing.isLoading) {
+  const billingHistory = useBillingHistory(props);
+
+  if (billingHistory.isLoading) {
     return <BillingSectionLoading />;
   }
 
-  return (
-    <DataTablePage
-      embedded
-      tableId="billing-history"
-      columns={props.billing.columns}
-      data={props.billing.data}
-      action={props.billing.action}
-      labels={props.billing.labels}
-      hideSearch
-      containerClassName="px-0"
-    />
-  );
+  return <DataTablePage {...billingHistory.dataTablePageProps} />;
 }

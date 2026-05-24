@@ -3,7 +3,7 @@ import {
   ANIMATION,
   VISIBLE_ITEM_COUNT_COLLAPSED,
   getCollapsedListHeight
-} from '@/components/pages/_app/dashboard/popular-treatments-section/treatment-list/constants';
+} from '@/constants/pages/_app/dashboard';
 import { ExpandCollapseButton } from '@/components/pages/_app/dashboard/popular-treatments-section/treatment-list/expand-collapse-button';
 import { TreatmentListItem } from '@/components/pages/_app/dashboard/popular-treatments-section/treatment-list/treatment-list-item';
 import type { TreatmentItem } from '@/hooks/pages/_app/dashboard/popular-treatments-section';

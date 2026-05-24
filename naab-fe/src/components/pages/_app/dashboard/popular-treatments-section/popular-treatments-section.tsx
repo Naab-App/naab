@@ -1,9 +1,7 @@
-import { useMemo, useState } from 'react';
 import { ChartPolarIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { TreatmentList } from '@/components/pages/_app/dashboard/popular-treatments-section/treatment-list';
-import { VISIBLE_ITEM_COUNT_COLLAPSED } from '@/components/pages/_app/dashboard/popular-treatments-section/treatment-list/constants';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   Empty,
@@ -13,7 +11,6 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import { usePopularTreatmentsSection } from '@/hooks/pages/_app/dashboard/popular-treatments-section';
 import { cn } from '@/utils/common/cn';
 
@@ -22,24 +19,16 @@ const FADE_TRANSITION = { duration: 0.2, ease: 'easeInOut' } as const;
 export function PopularTreatmentsSection() {
   const { t } = useTranslation();
   const popularTreatmentsSection = usePopularTreatmentsSection();
-  const [isExpanded, setIsExpanded] = useState(false);
-  const { bindPress } = useMouseImmediatePress();
-  const expandTogglePress = useMemo(
-    () => bindPress(() => setIsExpanded((prev) => !prev)),
-    [bindPress]
-  );
-
-  const hasExpandableItems =
-    popularTreatmentsSection.treatments.length > VISIBLE_ITEM_COUNT_COLLAPSED;
-  const isClickable =
-    !popularTreatmentsSection.isLoading &&
-    !popularTreatmentsSection.isEmpty &&
-    hasExpandableItems;
 
   return (
     <Card
-      className={cn('w-full select-none', isClickable && 'cursor-pointer')}
-      {...(isClickable ? expandTogglePress : {})}
+      className={cn(
+        'w-full select-none',
+        popularTreatmentsSection.isExpandClickable && 'cursor-pointer'
+      )}
+      {...(popularTreatmentsSection.isExpandClickable
+        ? popularTreatmentsSection.expandTogglePress
+        : {})}
     >
       <CardHeader className="flex flex-row items-center justify-between p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0">
@@ -100,7 +89,7 @@ export function PopularTreatmentsSection() {
             >
               <TreatmentList
                 treatments={popularTreatmentsSection.treatments}
-                isExpanded={isExpanded}
+                isExpanded={popularTreatmentsSection.isExpanded}
               />
             </motion.div>
           )}

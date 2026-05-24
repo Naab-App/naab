@@ -2,22 +2,19 @@ import { useEffect } from 'react';
 import { getHotkeyManager } from '@tanstack/hotkeys';
 import { hasBlockingConnectionIssue } from '@/hooks/core/online-status';
 import { useDialogsStore } from '@/stores/dialogs/store';
+import {
+  getKeyboardEventTarget,
+  isTextLikeKeyboardElement
+} from '@/utils/common/keyboard-event-target';
 
-function getEventTarget(event: KeyboardEvent): HTMLElement | null {
-  return event.target instanceof HTMLElement
-    ? event.target
-    : document.activeElement instanceof HTMLElement
-      ? document.activeElement
-      : null;
+function releaseEnterPressedOnKeyUp(event: KeyboardEvent) {
+  if (event.key === 'Enter') {
+    useDialogsStore.getState().setEnterPressed(false);
+  }
 }
 
-function isTextLikeElement(element: HTMLElement | null) {
-  return (
-    !!element &&
-    (element.tagName === 'TEXTAREA' ||
-      element.isContentEditable ||
-      !!element.closest?.('[contenteditable="true"], [role="textbox"]'))
-  );
+function releaseEnterPressed() {
+  useDialogsStore.getState().setEnterPressed(false);
 }
 
 export function useDialogSubmitHotkey() {
@@ -27,10 +24,6 @@ export function useDialogSubmitHotkey() {
 
   useEffect(() => {
     if (!hasSubmitHandlers) return;
-
-    const clearEnterPressed = () => {
-      useDialogsStore.getState().setEnterPressed(false);
-    };
 
     const hotkey = getHotkeyManager().register(
       'Enter',
@@ -42,15 +35,13 @@ export function useDialogSubmitHotkey() {
         const store = useDialogsStore.getState();
         if (store.isEnterPressed) return;
 
+        const target = getKeyboardEventTarget(event);
         if (
-          isTextLikeElement(getEventTarget(event)) &&
+          isTextLikeKeyboardElement(target) &&
           !(event.ctrlKey || event.metaKey)
         ) {
           return;
         }
-
-        const topHandler = store.getTopSubmitHandler();
-        if (!topHandler || topHandler.isDisabled?.()) return;
 
         if (store.triggerTopSubmit()) {
           event.preventDefault();
@@ -60,17 +51,13 @@ export function useDialogSubmitHotkey() {
       { ignoreInputs: false, preventDefault: false, stopPropagation: false }
     );
 
-    const handleKeyUp = (event: KeyboardEvent) => {
-      if (event.key === 'Enter') clearEnterPressed();
-    };
-
-    window.addEventListener('keyup', handleKeyUp, true);
-    window.addEventListener('blur', clearEnterPressed);
+    window.addEventListener('keyup', releaseEnterPressedOnKeyUp, true);
+    window.addEventListener('blur', releaseEnterPressed);
 
     return () => {
       hotkey.unregister();
-      window.removeEventListener('keyup', handleKeyUp, true);
-      window.removeEventListener('blur', clearEnterPressed);
+      window.removeEventListener('keyup', releaseEnterPressedOnKeyUp, true);
+      window.removeEventListener('blur', releaseEnterPressed);
     };
   }, [hasSubmitHandlers]);
 }

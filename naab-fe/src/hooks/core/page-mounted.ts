@@ -1,22 +1,24 @@
+import { useShallow } from 'zustand/react/shallow';
 import { usePageCapabilitiesStore } from '@/stores/page-capabilities';
 
-type PageMountCountKey =
-  | 'dataTableMountCount'
-  | 'bigCalendarMountCount'
-  | 'teethDiagramMountCount';
+type PageCapabilitiesState = ReturnType<
+  typeof usePageCapabilitiesStore.getState
+>;
 
-function usePageMounted(key: PageMountCountKey): boolean {
-  return usePageCapabilitiesStore((state) => state[key] > 0);
+export interface PageMountVisibility {
+  isTablePage: boolean;
+  isBigCalendarPage: boolean;
+  isTeethDiagramPage: boolean;
 }
 
-export function useIsTablePage(): boolean {
-  return usePageMounted('dataTableMountCount');
-}
+const selectPageMountVisibility = (
+  state: PageCapabilitiesState
+): PageMountVisibility => ({
+  isTablePage: state.dataTableMountCount > 0,
+  isBigCalendarPage: state.bigCalendarMountCount > 0,
+  isTeethDiagramPage: state.teethDiagramMountCount > 0
+});
 
-export function useIsBigCalendarPage(): boolean {
-  return usePageMounted('bigCalendarMountCount');
-}
-
-export function useIsTeethDiagramPage(): boolean {
-  return usePageMounted('teethDiagramMountCount');
+export function usePageMountVisibility(): PageMountVisibility {
+  return usePageCapabilitiesStore(useShallow(selectPageMountVisibility));
 }

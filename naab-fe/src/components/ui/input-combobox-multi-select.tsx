@@ -2,6 +2,7 @@ import {
   type Dispatch,
   type FocusEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   type SetStateAction,
   useCallback,
@@ -20,13 +21,15 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
-import { useDropdownListNavigation } from '@/hooks/common/dropdown-list-navigation';
+import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 import {
   focusAutoFocusTarget,
   resolveAutoFocus
 } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
+
+const TAG_SELECTOR = '[data-input-combobox-multi-select-tag]';
 
 export interface InputComboboxMultiSelectRenderTagContext {
   onRemove: () => void;
@@ -38,17 +41,12 @@ export interface InputComboboxMultiSelectRenderOptionContext {
   isUnderSlab: boolean;
 }
 
-export interface InputComboboxMultiSelectPropsHook<T> {
+export interface InputComboboxMultiSelectProps<T> {
   items: T[];
   selectedIds: string[];
   onSelectedIdsChange: Dispatch<SetStateAction<string[]>>;
   getItemId: (item: T) => string;
   getSearchableText?: (item: T) => string;
-}
-
-export interface InputComboboxMultiSelectProps<
-  T
-> extends InputComboboxMultiSelectPropsHook<T> {
   placeholder: string;
   emptyLabel: string;
   noMatchLabel: string;
@@ -63,9 +61,7 @@ export interface InputComboboxMultiSelectProps<
   ) => ReactNode;
 }
 
-export function getInputComboboxMultiSelectDefaultSearchableText<T>(
-  item: T
-): string {
+function getDefaultSearchableText<T>(item: T): string {
   if (item && typeof item === 'object' && 'name' in item) {
     const name = item.name;
     if (typeof name === 'string') return name;
@@ -74,10 +70,14 @@ export function getInputComboboxMultiSelectDefaultSearchableText<T>(
   return '';
 }
 
-export function useInputComboboxMultiSelect<T>(
-  props: InputComboboxMultiSelectPropsHook<T>
-) {
+function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
   const {
+    placeholder,
+    emptyLabel,
+    noMatchLabel,
+    disabled,
+    renderTag,
+    renderOption,
     items,
     selectedIds,
     onSelectedIdsChange,
@@ -85,13 +85,17 @@ export function useInputComboboxMultiSelect<T>(
     getSearchableText: getSearchableTextProp
   } = props;
 
-  const getSearchableText =
-    getSearchableTextProp ?? getInputComboboxMultiSelectDefaultSearchableText;
+  const getSearchableText = getSearchableTextProp ?? getDefaultSearchableText;
+  const touchScreen = useTouchScreen();
+  const shouldAutoFocusSearch = resolveAutoFocus(true);
 
   const [search, setSearch] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const popoverPanelRef = useRef<HTMLDivElement | null>(null);
+  const [listContainerElement, setListContainerElement] =
+    useState<HTMLDivElement | null>(null);
 
   const selectedItems = useMemo(
     () => items.filter((item) => selectedIds.includes(getItemId(item))),
@@ -107,46 +111,29 @@ export function useInputComboboxMultiSelect<T>(
     );
   }, [items, search, getSearchableText]);
 
+  const focusSearchInput = useCallback(() => {
+    requestAnimationFrame(() => focusAutoFocusTarget(inputRef.current));
+  }, []);
+
   const toggle = useCallback(
     (id: string) => {
-      onSelectedIdsChange((previous: string[]) =>
+      onSelectedIdsChange((previous) =>
         previous.includes(id)
           ? previous.filter((x) => x !== id)
           : [...previous, id]
       );
       setSearch('');
-      requestAnimationFrame(() => focusAutoFocusTarget(inputRef.current));
+      focusSearchInput();
     },
-    [onSelectedIdsChange]
+    [onSelectedIdsChange, focusSearchInput]
   );
 
   const remove = useCallback(
     (id: string) => {
-      onSelectedIdsChange((previous: string[]) =>
-        previous.filter((x) => x !== id)
-      );
-      requestAnimationFrame(() => focusAutoFocusTarget(inputRef.current));
+      onSelectedIdsChange((previous) => previous.filter((x) => x !== id));
+      focusSearchInput();
     },
-    [onSelectedIdsChange]
-  );
-
-  const handleKeyDown = useCallback(
-    (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOpen(false);
-        setSearch('');
-        inputRef.current?.blur();
-      }
-      if (
-        event.key === 'Backspace' &&
-        search === '' &&
-        selectedItems.length > 0
-      ) {
-        const lastSelected = selectedItems[selectedItems.length - 1];
-        if (lastSelected) remove(getItemId(lastSelected));
-      }
-    },
-    [search, selectedItems, remove, getItemId]
+    [onSelectedIdsChange, focusSearchInput]
   );
 
   const handleOpenChange = useCallback((open: boolean) => {
@@ -154,87 +141,110 @@ export function useInputComboboxMultiSelect<T>(
     if (!open) setSearch('');
   }, []);
 
-  const handleContainerClick = useCallback(
-    (event: React.MouseEvent) => {
-      event.preventDefault();
-      if (!isOpen) setIsOpen(true);
-      inputRef.current?.focus();
-    },
-    [isOpen]
-  );
+  const closeCombobox = useCallback(() => {
+    handleOpenChange(false);
+    inputRef.current?.blur();
+  }, [handleOpenChange]);
 
-  const focusInput = useCallback(() => {
+  const handleContainerClick = useCallback((event: MouseEvent) => {
+    event.preventDefault();
     setIsOpen(true);
+    inputRef.current?.focus();
   }, []);
 
-  return {
-    search,
-    setSearch,
-    isOpen,
-    inputRef,
-    containerRef,
-    selectedItems,
-    filteredItems,
-    selectedIds,
-    toggle,
-    remove,
-    handleKeyDown,
-    handleOpenChange,
-    handleContainerClick,
-    focusInput,
-    getItemId
-  };
-}
+  const handleInputKeyDown = useCallback(
+    (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        closeCombobox();
+        return;
+      }
 
-function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
-  const {
-    placeholder,
-    emptyLabel,
-    noMatchLabel,
-    disabled,
-    renderTag,
-    renderOption,
-    ...comboboxOptions
-  } = props;
-
-  const touchScreen = useTouchScreen();
-  const shouldAutoFocusSearch = resolveAutoFocus(true);
-  const c = useInputComboboxMultiSelect(comboboxOptions);
-  const [listContainerElement, setListContainerElement] =
-    useState<HTMLDivElement | null>(null);
-  const popoverPanelRef = useRef<HTMLDivElement | null>(null);
-
-  const handleListContainerRef = useCallback((node: HTMLDivElement | null) => {
-    setListContainerElement(node);
-  }, []);
-
-  const handleOptionSelect = useCallback(
-    (item: T) => {
-      c.toggle(c.getItemId(item));
+      if (
+        event.key === 'Backspace' &&
+        search === '' &&
+        selectedItems.length > 0
+      ) {
+        remove(getItemId(selectedItems[selectedItems.length - 1]!));
+      }
     },
-    [c]
+    [closeCombobox, search, selectedItems, remove, getItemId]
   );
 
-  const handleNavigationClose = useCallback(() => {
-    c.handleOpenChange(false);
-    c.inputRef.current?.blur();
-  }, [c]);
-
-  const listNavigation = useDropdownListNavigation<T>({
-    isOpen: c.isOpen,
-    resetKey: c.search,
-    items: c.filteredItems,
-    getItemKey: c.getItemId,
+  const listNavigation = useFloatingListHighlight<T>({
+    isOpen,
+    resetKey: search,
+    items: filteredItems,
+    getItemKey: getItemId,
     listContainerElement,
     stopPropagationOnSelect: true,
-    onSelect: handleOptionSelect,
-    onClose: handleNavigationClose
+    onSelect: (item) => toggle(getItemId(item)),
+    onClose: closeCombobox
   });
 
-  const getOptionLabel = (item: T) =>
-    comboboxOptions.getSearchableText
-      ? comboboxOptions.getSearchableText(item)
-      : getInputComboboxMultiSelectDefaultSearchableText(item);
+  const handleSearchKeyDown = useCallback(
+    (event: KeyboardEvent<HTMLInputElement>) => {
+      if (!listNavigation.handleKeyDown(event)) {
+        handleInputKeyDown(event);
+      }
+    },
+    [listNavigation, handleInputKeyDown]
+  );
+
+  const handleComboboxInputBlur = useCallback(() => {
+    if (disabled) return;
+
+    requestAnimationFrame(() => {
+      const active = document.activeElement;
+      if (
+        active instanceof Node &&
+        (containerRef.current?.contains(active) ||
+          popoverPanelRef.current?.contains(active))
+      ) {
+        return;
+      }
+      handleOpenChange(false);
+    });
+  }, [disabled, handleOpenChange]);
+
+  const handleTagStripFocusCapture = useCallback(
+    (event: FocusEvent<HTMLDivElement>) => {
+      if (disabled || !isOpen) return;
+
+      const target = event.target;
+      if (target instanceof Element && target.closest(TAG_SELECTOR)) {
+        handleOpenChange(false);
+      }
+    },
+    [disabled, isOpen, handleOpenChange]
+  );
+
+  const handleTagStripKeyDownCapture = useCallback(
+    (event: KeyboardEvent<HTMLDivElement>) => {
+      if (
+        event.key !== 'Enter' ||
+        disabled ||
+        event.repeat ||
+        event.nativeEvent.isComposing
+      ) {
+        return;
+      }
+
+      const el = event.target;
+      if (!(el instanceof Element)) return;
+
+      const strip = el.closest(TAG_SELECTOR);
+      if (!strip) return;
+
+      event.preventDefault();
+      event.stopPropagation();
+
+      const id = strip.getAttribute('data-tag-id');
+      if (id != null) remove(id);
+    },
+    [disabled, remove]
+  );
+
+  const emptyMessage = items.length === 0 ? emptyLabel : noMatchLabel;
 
   const defaultRenderOption = (
     item: T,
@@ -246,13 +256,13 @@ function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
       className={cn(
         'flex min-w-0 w-full cursor-pointer items-center gap-2 rounded-sm bg-transparent px-2 py-2.5 text-sm outline-hidden select-none transition-[color] duration-200 overflow-hidden',
         'text-text-secondary [&_span]:text-inherit',
-        ctx.selected && 'text-text-primary',
-        ctx.isUnderSlab && 'text-secondary-foreground',
-        ctx.selected && ctx.isUnderSlab && 'text-secondary-foreground'
+        ctx.isUnderSlab
+          ? 'text-secondary-foreground'
+          : ctx.selected && 'text-text-primary'
       )}
     >
       <TruncateText as="span" className="min-w-0 flex-1 text-start">
-        {getOptionLabel(item)}
+        {getSearchableText(item)}
       </TruncateText>
       {ctx.selected && (
         <CheckIcon
@@ -265,99 +275,11 @@ function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
 
   const renderOptionRow = renderOption ?? defaultRenderOption;
 
-  const handleOpenChange = useCallback(
-    (open: boolean) => {
-      c.handleOpenChange(open);
-    },
-    [c]
-  );
-
-  const handleTagStripFocusCapture = useCallback(
-    (event: FocusEvent<HTMLDivElement>) => {
-      if (disabled || !c.isOpen) {
-        return;
-      }
-
-      const next = event.target;
-      if (!(next instanceof Element)) {
-        return;
-      }
-
-      if (next.closest('[data-input-combobox-multi-select-tag]')) {
-        handleOpenChange(false);
-      }
-    },
-    [disabled, c.isOpen, handleOpenChange]
-  );
-
-  const handleTagStripKeyDownCapture = useCallback(
-    (event: KeyboardEvent<HTMLDivElement>) => {
-      if (event.key !== 'Enter' || disabled || event.repeat) {
-        return;
-      }
-
-      if (event.nativeEvent.isComposing) {
-        return;
-      }
-
-      const el = event.target;
-      if (!(el instanceof Element)) {
-        return;
-      }
-
-      const strip = el.closest('[data-input-combobox-multi-select-tag]');
-      if (!strip) {
-        return;
-      }
-
-      event.preventDefault();
-      event.stopPropagation();
-
-      const raw = strip.getAttribute('data-tag-id');
-      if (raw == null) {
-        return;
-      }
-
-      c.remove(raw);
-    },
-    [disabled, c]
-  );
-
-  const handleComboboxInputBlur = useCallback(() => {
-    if (disabled) {
-      return;
-    }
-
-    requestAnimationFrame(() => {
-      const active = document.activeElement;
-      if (active instanceof Node) {
-        if (c.containerRef.current?.contains(active)) {
-          return;
-        }
-        if (popoverPanelRef.current?.contains(active)) {
-          return;
-        }
-      }
-      handleOpenChange(false);
-    });
-  }, [disabled, c.containerRef, handleOpenChange]);
-
-  const handleSearchKeyDown = useCallback(
-    (event: KeyboardEvent<HTMLInputElement>) => {
-      if (listNavigation.handleKeyDown(event)) {
-        return;
-      }
-
-      c.handleKeyDown(event);
-    },
-    [c, listNavigation]
-  );
-
   return (
-    <Popover open={c.isOpen} onOpenChange={handleOpenChange}>
+    <Popover open={isOpen} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
         <div
-          ref={c.containerRef}
+          ref={containerRef}
           role="combobox"
           className={cn(
             'flex min-h-10 min-w-0 w-full cursor-text flex-wrap items-center gap-1.5 overflow-hidden rounded-lg border border-border-default bg-background-base px-2.5 py-1.5 text-start text-sm',
@@ -366,17 +288,17 @@ function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
             'focus-within:border-border-dark focus-within:hover:bg-background-base',
             disabled && 'pointer-events-none opacity-50'
           )}
-          onClick={c.handleContainerClick}
+          onClick={handleContainerClick}
         >
           <input
-            ref={c.inputRef}
+            ref={inputRef}
             type="text"
-            value={c.search}
-            onChange={(event) => c.setSearch(event.target.value)}
-            onFocus={c.focusInput}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            onFocus={() => setIsOpen(true)}
             onBlur={handleComboboxInputBlur}
             onKeyDown={handleSearchKeyDown}
-            placeholder={c.selectedItems.length > 0 ? '' : placeholder}
+            placeholder={selectedItems.length > 0 ? '' : placeholder}
             disabled={disabled}
             className="order-2 min-w-0 flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
           />
@@ -385,8 +307,8 @@ function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
             onFocusCapture={handleTagStripFocusCapture}
             onKeyDownCapture={handleTagStripKeyDownCapture}
           >
-            {c.selectedItems.map((item) => {
-              const id = c.getItemId(item);
+            {selectedItems.map((item) => {
+              const id = getItemId(item);
 
               return (
                 <span
@@ -396,7 +318,7 @@ function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
                   className="inline-flex max-w-full min-w-0"
                 >
                   {renderTag(item, {
-                    onRemove: () => c.remove(id)
+                    onRemove: () => remove(id)
                   })}
                 </span>
               );
@@ -422,8 +344,8 @@ function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
             />
             <input
               type="text"
-              value={c.search}
-              onChange={(event) => c.setSearch(event.target.value)}
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
               onBlur={handleComboboxInputBlur}
               onKeyDown={handleSearchKeyDown}
               placeholder={placeholder}
@@ -432,7 +354,7 @@ function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
             />
           </div>
           <div
-            ref={handleListContainerRef}
+            ref={setListContainerElement}
             onWheel={(event) => event.stopPropagation()}
             className="relative isolate max-h-56 min-h-0 flex-1 scroll-py-2 overflow-y-auto overflow-x-hidden overscroll-contain px-2 py-2"
           >
@@ -441,37 +363,33 @@ function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
               slab={listNavigation.slabHighlight}
               show={!touchScreen.hasTouchCapability}
             >
-              {c.filteredItems.length === 0 ? (
+              {filteredItems.length === 0 ? (
                 <p className="py-4 text-center text-sm text-text-secondary">
-                  {comboboxOptions.items.length === 0
-                    ? emptyLabel
-                    : noMatchLabel}
+                  {emptyMessage}
                 </p>
               ) : (
-                <>
-                  {c.filteredItems.map((item, index) => {
-                    const id = c.getItemId(item);
-                    const isSelected = c.selectedIds.includes(id);
+                filteredItems.map((item, index) => {
+                  const id = getItemId(item);
+                  const isSelected = selectedIds.includes(id);
 
-                    return (
-                      <FloatingListHighlightItem
-                        key={id}
-                        itemKey={id}
-                        onRequestHighlight={() => {
-                          listNavigation.requestHighlightForIndex(index);
-                        }}
-                      >
-                        {({ isHighlighted }) =>
-                          renderOptionRow(item, {
-                            selected: isSelected,
-                            onSelect: () => c.toggle(id),
-                            isUnderSlab: isHighlighted
-                          })
-                        }
-                      </FloatingListHighlightItem>
-                    );
-                  })}
-                </>
+                  return (
+                    <FloatingListHighlightItem
+                      key={id}
+                      itemKey={id}
+                      onRequestHighlight={() => {
+                        listNavigation.requestHighlightForIndex(index);
+                      }}
+                    >
+                      {({ isHighlighted }) =>
+                        renderOptionRow(item, {
+                          selected: isSelected,
+                          onSelect: () => toggle(id),
+                          isUnderSlab: isHighlighted
+                        })
+                      }
+                    </FloatingListHighlightItem>
+                  );
+                })
               )}
             </FloatingListHighlightLayer>
           </div>

@@ -1,36 +1,12 @@
 import { api as convexApi } from '@/lib/convex/api';
 import { convexQueryOptions } from '@/lib/convex/query-options';
-import { floorTimestampToIntervalMs } from '@/utils/common/floor-timestamp-to-interval';
-
-const MINUTES_TO_MS = 60 * 1000;
+import { floorTimestampToIntervalMs } from '@naab/shared/time';
+import { getDashboardTodayVisitsQueryParams } from '@/utils/pages/_app/dashboard/get-dashboard-today-visits-reference-timestamp';
 
 interface BuildDashboardWarmupQuerySpecsOptions {
   nowMs?: number;
   timezoneOffsetMinutes?: number;
   branchId?: string;
-}
-
-function getDashboardTodayVisitsParams(
-  nowMs: number,
-  timezoneOffsetMinutes: number
-) {
-  const localNow = nowMs - timezoneOffsetMinutes * MINUTES_TO_MS;
-  const localDate = new Date(localNow);
-
-  return {
-    referenceTimestamp:
-      Date.UTC(
-        localDate.getUTCFullYear(),
-        localDate.getUTCMonth(),
-        localDate.getUTCDate(),
-        12,
-        0,
-        0,
-        0
-      ) +
-      timezoneOffsetMinutes * MINUTES_TO_MS,
-    timezoneOffsetMinutes
-  };
 }
 
 export function buildDashboardWarmupQuerySpecs(
@@ -56,7 +32,7 @@ export function buildDashboardWarmupQuerySpecs(
     ),
     convexQueryOptions(
       convexApi.dashboard.getTodayVisits,
-      getDashboardTodayVisitsParams(nowMs, timezoneOffsetMinutes)
+      getDashboardTodayVisitsQueryParams(nowMs, timezoneOffsetMinutes)
     ),
     convexQueryOptions(convexApi.dashboard.listPatients, {})
   ];

@@ -1,12 +1,14 @@
 import type { Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
 import { AppError, ERROR_CODES } from '../../lib/errors';
-import { now } from '../clinical/common';
+import { now } from '../../lib/time';
 import { syncPaymentFactForPayment } from '../financialAggregates';
 import { appendLedgerEntry } from './ledger';
 
+type WriteCtx = Pick<MutationCtx, 'db'>;
+
 export async function applyLifoRefund(
-  ctx: Pick<MutationCtx, 'db'>,
+  ctx: WriteCtx,
   clinicId: Id<'clinics'>,
   invoiceId: Id<'invoices'>,
   refundAmount: number,
@@ -15,29 +17,23 @@ export async function applyLifoRefund(
   userId: Id<'users'>
 ) {
   if (refundAmount <= 0) {
-    return [];
-  }
-
-  const invoice = await ctx.db.get(invoiceId);
-  if (!invoice || invoice.clinicId !== clinicId) {
-    throw new AppError(ERROR_CODES.INVOICE_NOT_FOUND);
+    return;
   }
 
   const payments = await ctx.db
     .query('payments')
     .withIndex('by_invoice', (q) => q.eq('invoiceId', invoiceId))
     .collect();
-  const ordered = [...payments].sort((left, right) => {
-    if (left.paidAt !== right.paidAt) {
-      return right.paidAt - left.paidAt;
-    }
-
-    return right._creationTime - left._creationTime;
-  });
+  payments.sort((left, right) =>
+    right.paidAt !== left.paidAt
+      ? right.paidAt - left.paidAt
+      : right._creationTime - left._creationTime
+  );
 
   let remaining = refundAmount;
-  const refundIds: Id<'paymentRefunds'>[] = [];
-  for (const payment of ordered) {
+  const createdAt = now();
+
+  for (const payment of payments) {
     if (remaining <= 0) {
       break;
     }
@@ -46,7 +42,7 @@ export async function applyLifoRefund(
     }
 
     const take = Math.min(remaining, payment.effectiveAmount);
-    const createdAt = now();
+    const effectiveAmount = payment.effectiveAmount - take;
     const refundId = await ctx.db.insert('paymentRefunds', {
       clinicId,
       invoiceId,
@@ -58,16 +54,9 @@ export async function applyLifoRefund(
       userId,
       createdAt
     });
-    refundIds.push(refundId);
 
-    await ctx.db.patch(payment._id, {
-      effectiveAmount: payment.effectiveAmount - take
-    });
-    const updatedPayment = await ctx.db.get(payment._id);
-    if (updatedPayment) {
-      await syncPaymentFactForPayment(ctx, updatedPayment);
-    }
-
+    await ctx.db.patch(payment._id, { effectiveAmount });
+    await syncPaymentFactForPayment(ctx, { ...payment, effectiveAmount });
     await appendLedgerEntry(
       ctx,
       clinicId,
@@ -78,13 +67,10 @@ export async function applyLifoRefund(
       refundId,
       userId
     );
-
     remaining -= take;
   }
 
   if (remaining > 0) {
     throw new AppError(ERROR_CODES.LEDGER_INCONSISTENCY);
   }
-
-  return refundIds;
 }

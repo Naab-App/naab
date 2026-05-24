@@ -4,6 +4,7 @@ import type {
 } from '@/@types/common/data-table';
 import type { ExportJobResponse } from '@/lib/convex/data/reports';
 import { DownloadSimpleIcon } from '@phosphor-icons/react';
+import type { TFunction } from 'i18next';
 import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
 
 interface CreateReportsRowActionsParams {
@@ -11,37 +12,33 @@ interface CreateReportsRowActionsParams {
   downloadingExportId: string | null;
   downloadSuccessExportId: string | null;
   onDownload: (exportJob: ExportJobResponse) => void;
-  t: (key: string) => string;
+  t: TFunction;
 }
 
 export function createReportsRowActions(
   params: CreateReportsRowActionsParams
 ): DataTableRowAction<ExportJobResponse>[] {
-  const canDownload = params.exportJob.status === 'completed';
-  const isDownloading = params.downloadingExportId === params.exportJob.id;
+  if (params.exportJob.status !== 'completed') {
+    return [];
+  }
+
+  const exportJobId = params.exportJob.id;
+  const isDownloading = params.downloadingExportId === exportJobId;
+  const isDownloadSuccess = params.downloadSuccessExportId === exportJobId;
   const downloadInlineVariant: DataTableInlineButtonVariant | undefined =
-    params.downloadSuccessExportId === params.exportJob.id
-      ? 'success'
-      : undefined;
+    isDownloadSuccess ? 'success' : undefined;
 
   return [
-    ...(canDownload
-      ? [
-          {
-            key: 'download',
-            label: params.t('reports.actions.download'),
-            icon: DownloadSimpleIcon,
-            disabled: isDownloading,
-            inlineButtonVariant: downloadInlineVariant,
-            inlineButtonClassName:
-              downloadInlineVariant === 'success'
-                ? COPY_CONTROL_TRANSITION_CLASSNAME
-                : undefined,
-            onClick: (exportJob: ExportJobResponse) => {
-              params.onDownload(exportJob);
-            }
-          }
-        ]
-      : [])
+    {
+      key: 'download',
+      label: params.t('reports.actions.download'),
+      icon: DownloadSimpleIcon,
+      disabled: isDownloading,
+      inlineButtonVariant: downloadInlineVariant,
+      inlineButtonClassName: isDownloadSuccess
+        ? COPY_CONTROL_TRANSITION_CLASSNAME
+        : undefined,
+      onClick: params.onDownload
+    }
   ];
 }

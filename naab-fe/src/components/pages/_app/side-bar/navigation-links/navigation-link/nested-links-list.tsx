@@ -1,12 +1,13 @@
-import { type CSSProperties, memo } from 'react';
+import { memo } from 'react';
 import type { NestedLink } from '@/@types/pages/_app/side-bar/navigation-links/navigation-link/nested-links-list';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stable';
 import { TruncateText } from '@/components/common/truncate-text';
-import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/navigation-link';
 import { buttonVariants } from '@/components/ui/button';
-import { useDirection } from '@/hooks/common/direction';
+import { useNestedLinksList } from '@/hooks/pages/_app/side-bar/navigation-link/nested-links-list';
+import { NESTED_LINK_PRELOAD_DELAY_MS } from '@/hooks/pages/_app/side-bar/navigation-link/nested-links-list.logic';
 import { cn } from '@/utils/common/cn';
+import { isRoutePathActive } from '@/utils/core/pathname';
 
 interface NestedLinksListProps {
   links: NestedLink[];
@@ -21,10 +22,6 @@ interface NestedLinksListProps {
     event: React.MouseEvent<HTMLAnchorElement>,
     childHref: string
   ) => void;
-}
-
-interface NestedLinksListTransitionOptions {
-  shouldAnimate: boolean;
 }
 
 interface NestedLinkItemProps {
@@ -49,37 +46,6 @@ interface NestedLinkLabelProps {
   label: string;
   isSidebarOpen: boolean;
   labelTransitionClassName: string;
-}
-
-const ROW_EASE = 'cubic-bezier(0.4, 0, 0.2, 1)';
-const ROW_MS = 400;
-const EDGE_MS = 300;
-const LABEL_TRANSITION_CLASS_NAME =
-  'transition-[opacity,width,margin] duration-300';
-const NESTED_LINK_PRELOAD_DELAY_MS = 80;
-const GUTTER_TRANSITION = [
-  `margin-inline-start ${EDGE_MS}ms ${ROW_EASE}`,
-  `margin-top ${EDGE_MS}ms ${ROW_EASE}`
-].join(', ');
-const CONTENT_PAD_TRANSITION = `padding-inline-start ${EDGE_MS}ms ${ROW_EASE}`;
-
-function resolveNestedLinksListTransitions(
-  options: NestedLinksListTransitionOptions
-) {
-  const isInstant = !options.shouldAnimate;
-
-  return {
-    isInstant,
-    rowTransition: isInstant
-      ? 'none'
-      : `grid-template-rows ${ROW_MS}ms ${ROW_EASE}`,
-    gutterTransition: GUTTER_TRANSITION,
-    contentPadTransition: CONTENT_PAD_TRANSITION,
-    lineOpacityTransition: isInstant
-      ? 'none'
-      : `opacity ${EDGE_MS}ms ${ROW_EASE}`,
-    labelTransitionClassName: LABEL_TRANSITION_CLASS_NAME
-  };
 }
 
 const NestedLinkIcon = memo(function NestedLinkIcon(
@@ -111,7 +77,8 @@ const NestedLinkItem = memo(function NestedLinkItem(
   props: NestedLinkItemProps
 ) {
   const isChildLinkActive = useRouterState({
-    select: (state) => isPathActive(state.location.pathname, props.child.href)
+    select: (state) =>
+      isRoutePathActive(state.location.pathname, props.child.href)
   });
 
   const nestedLink = (
@@ -167,59 +134,36 @@ const NestedLinkItem = memo(function NestedLinkItem(
 });
 
 function NestedLinksListComponent(props: NestedLinksListProps) {
-  const direction = useDirection();
-  const expanded = props.isExpanded;
-  const edgeSpacingVisible = props.isSidebarOpen;
-  const edgeVisible = expanded && edgeSpacingVisible;
-  const transitions = resolveNestedLinksListTransitions({
+  const nestedLinksList = useNestedLinksList({
+    links: props.links,
+    isSidebarOpen: props.isSidebarOpen,
+    isExpanded: props.isExpanded,
     shouldAnimate: props.shouldAnimate
   });
 
-  const gutterStyle: CSSProperties = {
-    marginInlineStart: edgeSpacingVisible ? 14 : 0,
-    marginTop: 4,
-    transition: transitions.gutterTransition
-  };
-
-  const contentStyle: CSSProperties = {
-    paddingInlineStart: edgeSpacingVisible ? 8 : 0,
-    transition: transitions.contentPadTransition
-  };
-
-  const lineStyle: CSSProperties = {
-    opacity: edgeVisible ? 1 : 0,
-    transition: transitions.lineOpacityTransition,
-    backgroundColor: 'var(--color-border)',
-    boxShadow:
-      direction === 'rtl'
-        ? '-1px 0 6px rgba(0, 0, 0, 0.1)'
-        : '1px 0 6px rgba(0, 0, 0, 0.1)'
-  };
-
   return (
-    <div
-      className="grid min-h-0"
-      style={{
-        gridTemplateRows: expanded ? '1fr' : '0fr',
-        transition: transitions.rowTransition
-      }}
-    >
+    <div className="grid min-h-0" style={nestedLinksList.gridStyle}>
       <div className="min-h-0 overflow-hidden">
-        <div className="flex min-h-0 flex-row" style={gutterStyle}>
+        <div
+          className="flex min-h-0 flex-row"
+          style={nestedLinksList.gutterStyle}
+        >
           <div
             className="pointer-events-none w-px min-h-0 shrink-0 self-stretch rounded-full"
-            style={lineStyle}
+            style={nestedLinksList.lineStyle}
           />
           <div
             className="flex min-h-0 min-w-0 flex-1 flex-col gap-1 overflow-hidden"
-            style={contentStyle}
+            style={nestedLinksList.contentStyle}
           >
-            {props.links.map((child) => (
+            {nestedLinksList.links.map((child) => (
               <NestedLinkItem
                 key={child.href}
                 child={child}
-                isSidebarOpen={props.isSidebarOpen}
-                labelTransitionClassName={transitions.labelTransitionClassName}
+                isSidebarOpen={nestedLinksList.isSidebarOpen}
+                labelTransitionClassName={
+                  nestedLinksList.labelTransitionClassName
+                }
                 onChildMouseDown={props.onChildMouseDown}
                 onChildClick={props.onChildClick}
               />

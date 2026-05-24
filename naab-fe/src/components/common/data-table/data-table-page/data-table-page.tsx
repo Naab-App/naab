@@ -1,4 +1,3 @@
-import { memo } from 'react';
 import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
 import { DataTableActionBar } from '@/components/common/data-table/data-table-action-bar/data-table-action-bar';
 import { DataTablePageTable } from '@/components/common/data-table/data-table-page/data-table-page-table';
@@ -7,7 +6,7 @@ import { DataTableTabs } from '@/components/common/data-table/data-table-page/da
 import { useDataTablePage } from '@/hooks/common/data-table-page';
 import { cn } from '@/utils/common/cn';
 
-function DataTablePageInner<
+export function DataTablePage<
   TData,
   TValue = unknown,
   TTab extends string = string
@@ -19,7 +18,7 @@ function DataTablePageInner<
       className={cn(
         'flex flex-col h-full min-h-0 min-w-0 w-full overflow-hidden px-4 pb-0 md:pb-4',
         props.embedded && 'max-md:h-auto max-md:overflow-visible',
-        dataTablePage.containerClassName
+        props.containerClassName
       )}
     >
       <div className="shrink-0 min-w-0 w-full">
@@ -32,7 +31,7 @@ function DataTablePageInner<
       {dataTablePage.shouldRenderPagination && (
         <div
           className={cn(
-            'shrink-0 mt-auto transition-opacity duration-300 ease-out',
+            'shrink-0 mt-auto',
             dataTablePage.showLoading && 'pointer-events-none'
           )}
         >
@@ -42,7 +41,3 @@ function DataTablePageInner<
     </div>
   );
 }
-
-export const DataTablePage = memo(
-  DataTablePageInner
-) as typeof DataTablePageInner;

@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useMemo } from 'react';
+import { useLayoutEffect } from 'react';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Combobox } from '@/components/ui/combobox';
@@ -16,70 +16,45 @@ interface MultiSelectValueProps {
 }
 
 export function MultiSelectValue(props: MultiSelectValueProps) {
-  const options = props.options;
-  const value = props.value;
-  const onChange = props.onChange;
-
-  const baseSelection = useMemo(() => {
-    if (options.length === 0) {
-      return [];
-    }
-    if (value.length > 0) {
-      return value;
-    }
-
-    return [options[0].value];
-  }, [options, value]);
+  const firstOption = props.options[0];
 
   useLayoutEffect(() => {
-    if (options.length === 0) {
-      return;
+    if (firstOption && props.value.length === 0) {
+      props.onChange([firstOption.value]);
     }
-    if (value.length === 0) {
-      onChange([options[0].value]);
-    }
-  }, [value.length, options, onChange]);
+  }, [firstOption?.value, props.value.length, props.onChange]);
 
-  const selectedLabels = useMemo(
-    () =>
-      baseSelection
-        .map(
-          (selectedValue) =>
-            options.find((option) => option.value === selectedValue)?.label
-        )
-        .filter((v) => !!v),
-    [options, baseSelection]
-  );
-
-  const handleToggle = useCallback(
-    (optionValue: string) => {
-      if (options.length === 0) {
-        return;
-      }
-      const selection = value.length > 0 ? value : [options[0].value];
-      const newValue = selection.includes(optionValue)
-        ? selection.filter((selectedValue) => selectedValue !== optionValue)
-        : [...selection, optionValue];
-      if (newValue.length === 0) {
-        onChange([options[0].value]);
-      } else {
-        onChange(newValue);
-      }
-    },
-    [onChange, options, value]
-  );
-
-  const displayText = selectedLabels.join(', ');
-  const shouldAutoFocus = resolveAutoFocus(!!props.isFirstValueFocusTarget);
-
-  if (options.length === 0) {
+  if (!firstOption) {
     return null;
   }
 
+  const selection =
+    props.value.length > 0 ? props.value : [firstOption.value];
+  const shouldAutoFocus = resolveAutoFocus(!!props.isFirstValueFocusTarget);
+  const firstValueMark = shouldAutoFocus
+    ? ({ 'data-advanced-filter-first-value': '' } as const)
+    : {};
+  const displayText = selection
+    .map(
+      (selectedValue) =>
+        props.options.find((option) => option.value === selectedValue)?.label
+    )
+    .filter((label): label is string => Boolean(label))
+    .join(', ');
+
+  const handleToggle = (optionValue: string) => {
+    const current =
+      props.value.length > 0 ? props.value : [firstOption.value];
+    const next = current.includes(optionValue)
+      ? current.filter((selectedValue) => selectedValue !== optionValue)
+      : [...current, optionValue];
+    props.onChange(next.length === 0 ? [firstOption.value] : next);
+  };
+
   return (
     <Combobox
-      items={options}
-      selectedValues={baseSelection}
+      items={props.options}
+      selectedValues={selection}
       onItemSelect={(option) => handleToggle(option.value)}
       closeOnSelect={false}
       getItemValue={(option) => option.value}
@@ -99,9 +74,7 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
             VALUE_CONTROL_WIDTH_CLASS
           )}
           autoFocus={shouldAutoFocus}
-          {...(shouldAutoFocus
-            ? ({ 'data-advanced-filter-first-value': '' } as const)
-            : {})}
+          {...firstValueMark}
         >
           <TruncateText>{displayText}</TruncateText>
         </button>
@@ -109,7 +82,7 @@ export function MultiSelectValue(props: MultiSelectValueProps) {
       renderOption={(option) => (
         <>
           <Checkbox
-            checked={baseSelection.includes(option.value)}
+            checked={selection.includes(option.value)}
             className="pointer-events-none"
           />
           <TruncateText className="text-text-primary">

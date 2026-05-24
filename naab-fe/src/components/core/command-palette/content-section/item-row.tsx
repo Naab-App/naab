@@ -15,34 +15,33 @@ interface ItemRowProps {
 
 export function ItemRow(props: ItemRowProps) {
   const direction = useDirection();
-  const { itemRow } = props;
-  const Icon = itemRow.item.icon;
+  const { item, label, onIntent, onSelect } = props.itemRow;
+  const Icon = item.icon;
   const ChevronIcon = direction === 'rtl' ? CaretLeftIcon : CaretRightIcon;
 
   return (
     <Command.Item
-      value={itemRow.item.id}
-      onFocus={itemRow.onIntent}
-      onPointerEnter={itemRow.onIntent}
-      onSelect={itemRow.onSelect}
-      className="group flex items-center justify-between gap-x-3 rounded-lg px-3 py-3 text-md font-medium border border-transparent cursor-pointer data-[selected=true]:bg-secondary data-[selected=true]:border-[#0000000d]"
+      value={item.id}
+      onFocus={onIntent}
+      onPointerEnter={onIntent}
+      onSelect={onSelect}
+      className="group flex cursor-pointer items-center justify-between gap-x-3 rounded-lg border border-transparent px-3 py-3 text-md font-medium data-[selected=true]:border-[#0000000d] data-[selected=true]:bg-secondary"
     >
-      <span className="flex items-center gap-x-3 min-w-0">
-        <span className="flex shrink-0">
-          <Icon
-            className="size-5 text-text-secondary group-data-[selected=true]:text-secondary-foreground"
-            weight="duotone"
-          />
-        </span>
+      <span className="flex min-w-0 items-center gap-x-3">
+        <Icon
+          className="size-5 shrink-0 text-text-secondary group-data-[selected=true]:text-secondary-foreground"
+          weight="duotone"
+        />
         <TruncateText className="text-text-secondary group-data-[selected=true]:text-secondary-foreground">
-          {itemRow.label}
+          {label}
         </TruncateText>
       </span>
-      {itemRow.item.onOpenSubLevel && (
-        <span className="hidden md:flex shrink-0 text-text-tertiary group-data-[selected=true]:text-secondary-foreground">
-          <ChevronIcon className="size-4.5" weight="bold" />
-        </span>
-      )}
+      {item.onOpenSubLevel ? (
+        <ChevronIcon
+          className="hidden size-4.5 shrink-0 text-text-tertiary group-data-[selected=true]:text-secondary-foreground md:flex"
+          weight="bold"
+        />
+      ) : null}
     </Command.Item>
   );
 }

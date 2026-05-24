@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
 import type {
   StaffPageDentistRow,
   StaffPageMemberRow,
   StaffPagePendingRow
 } from '@/@types/pages/pages/_app/staff';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import type {
@@ -26,6 +28,11 @@ import {
   useStaff,
   useStaffColumns
 } from '@/hooks/pages/_app/staff';
+
+const STAFF_HIGHLIGHTED_ROW_CLASS_NAME =
+  '[&>td]:bg-primary/10 [&:hover>td]:bg-primary/10';
+
+export type StaffPageHook = ReturnType<typeof useStaffPage>;
 import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 const STAFF_SORT_MAPPING: ColumnSortMapping<StaffSortBy> = {
@@ -143,7 +150,7 @@ export function useStaffPage() {
     readStaffNotificationScrollTargetId
   );
   const staffColumns = useStaffColumns();
-  const staffFilterFields = useTableFilterFields(staffColumns, []);
+  const staffFilterFields = useTableFilterFields(staffColumns);
   const tableSort = useTableSort(STAFF_SORT_MAPPING);
 
   const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
@@ -291,19 +298,75 @@ export function useStaffPage() {
     staffHighlightTargetId
   ]);
 
+  const isSourceEmpty =
+    sourceMemberRowsQuery.data !== undefined &&
+    sourceMemberRowsQuery.data.length === 0;
+  const onRetry = useCallback(() => {
+    void memberRowsQuery.refetch();
+  }, [memberRowsQuery]);
+
+  const dataTablePageProps = useMemo(
+    (): DataTablePageProps<StaffMember, unknown, StaffTabFilter> => ({
+      tableId: 'staff',
+      columns: staff.columns,
+      data: staff.data,
+      isLoading: staff.isLoading,
+      isFetching: staff.isFetching,
+      tabs: staff.tabs,
+      action: staff.action,
+      actionPermission: {
+        allOf: [PERMISSIONS.STAFF_INVITE, PERMISSIONS.ROLES_READ]
+      },
+      rowActions: staff.rowActions,
+      labels: staff.labels,
+      isSourceEmpty,
+      isError: memberRowsQuery.isError,
+      onRetry,
+      tabFilter: staff.tabFilter,
+      onTabFilterChange: staff.handleTabFilterChange,
+      advancedFilters: tableFilters.advancedFilters,
+      onSearchChange: setSearch,
+      onRowClick: staff.onRowClick,
+      onRowHover: staff.onRowHover,
+      isRowClickable: staff.isRowClickable,
+      highlightedRowId,
+      highlightedRowClassName: STAFF_HIGHLIGHTED_ROW_CLASS_NAME,
+      instantHighlightedRowEntry: true,
+      onHighlightHandled: handleStaffHighlightHandled,
+      searchResetToken: highlightedRowId,
+      getRowId: (row) => row.memberId,
+      columnSortMapping: tableSort.columnSortMapping,
+      clientSortedColumnIds: ['status'],
+      onSortingChange: tableSort.onSortingChange,
+      manualTabFilter: true
+    }),
+    [
+      handleStaffHighlightHandled,
+      highlightedRowId,
+      isSourceEmpty,
+      memberRowsQuery.isError,
+      onRetry,
+      staff.action,
+      staff.columns,
+      staff.data,
+      staff.handleTabFilterChange,
+      staff.isFetching,
+      staff.isLoading,
+      staff.isRowClickable,
+      staff.labels,
+      staff.onRowClick,
+      staff.onRowHover,
+      staff.rowActions,
+      staff.tabFilter,
+      staff.tabs,
+      tableFilters.advancedFilters,
+      tableSort.columnSortMapping,
+      tableSort.onSortingChange
+    ]
+  );
+
   return {
     staff,
-    advancedFilters: tableFilters.advancedFilters,
-    onSearchChange: setSearch,
-    isSourceEmpty:
-      sourceMemberRowsQuery.data !== undefined &&
-      sourceMemberRowsQuery.data.length === 0,
-    isError: memberRowsQuery.isError,
-    onRetry: () => {
-      void memberRowsQuery.refetch();
-    },
-    highlightedRowId,
-    onHighlightHandled: handleStaffHighlightHandled,
-    tableSort
+    dataTablePageProps
   };
 }

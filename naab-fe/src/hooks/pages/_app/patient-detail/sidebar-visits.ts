@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
-import type { TreatmentPlanListItem } from '@/lib/convex/data/treatment-plans';
 import { hooks as treatmentPlansHooks } from '@/lib/convex/data/treatment-plans';
 import { isOptimisticTreatmentPlanId } from '@/lib/convex/data/treatment-plans/optimistics';
 import type { VisitListFilters, VisitResponse } from '@/lib/convex/data/visits';
@@ -14,11 +13,32 @@ import { useDirection } from '@/hooks/common/direction';
 import { useInvoicePermissions } from '@/hooks/common/invoice-permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
-import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
-import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import {
+  hasCollapsedTreatmentPlanIdsCache,
+  readCollapsedTreatmentPlanIds,
+  writeCollapsedTreatmentPlanIds
+} from '@/hooks/pages/_app/patient-detail/sidebar-visits/collapsed-plans-cache';
+import {
+  CREATED_TREATMENT_PLAN_VISIT_DURATION_MS,
+  TREATMENT_PLAN_HIGHLIGHT_MS,
+  VISIT_NOTIFICATION_HIGHLIGHT_MS,
+  VISITS_DRAWER_MODE_MAX_WIDTH_PX
+} from '@/hooks/pages/_app/patient-detail/sidebar-visits/constants';
+import {
+  buildFiltersFromSet,
+  isVisitVisibleUnderFilters
+} from '@/hooks/pages/_app/patient-detail/sidebar-visits/filters';
+import { buildSidebarListItems } from '@/hooks/pages/_app/patient-detail/sidebar-visits/sidebar-list-items';
+import type {
+  PendingDeleteTreatmentPlan,
+  SidebarListItem,
+  SidebarTreatmentPlanListItem,
+  SidebarVisitsPropsHook,
+  VisitFilter
+} from '@/hooks/pages/_app/patient-detail/sidebar-visits/types';
+import { getVisitCreatedTimestamp } from '@/hooks/pages/_app/patient-detail/sidebar-visits/visit-time';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
-import { parseNumeric } from '@/utils/common/currency';
 import {
   clearPatientTreatmentPlanHighlightId,
   clearPatientVisitHighlightId,
@@ -28,532 +48,11 @@ import {
   subscribeToPatientVisitHighlight
 } from '@/utils/core/notifications/patient-visit-highlight';
 
-type SidebarTreatmentPlanListItem = TreatmentPlanListItem & {
-  sortCreatedAt?: string;
-};
-
-type VisitFilter = 'mine' | 'unpaid' | 'paid' | 'partial';
-
-type SidebarListItem =
-  | {
-      type: 'visit';
-      visit: VisitResponse;
-      paymentInvoice: InvoiceListItem | null;
-    }
-  | {
-      type: 'treatment-plan';
-      plan: SidebarTreatmentPlanListItem;
-      renderId: string;
-      visits: VisitResponse[];
-      totalPrice: number;
-      invoiceId: string | null;
-      invoiceStatus: string | null;
-      invoicePaidAmount: number;
-      paymentInvoice: InvoiceListItem | null;
-      canViewInvoice: boolean;
-    };
-
+export type { SidebarVisitsPropsHook } from '@/hooks/pages/_app/patient-detail/sidebar-visits/types';
 export type SidebarVisitsHook = ReturnType<typeof useSidebarVisits>;
-
-interface SidebarVisitsPropsHook {
-  diagram: TeethDiagramHook;
-  patientDetail: PatientDetailHook;
-  onFiltersChange: (filters: VisitListFilters) => void;
-}
-
-const VISIT_NOTIFICATION_HIGHLIGHT_MS = 2200;
-const TREATMENT_PLAN_HIGHLIGHT_MS = 2200;
-const CREATED_TREATMENT_PLAN_VISIT_DURATION_MS = 15 * 60 * 1000;
-const VISITS_DRAWER_MODE_MAX_WIDTH_PX = 1450;
-
-interface PendingDeleteTreatmentPlan {
-  planId: string;
-  title: string;
-  invoicePaidAmount: number;
-  visitIds: string[];
-}
-
-function getTimestamp(value: string | null | undefined): number {
-  if (!value) {
-    return 0;
-  }
-
-  const parsed = new Date(value).getTime();
-
-  return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function getVisitCreatedTimestamp(visit: Pick<VisitResponse, 'createdAt'>) {
-  return getTimestamp(visit.createdAt);
-}
-
-function getVisitStartTimestamp(
-  visit: Pick<VisitResponse, 'scheduledAt' | 'createdAt'>
-) {
-  return getTimestamp(visit.scheduledAt) || getVisitCreatedTimestamp(visit);
-}
-
-function compareVisitsByStartTime(
-  left: Pick<VisitResponse, 'scheduledAt' | 'createdAt'>,
-  right: Pick<VisitResponse, 'scheduledAt' | 'createdAt'>
-) {
-  return (
-    getVisitStartTimestamp(left) - getVisitStartTimestamp(right) ||
-    getVisitCreatedTimestamp(left) - getVisitCreatedTimestamp(right)
-  );
-}
-
-function buildFiltersFromSet(
-  activeFilters: Set<VisitFilter>,
-  defaultDentistId: string | null
-): VisitListFilters {
-  const filters: VisitListFilters = {};
-
-  if (activeFilters.has('mine') && defaultDentistId) {
-    filters.dentistId = defaultDentistId;
-  }
-
-  if (activeFilters.has('unpaid')) {
-    filters.unpaidOnly = true;
-  } else if (activeFilters.has('paid')) {
-    filters.invoiceStatus = 'paid';
-  } else if (activeFilters.has('partial')) {
-    filters.invoiceStatus = 'partial';
-  }
-
-  return filters;
-}
-
-function isVisitVisibleUnderFilters(
-  _scheduledAt: string | null,
-  activeFilters: Set<VisitFilter>,
-  currentDentistId: string | null,
-  visitDentistId: string | null
-): boolean {
-  if (activeFilters.size === 0) return true;
-
-  if (activeFilters.has('mine') && currentDentistId) {
-    if (visitDentistId !== currentDentistId) return false;
-  }
-
-  if (
-    activeFilters.has('unpaid') ||
-    activeFilters.has('paid') ||
-    activeFilters.has('partial')
-  ) {
-    return false;
-  }
-
-  return true;
-}
-
-function createFallbackTreatmentPlan(
-  planId: string,
-  firstVisit: VisitResponse,
-  title: string
-): SidebarTreatmentPlanListItem {
-  return {
-    id: planId,
-    patientId: firstVisit.patientId,
-    organizationId: firstVisit.organizationId,
-    title,
-    invoice: null,
-    visits: [],
-    sortCreatedAt: firstVisit.createdAt,
-    createdAt: firstVisit.createdAt,
-    updatedAt: firstVisit.updatedAt
-  };
-}
-
-function pickPrimaryInvoiceFromPlanVisits(
-  diagramVisitsInPlan: VisitResponse[]
-): { invoiceId: string | null; invoiceStatus: string | null } {
-  const sorted = [...diagramVisitsInPlan].sort(
-    (a, b) => getVisitCreatedTimestamp(a) - getVisitCreatedTimestamp(b)
-  );
-
-  for (const visit of sorted) {
-    if (!visit.invoiceId) continue;
-    const status = visit.invoiceStatus;
-    if (status !== 'paid') {
-      return { invoiceId: visit.invoiceId, invoiceStatus: status ?? null };
-    }
-  }
-
-  for (const visit of sorted) {
-    if (visit.invoiceId) {
-      return {
-        invoiceId: visit.invoiceId,
-        invoiceStatus: visit.invoiceStatus ?? null
-      };
-    }
-  }
-
-  return { invoiceId: null, invoiceStatus: null };
-}
-
-function isInvoiceBillableVisitStatus(
-  status: VisitResponse['status']
-): boolean {
-  return status === 'scheduled' || status === 'completed';
-}
-
-function sumVisitInvoicePaidAmounts(visits: VisitResponse[]): number {
-  const paidByInvoiceId = new Map<string, number>();
-
-  for (const visit of visits) {
-    if (!visit.invoiceId) {
-      continue;
-    }
-
-    if (paidByInvoiceId.has(visit.invoiceId)) {
-      continue;
-    }
-
-    paidByInvoiceId.set(visit.invoiceId, visit.invoicePaidAmount ?? 0);
-  }
-
-  return Array.from(paidByInvoiceId.values()).reduce(
-    (sum, paid) => sum + paid,
-    0
-  );
-}
-
-function resolveInvoiceStatus(
-  invoiceStatus: string | null | undefined,
-  totalAmount: number,
-  paidAmount: number
-): InvoiceListItem['status'] {
-  if (
-    invoiceStatus === 'pending' ||
-    invoiceStatus === 'partial' ||
-    invoiceStatus === 'paid'
-  ) {
-    return invoiceStatus;
-  }
-
-  if (totalAmount > 0 && paidAmount >= totalAmount) {
-    return 'paid';
-  }
-
-  if (paidAmount > 0) {
-    return 'partial';
-  }
-
-  return 'pending';
-}
-
-function buildInvoicePatientSummary(
-  patient: PatientDetailHook['patient'],
-  fallbackPatientId: string
-) {
-  return {
-    id: patient.id || fallbackPatientId,
-    fullName: patient.fullName || patient.name || '-',
-    address: patient.address ?? null,
-    availableBalance: Math.max(parseNumeric(patient.availableBalance), 0)
-  };
-}
-
-function buildInvoiceVisitSummary(visit: VisitResponse) {
-  return {
-    id: visit.id,
-    dentistId: visit.dentistId,
-    branchId: visit.branchId,
-    branchName: null,
-    title: visit.title ?? null,
-    status: visit.status,
-    scheduledAt: visit.scheduledAt ?? undefined,
-    startTime: visit.scheduledAt,
-    endTime: visit.endTime,
-    totalPrice: String(visit.totalPrice),
-    dentistName: visit.dentistName,
-    isDentistArchived: visit.isDentistArchived,
-    commissionRate: null,
-    notes: visit.notes ?? null,
-    createdAt: visit.createdAt,
-    updatedAt: visit.updatedAt
-  };
-}
-
-function buildInvoiceTreatmentRows(visits: VisitResponse[]) {
-  const rows = new Map<
-    string,
-    {
-      id: string;
-      treatmentName: string;
-      toothNumber: number;
-      effectivePrice: number;
-      quantity: number;
-    }
-  >();
-
-  for (const visit of visits) {
-    for (const treatment of visit.toothTreatments) {
-      const key = treatment.treatmentId || treatment.id;
-      const existing = rows.get(key);
-      if (existing) {
-        existing.effectivePrice += parseNumeric(treatment.effectivePrice);
-        existing.quantity += 1;
-
-        continue;
-      }
-
-      rows.set(key, {
-        id: key,
-        treatmentName: treatment.treatmentName,
-        toothNumber: treatment.toothNumber,
-        effectivePrice: parseNumeric(treatment.effectivePrice),
-        quantity: 1
-      });
-    }
-  }
-
-  return Array.from(rows.values()).map((row) => ({
-    ...row,
-    effectivePrice: String(row.effectivePrice)
-  }));
-}
-
-interface BuildSidebarPaymentInvoiceOptions {
-  invoiceId: string | null | undefined;
-  invoiceNumber?: string | null;
-  invoiceStatus?: string | null;
-  patient: PatientDetailHook['patient'];
-  visits: VisitResponse[];
-  totalAmount: number | string;
-  paidAmount?: number | string | null;
-  treatmentPlan?: { id: string; title: string | null } | null;
-  createdAt?: string | null;
-  updatedAt?: string | null;
-}
-
-function buildSidebarPaymentInvoice(
-  options: BuildSidebarPaymentInvoiceOptions
-): InvoiceListItem | null {
-  const primaryVisit = options.visits[0];
-  if (!options.invoiceId || !primaryVisit) {
-    return null;
-  }
-
-  const totalAmount = Math.max(parseNumeric(options.totalAmount), 0);
-  const paidAmount = Math.max(parseNumeric(options.paidAmount), 0);
-  const balance = Math.max(0, totalAmount - paidAmount);
-  const patient = buildInvoicePatientSummary(
-    options.patient,
-    primaryVisit.patientId
-  );
-  const visitSummaries = options.visits.map(buildInvoiceVisitSummary);
-  const primaryVisitSummary = visitSummaries[0] ?? null;
-  const isTreatmentPlanInvoice = !!options.treatmentPlan;
-  const invoiceNumber = options.invoiceNumber?.trim() || '-';
-  const createdAt = options.createdAt ?? primaryVisit.createdAt;
-  const updatedAt = options.updatedAt ?? primaryVisit.updatedAt;
-  const title =
-    options.treatmentPlan?.title ??
-    primaryVisit.title ??
-    (isTreatmentPlanInvoice ? 'Treatment plan invoice' : 'Visit invoice');
-
-  const invoice = {
-    id: options.invoiceId,
-    invoiceNumber,
-    patientId: primaryVisit.patientId,
-    dentistId: primaryVisit.dentistId,
-    organizationId: primaryVisit.organizationId,
-    visitId: isTreatmentPlanInvoice ? null : primaryVisit.id,
-    treatmentPlanId: options.treatmentPlan?.id ?? null,
-    title,
-    totalAmount: String(totalAmount),
-    paidAmount: String(paidAmount),
-    balance: String(balance),
-    status: resolveInvoiceStatus(
-      options.invoiceStatus,
-      totalAmount,
-      paidAmount
-    ),
-    billingTargetType: isTreatmentPlanInvoice ? 'treatment_plan' : 'visit',
-    patient,
-    billingPatient: patient,
-    familyHeadPatient: null,
-    billingPatientOverrideId: null,
-    branchName: null,
-    visitDetails: primaryVisitSummary
-      ? {
-          id: primaryVisitSummary.id,
-          title: primaryVisitSummary.title,
-          dentistName: primaryVisitSummary.dentistName,
-          branchName: primaryVisitSummary.branchName
-        }
-      : null,
-    visit: primaryVisitSummary
-      ? {
-          id: primaryVisitSummary.id,
-          title: primaryVisitSummary.title,
-          dentistId: primaryVisit.dentistId,
-          dentistName: primaryVisitSummary.dentistName,
-          commissionRate: null,
-          startTime: primaryVisitSummary.startTime,
-          scheduledAt: primaryVisit.scheduledAt ?? null,
-          branchName: primaryVisitSummary.branchName,
-          notes: primaryVisit.notes ?? null
-        }
-      : null,
-    treatmentPlan: options.treatmentPlan
-      ? {
-          id: options.treatmentPlan.id,
-          title: options.treatmentPlan.title
-        }
-      : null,
-    visits: visitSummaries,
-    treatments: buildInvoiceTreatmentRows(options.visits),
-    payments: [],
-    totalDurationMinutes: 0,
-    createdAt,
-    updatedAt
-  };
-
-  return invoice as unknown as InvoiceListItem;
-}
-
-function resolveTreatmentPlanSidebarInvoice(
-  plan: TreatmentPlanListItem,
-  diagramVisitsInPlan: VisitResponse[]
-): {
-  invoiceId: string | null;
-  invoiceStatus: string | null;
-  invoicePaidAmount: number;
-} {
-  if (plan.invoice?.id) {
-    return {
-      invoiceId: plan.invoice.id,
-      invoiceStatus: plan.invoice.status ?? null,
-      invoicePaidAmount:
-        plan.invoice.paidAmount != null
-          ? parseNumeric(plan.invoice.paidAmount)
-          : 0
-    };
-  }
-
-  const primary = pickPrimaryInvoiceFromPlanVisits(diagramVisitsInPlan);
-
-  return {
-    invoiceId: primary.invoiceId,
-    invoiceStatus: primary.invoiceStatus,
-    invoicePaidAmount: sumVisitInvoicePaidAmounts(diagramVisitsInPlan)
-  };
-}
-
-function getTreatmentPlanSidebarTotalPrice(
-  plan: TreatmentPlanListItem,
-  diagramVisits: VisitResponse[]
-): number {
-  const invoiceTotal =
-    plan.invoice?.totalAmount != null
-      ? parseNumeric(plan.invoice.totalAmount)
-      : null;
-
-  if (invoiceTotal != null && invoiceTotal > 0) {
-    return invoiceTotal;
-  }
-
-  const billableDiagramVisits = diagramVisits.filter((visit) =>
-    isInvoiceBillableVisitStatus(visit.status)
-  );
-  const visitIds = new Set(billableDiagramVisits.map((visit) => visit.id));
-  const sumFromPlanApi = plan.visits.reduce((sum, row) => {
-    if (!visitIds.has(row.id)) {
-      return sum;
-    }
-
-    if (!isInvoiceBillableVisitStatus(row.status)) {
-      return sum;
-    }
-
-    return sum + parseNumeric(row.totalPrice);
-  }, 0);
-
-  if (sumFromPlanApi > 0) {
-    return sumFromPlanApi;
-  }
-
-  const sumFromDiagramVisits = billableDiagramVisits.reduce(
-    (sum, visit) => sum + parseNumeric(visit.totalPrice),
-    0
-  );
-
-  if (sumFromDiagramVisits > 0) {
-    return sumFromDiagramVisits;
-  }
-
-  return invoiceTotal ?? 0;
-}
-
-const collapsedTreatmentPlanIdsByPatientId = new Map<string, Set<string>>();
-
-function readCollapsedTreatmentPlanIds(patientId: string | null | undefined) {
-  if (!patientId) {
-    return new Set<string>();
-  }
-
-  return new Set(collapsedTreatmentPlanIdsByPatientId.get(patientId) ?? []);
-}
-
-function hasCollapsedTreatmentPlanIdsCache(
-  patientId: string | null | undefined
-) {
-  return !!patientId && collapsedTreatmentPlanIdsByPatientId.has(patientId);
-}
-
-function writeCollapsedTreatmentPlanIds(
-  patientId: string | null | undefined,
-  ids: Set<string>
-) {
-  if (!patientId) {
-    return;
-  }
-
-  if (ids.size === 0) {
-    collapsedTreatmentPlanIdsByPatientId.delete(patientId);
-
-    return;
-  }
-
-  collapsedTreatmentPlanIdsByPatientId.set(patientId, new Set(ids));
-}
-
-function getTreatmentPlanCreatedTimestamp(
-  plan: SidebarTreatmentPlanListItem,
-  visits: VisitResponse[]
-): number {
-  const sortCreatedAt = getTimestamp(plan.sortCreatedAt);
-  if (sortCreatedAt > 0) {
-    return sortCreatedAt;
-  }
-
-  return visits.reduce((oldestCreatedAt, visit) => {
-    const visitCreatedAt = getVisitCreatedTimestamp(visit);
-
-    if (visitCreatedAt === 0) {
-      return oldestCreatedAt;
-    }
-
-    return oldestCreatedAt === 0
-      ? visitCreatedAt
-      : Math.min(oldestCreatedAt, visitCreatedAt);
-  }, getTimestamp(plan.createdAt));
-}
-
-function getSidebarListItemCreatedTimestamp(item: SidebarListItem): number {
-  if (item.type === 'visit') {
-    return getVisitCreatedTimestamp(item.visit);
-  }
-
-  return getTreatmentPlanCreatedTimestamp(item.plan, item.visits);
-}
 
 export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const { t, i18n } = useTranslation();
-  const { diagram, patientDetail, onFiltersChange } = props;
   const openDialog = useDialogsStore((state) => state.open);
   const permissions = usePermissions();
   const invoicePermissions = useInvoicePermissions();
@@ -564,7 +63,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const useVisits = useUserPreferencesStore((s) => s.appearance.useVisits);
   const visitRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const treatmentPlanRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const diagramVisitsRef = useRef(diagram.visits);
+  const diagramVisitsRef = useRef(props.diagram.visits);
   const visitHighlightTimeoutRef = useRef<number | null>(null);
   const treatmentPlanHighlightTimeoutRef = useRef<number | null>(null);
   const creatingTreatmentPlanVisitIdsRef = useRef<Set<string>>(new Set());
@@ -575,7 +74,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const previousSelectedVisitIdRef = useRef<string | null>(null);
   const previousSelectedTreatmentPlanIdRef = useRef<string | null>(null);
   const skipNextTreatmentPlanAutoExpandRef = useRef(
-    hasCollapsedTreatmentPlanIdsCache(patientDetail.patientId)
+    hasCollapsedTreatmentPlanIdsCache(props.patientDetail.patientId)
   );
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
   const [activeFilters, setActiveFilters] = useState<Set<VisitFilter>>(
@@ -584,7 +83,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   const [isFilterChanging, setIsFilterChanging] = useState(false);
   const [collapsedTreatmentPlanIds, setCollapsedTreatmentPlanIds] = useState<
     Set<string>
-  >(() => readCollapsedTreatmentPlanIds(patientDetail.patientId));
+  >(() => readCollapsedTreatmentPlanIds(props.patientDetail.patientId));
   const [creatingTreatmentPlanVisitIds, setCreatingTreatmentPlanVisitIds] =
     useState<Set<string>>(new Set());
   const [serverCreatedTreatmentPlans, setServerCreatedTreatmentPlans] =
@@ -605,28 +104,28 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     string | undefined
   >();
   const treatmentPlansQuery = treatmentPlansHooks.useGetTreatmentPlans(
-    patientDetail.patientId
+    props.patientDetail.patientId
       ? {
-          patientId: patientDetail.patientId,
+          patientId: props.patientDetail.patientId,
           limit: 100,
           sortBy: 'createdAt',
           sortOrder: 'desc'
         }
       : undefined,
     {
-      enabled: !!patientDetail.patientId
+      enabled: !!props.patientDetail.patientId
     }
   );
   const updateCollapsedTreatmentPlanIds = useCallback(
     (updater: (prev: Set<string>) => Set<string>) => {
       setCollapsedTreatmentPlanIds((prev) => {
         const next = updater(prev);
-        writeCollapsedTreatmentPlanIds(patientDetail.patientId, next);
+        writeCollapsedTreatmentPlanIds(props.patientDetail.patientId, next);
 
         return next;
       });
     },
-    [patientDetail.patientId]
+    [props.patientDetail.patientId]
   );
   const clearCreatingTreatmentPlanVisitIds = useCallback(
     (keys: Iterable<string>) => {
@@ -654,7 +153,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     treatmentPlansHooks.useCreateTreatmentPlan({
       onOptimistic: (optimisticTreatmentPlan) => {
         if (optimisticTreatmentPlan.optimisticVisitId) {
-          diagram.selectVisit(optimisticTreatmentPlan.optimisticVisitId);
+          props.diagram.selectVisit(optimisticTreatmentPlan.optimisticVisitId);
         }
       },
       onSuccess: (createdPlan) => {
@@ -667,7 +166,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         });
 
         if (createdPlan.createdVisitId) {
-          diagram.selectVisit(createdPlan.createdVisitId);
+          props.diagram.selectVisit(createdPlan.createdVisitId);
         }
       },
       onSettled: () => {
@@ -690,22 +189,22 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       }
     });
 
-  diagramVisitsRef.current = diagram.visits;
+  diagramVisitsRef.current = props.diagram.visits;
 
   useEffect(() => {
     skipNextTreatmentPlanAutoExpandRef.current =
-      hasCollapsedTreatmentPlanIdsCache(patientDetail.patientId);
+      hasCollapsedTreatmentPlanIdsCache(props.patientDetail.patientId);
     setCollapsedTreatmentPlanIds(
-      readCollapsedTreatmentPlanIds(patientDetail.patientId)
+      readCollapsedTreatmentPlanIds(props.patientDetail.patientId)
     );
     setServerCreatedTreatmentPlans([]);
-  }, [patientDetail.patientId]);
+  }, [props.patientDetail.patientId]);
 
   useEffect(() => {
-    if (!diagram.isVisitsLoading && isFilterChanging) {
+    if (!props.diagram.isVisitsLoading && isFilterChanging) {
       setIsFilterChanging(false);
     }
-  }, [diagram.isVisitsLoading, isFilterChanging]);
+  }, [props.diagram.isVisitsLoading, isFilterChanging]);
 
   useEffect(() => {
     return () => {
@@ -747,27 +246,31 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       setActiveFilters((prev) => {
         if (prev.has(filter)) {
           const next = new Set<VisitFilter>();
-          onFiltersChange(buildFiltersFromSet(next, diagram.defaultDentistId));
+          props.onFiltersChange(
+            buildFiltersFromSet(next, props.diagram.defaultDentistId)
+          );
 
           return next;
         }
 
         const next = new Set<VisitFilter>([filter]);
-        onFiltersChange(buildFiltersFromSet(next, diagram.defaultDentistId));
+        props.onFiltersChange(
+          buildFiltersFromSet(next, props.diagram.defaultDentistId)
+        );
 
         return next;
       });
     },
-    [diagram.defaultDentistId, onFiltersChange]
+    [props.diagram.defaultDentistId, props.onFiltersChange]
   );
 
   const handleGoToCalendar = useCallback(() => {
-    patientDetail.setActiveTab('visit-history');
-  }, [patientDetail]);
+    props.patientDetail.setActiveTab('visit-history');
+  }, [props.patientDetail]);
 
   const handleGoToPatientInformation = useCallback(() => {
-    patientDetail.setActiveTab('patient-information');
-  }, [patientDetail]);
+    props.patientDetail.setActiveTab('patient-information');
+  }, [props.patientDetail]);
 
   const canViewInvoiceForVisit = useCallback(
     (visit: VisitResponse): boolean =>
@@ -818,11 +321,13 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     setIsFilterChanging(true);
     setActiveFilters(() => {
       const next = new Set<VisitFilter>();
-      onFiltersChange(buildFiltersFromSet(next, diagram.defaultDentistId));
+      props.onFiltersChange(
+        buildFiltersFromSet(next, props.diagram.defaultDentistId)
+      );
 
       return next;
     });
-  }, [diagram.defaultDentistId, onFiltersChange]);
+  }, [props.diagram.defaultDentistId, props.onFiltersChange]);
 
   const showHiddenVisitToast = useCallback(() => {
     toast.info(t('teethDiagram.visitCreatedHidden'), {
@@ -836,15 +341,12 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
   const handleCreateVisit = useCallback(
     (options?: { treatmentPlanId?: string | null }) => {
-      const result = diagram.createVisit(options);
-
-      const scheduledAt = result?.scheduledAt ?? null;
+      const result = props.diagram.createVisit(options);
 
       const visible = isVisitVisibleUnderFilters(
-        scheduledAt,
         activeFilters,
-        diagram.defaultDentistId,
-        diagram.defaultDentistId
+        props.diagram.defaultDentistId,
+        props.diagram.defaultDentistId
       );
 
       if (!visible) {
@@ -853,7 +355,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
       return result;
     },
-    [activeFilters, diagram, showHiddenVisitToast]
+    [activeFilters, props.diagram, showHiddenVisitToast]
   );
 
   const handleCreateVisitInTreatmentPlan = useCallback(
@@ -884,7 +386,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
         'teethDiagram.newTreatmentPlan',
         'New treatment plan'
       );
-      const branchId = diagram.defaultBranchId;
+      const branchId = props.diagram.defaultBranchId;
 
       if (!branchId) {
         creatingTreatmentPlanVisitIdsRef.current.delete(visitId);
@@ -907,7 +409,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       pendingTreatmentPlanCreateKeysRef.current = new Set(creatingKeys);
 
       try {
-        const resolvedVisitId = await diagram.resolveVisitId(visitId);
+        const resolvedVisitId = await props.diagram.resolveVisitId(visitId);
         if (!resolvedVisitId) {
           toast.error(
             t(
@@ -996,9 +498,9 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     [
       clearCreatingTreatmentPlanVisitIds,
       createTreatmentPlanMutation,
-      diagram.defaultBranchId,
-      diagram.resolveVisitId,
       handleCreateVisitInTreatmentPlan,
+      props.diagram.defaultBranchId,
+      props.diagram.resolveVisitId,
       t,
       useVisits
     ]
@@ -1015,10 +517,10 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
 
   const handleConfirmDelete = useCallback(() => {
     if (pendingDeleteVisit) {
-      diagram.deleteVisit(pendingDeleteVisit.id);
+      props.diagram.deleteVisit(pendingDeleteVisit.id);
       setPendingDeleteVisit(null);
     }
-  }, [diagram, pendingDeleteVisit]);
+  }, [pendingDeleteVisit, props.diagram]);
 
   const handleRequestDeleteTreatmentPlan = useCallback(
     (payload: PendingDeleteTreatmentPlan) => {
@@ -1040,135 +542,45 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     deleteTreatmentPlanMutation.mutate(snapshot.planId, {
       onSuccess: () => {
         if (
-          diagram.selectedVisitId &&
-          snapshot.visitIds.includes(diagram.selectedVisitId)
+          props.diagram.selectedVisitId &&
+          snapshot.visitIds.includes(props.diagram.selectedVisitId)
         ) {
-          diagram.selectVisit(null);
+          props.diagram.selectVisit(null);
         }
       }
     });
-  }, [pendingDeleteTreatmentPlan, deleteTreatmentPlanMutation, diagram]);
+  }, [deleteTreatmentPlanMutation, pendingDeleteTreatmentPlan, props.diagram]);
 
   const sortedVisits = useMemo(() => {
-    return [...diagram.visits].sort(
+    return [...props.diagram.visits].sort(
       (a, b) => getVisitCreatedTimestamp(b) - getVisitCreatedTimestamp(a)
     );
-  }, [diagram.visits]);
+  }, [props.diagram.visits]);
 
   useEffect(() => {
     treatmentPlanRenderIdByPlanIdRef.current.clear();
-  }, [patientDetail.patientId]);
+  }, [props.patientDetail.patientId]);
 
-  const sidebarListItems = useMemo<SidebarListItem[]>(() => {
-    const treatmentPlanById = new Map(
-      (treatmentPlansQuery.data?.data ?? []).map((plan) => [plan.id, plan])
-    );
-
-    for (const plan of serverCreatedTreatmentPlans) {
-      if (!treatmentPlanById.has(plan.id)) {
-        treatmentPlanById.set(plan.id, plan);
-      }
-    }
-
-    const standaloneItems: SidebarListItem[] = [];
-    const groupedVisits = new Map<string, VisitResponse[]>();
-
-    for (const visit of sortedVisits) {
-      const treatmentPlanId = visit.treatmentPlanId;
-
-      if (!treatmentPlanId) {
-        standaloneItems.push({
-          type: 'visit',
-          visit,
-          paymentInvoice: buildSidebarPaymentInvoice({
-            invoiceId: visit.invoiceId,
-            invoiceStatus: visit.invoiceStatus,
-            patient: patientDetail.patient,
-            visits: [visit],
-            totalAmount: visit.totalPrice,
-            paidAmount: visit.invoicePaidAmount,
-            createdAt: visit.createdAt,
-            updatedAt: visit.updatedAt
-          })
-        });
-        continue;
-      }
-
-      const existingVisits = groupedVisits.get(treatmentPlanId) ?? [];
-      existingVisits.push(visit);
-      groupedVisits.set(treatmentPlanId, existingVisits);
-    }
-
-    const treatmentPlanItems = Array.from(groupedVisits.entries()).map(
-      ([planId, visits]) => {
-        const sortedPlanVisits = [...visits].sort(compareVisitsByStartTime);
-        const fallbackSeedVisit =
-          [...visits].sort(
-            (a, b) => getVisitCreatedTimestamp(a) - getVisitCreatedTimestamp(b)
-          )[0] ?? sortedPlanVisits[0];
-        const renderId =
-          treatmentPlanRenderIdByPlanIdRef.current.get(planId) ?? planId;
-        const fallbackTitle = isOptimisticTreatmentPlanId(planId)
-          ? t('teethDiagram.newTreatmentPlan', 'New treatment plan')
-          : t('teethDiagram.fallbackTreatmentPlanTitle', 'Treatment plan');
-        const resolvedPlan =
-          treatmentPlanById.get(planId) ??
-          createFallbackTreatmentPlan(planId, fallbackSeedVisit, fallbackTitle);
-
-        const planInvoice = resolveTreatmentPlanSidebarInvoice(
-          resolvedPlan,
-          sortedPlanVisits
-        );
-        const canViewInvoice = canViewInvoiceForVisits(sortedPlanVisits);
-
-        const totalPrice = getTreatmentPlanSidebarTotalPrice(
-          resolvedPlan,
-          sortedPlanVisits
-        );
-        const paymentInvoice = buildSidebarPaymentInvoice({
-          invoiceId: planInvoice.invoiceId,
-          invoiceNumber: resolvedPlan.invoice?.invoiceNumber ?? null,
-          invoiceStatus: planInvoice.invoiceStatus,
-          patient: patientDetail.patient,
-          visits: sortedPlanVisits,
-          totalAmount: totalPrice,
-          paidAmount: planInvoice.invoicePaidAmount,
-          treatmentPlan: {
-            id: resolvedPlan.id,
-            title: resolvedPlan.title ?? null
-          },
-          createdAt: resolvedPlan.invoice?.createdAt ?? resolvedPlan.createdAt,
-          updatedAt: resolvedPlan.invoice?.updatedAt ?? resolvedPlan.updatedAt
-        });
-
-        return {
-          type: 'treatment-plan' as const,
-          plan: resolvedPlan,
-          renderId,
-          visits: sortedPlanVisits,
-          totalPrice,
-          invoiceId: planInvoice.invoiceId,
-          invoiceStatus: planInvoice.invoiceStatus,
-          invoicePaidAmount: planInvoice.invoicePaidAmount,
-          paymentInvoice,
-          canViewInvoice
-        };
-      }
-    );
-
-    return [...standaloneItems, ...treatmentPlanItems].sort(
-      (a, b) =>
-        getSidebarListItemCreatedTimestamp(b) -
-        getSidebarListItemCreatedTimestamp(a)
-    );
-  }, [
-    canViewInvoiceForVisits,
-    patientDetail.patient,
-    serverCreatedTreatmentPlans,
-    sortedVisits,
-    t,
-    treatmentPlansQuery.data?.data
-  ]);
+  const sidebarListItems = useMemo<SidebarListItem[]>(
+    () =>
+      buildSidebarListItems({
+        sortedVisits,
+        treatmentPlans: treatmentPlansQuery.data?.data ?? [],
+        serverCreatedTreatmentPlans,
+        patient: props.patientDetail.patient,
+        treatmentPlanRenderIdByPlanIdRef,
+        canViewInvoiceForVisits,
+        t
+      }),
+    [
+      canViewInvoiceForVisits,
+      props.patientDetail.patient,
+      serverCreatedTreatmentPlans,
+      sortedVisits,
+      t,
+      treatmentPlansQuery.data?.data
+    ]
+  );
 
   const visitTreatmentPlanMap = useMemo(() => {
     const map = new Map<string, string>();
@@ -1201,7 +613,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   );
 
   useEffect(() => {
-    if (!diagram.selectedVisitId) {
+    if (!props.diagram.selectedVisitId) {
       previousSelectedVisitIdRef.current = null;
       previousSelectedTreatmentPlanIdRef.current = null;
 
@@ -1209,12 +621,12 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     }
 
     const parentTreatmentPlanId =
-      visitTreatmentPlanMap.get(diagram.selectedVisitId) ?? null;
+      visitTreatmentPlanMap.get(props.diagram.selectedVisitId) ?? null;
     const didSelectionContextChange =
-      previousSelectedVisitIdRef.current !== diagram.selectedVisitId ||
+      previousSelectedVisitIdRef.current !== props.diagram.selectedVisitId ||
       previousSelectedTreatmentPlanIdRef.current !== parentTreatmentPlanId;
 
-    previousSelectedVisitIdRef.current = diagram.selectedVisitId;
+    previousSelectedVisitIdRef.current = props.diagram.selectedVisitId;
     previousSelectedTreatmentPlanIdRef.current = parentTreatmentPlanId;
 
     if (skipNextTreatmentPlanAutoExpandRef.current) {
@@ -1236,8 +648,8 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       });
     }
   }, [
-    diagram.selectedVisitId,
     collapsedTreatmentPlanIds,
+    props.diagram.selectedVisitId,
     updateCollapsedTreatmentPlanIds,
     visitTreatmentPlanMap
   ]);
@@ -1297,7 +709,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     if (!visitHighlightTargetId) {
       return;
     }
-    if (diagram.selectedVisitId !== visitHighlightTargetId) {
+    if (props.diagram.selectedVisitId !== visitHighlightTargetId) {
       return;
     }
     const hasTargetVisit = sortedVisits.some(
@@ -1321,9 +733,9 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
       );
       visitHighlightTimeoutRef.current = null;
     }, VISIT_NOTIFICATION_HIGHLIGHT_MS);
-  }, [diagram.selectedVisitId, sortedVisits, visitHighlightTargetId]);
+  }, [props.diagram.selectedVisitId, sortedVisits, visitHighlightTargetId]);
 
-  const preferredCreateDentistId = diagram.defaultDentistId;
+  const preferredCreateDentistId = props.diagram.defaultDentistId;
   const canCreateVisit =
     permissions.isPermissionsReady &&
     visitsTreatmentPlansPermissions.canView &&
@@ -1331,7 +743,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     visitsTreatmentPlansPermissions.canCreateEditForDentist(
       preferredCreateDentistId
     );
-  const deleteTargetVisit = diagram.selectedVisit;
+  const deleteTargetVisit = props.diagram.selectedVisit;
   const canDeleteVisit =
     !!deleteTargetVisit &&
     visitsTreatmentPlansPermissions.canDeleteVisitForDentist(
@@ -1357,7 +769,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
   return {
     t,
     locale: i18n.language,
-    diagram,
+    diagram: props.diagram,
     isMobile,
     useDrawerMode,
     direction,
@@ -1371,7 +783,7 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     sidebarListItems,
     activeFilters,
     toggleFilter,
-    currentDentistId: diagram.defaultDentistId,
+    currentDentistId: props.diagram.defaultDentistId,
     isFilterChanging,
     createVisit: handleCreateVisit,
     createVisitInTreatmentPlan: handleCreateVisitInTreatmentPlan,

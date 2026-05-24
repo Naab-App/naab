@@ -4,7 +4,7 @@ import type { FileRouteTypes } from '@/routeTree.gen';
 import type { Icon } from '@phosphor-icons/react';
 import { useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { isPathActive } from '@/components/pages/_app/side-bar/navigation-links/navigation-link/navigation-link';
+import { isRoutePathActive as isPathActive } from '@/utils/core/pathname';
 import { usePermissions } from '@/hooks/common/permissions';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
 import { useSidebarNavStore } from '@/stores/sidebar-nav';

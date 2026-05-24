@@ -8,17 +8,15 @@ import {
   type RefundBalanceDialogHook,
   useRefundBalanceDialog
 } from '@/hooks/pages/_app/patient-detail/refund-balance-dialog';
-import { formatCurrency } from '@/utils/common/currency';
-import { formatDateTime } from '@/utils/common/date-format';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
-
-type BadgeVariant =
-  | 'default'
-  | 'secondary'
-  | 'destructive'
-  | 'outline'
-  | 'success'
-  | 'warning';
+import { formatCurrency, parseNumeric } from '@/utils/common/currency';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@naab/shared/phone';
+import {
+  type PatientInformationBadgeVariant,
+  resolveAvailableBalanceBadgeVariant,
+  resolvePatientGenderLabel,
+  resolvePatientInformationDateTimeValue,
+  resolvePatientInformationTextValue
+} from '@/utils/pages/_app/patient-detail/patient-information-fields';
 
 export interface TabPatientInformationItem {
   label: string;
@@ -27,7 +25,7 @@ export interface TabPatientInformationItem {
   phoneDialRaw?: string;
   isMonospace?: boolean;
   isPlaceholder?: boolean;
-  badgeVariant?: BadgeVariant;
+  badgeVariant?: PatientInformationBadgeVariant;
   action?: {
     label: string;
     onClick: () => void;
@@ -52,101 +50,68 @@ function useTabPatientInformation(options: TabPatientInformationOptions) {
       ? formatIsraelPalestinePhoneForLocalListDisplay(patient.phone)
       : (patient?.phone ?? null);
 
-    const getTextValue = (value: string | null | undefined) => {
-      const trimmed = value?.trim();
-      if (trimmed) {
-        return { value: trimmed, isPlaceholder: false };
-      }
+    let personalItems: TabPatientInformationItem[] = [];
+    if (patient) {
+      const availableBalance = parseNumeric(patient.availableBalance);
 
-      return { value: notAvailable, isPlaceholder: true };
-    };
-
-    const getDateTimeValue = (value: string | null | undefined) => {
-      if (!value) {
-        return { value: notAvailable, isPlaceholder: true };
-      }
-
-      return {
-        value: formatDateTime(i18n.language, value),
-        isPlaceholder: false
-      };
-    };
-
-    const genderLabels = {
-      male: t('patientDetail.patientInformation.gender.male'),
-      female: t('patientDetail.patientInformation.gender.female'),
-      other: t('patientDetail.patientInformation.gender.other'),
-      unknown: t('patientDetail.patientInformation.gender.unknown')
-    };
-
-    const getGenderLabel = (value: string | null | undefined) => {
-      if (value === 'male' || value === 'female' || value === 'other') {
-        return genderLabels[value];
-      }
-
-      return genderLabels.unknown;
-    };
-
-    const personalItems: TabPatientInformationItem[] = patient
-      ? [
-          {
-            label: t('patientDetail.patientInformation.fields.fullName'),
-            ...getTextValue(patient.name)
-          },
-          {
-            label: t('patientDetail.patientInformation.fields.gender'),
-            value: getGenderLabel(patient.gender),
-            isPlaceholder: !patient.gender
-          },
-          ...(patient.family
-            ? [
-                {
-                  label: t('patientDetail.patientInformation.fields.family'),
-                  ...getTextValue(patient.family.name)
+      personalItems = [
+        {
+          label: t('patientDetail.patientInformation.fields.fullName'),
+          ...resolvePatientInformationTextValue(patient.name, notAvailable)
+        },
+        {
+          label: t('patientDetail.patientInformation.fields.gender'),
+          value: resolvePatientGenderLabel(patient.gender, t),
+          isPlaceholder: !patient.gender
+        },
+        ...(patient.family
+          ? [
+              {
+                label: t('patientDetail.patientInformation.fields.family'),
+                ...resolvePatientInformationTextValue(
+                  patient.family.name,
+                  notAvailable
+                )
+              }
+            ]
+          : []),
+        ...(patient.age != null
+          ? [
+              {
+                label: t('patientDetail.patientInformation.fields.age'),
+                value: String(patient.age),
+                isPlaceholder: false
+              }
+            ]
+          : []),
+        {
+          label: t(
+            'patientDetail.patientInformation.fields.availableBalance'
+          ),
+          value: formatCurrency(availableBalance),
+          isPlaceholder: false,
+          badgeVariant: resolveAvailableBalanceBadgeVariant(availableBalance),
+          action:
+            availableBalance > 0 && canRefundBalance
+              ? {
+                  label: t('patientDetail.refundBalanceDialog.button'),
+                  onClick: openRefundBalanceDialog
                 }
-              ]
-            : []),
-          ...(patient.age != null
-            ? [
-                {
-                  label: t('patientDetail.patientInformation.fields.age'),
-                  value: String(patient.age),
-                  isPlaceholder: false
-                }
-              ]
-            : []),
-          {
-            label: t(
-              'patientDetail.patientInformation.fields.availableBalance'
-            ),
-            value: formatCurrency(patient.availableBalance ?? 0),
-            isPlaceholder: false,
-            badgeVariant: (Number(patient.availableBalance ?? 0) < 0
-              ? 'destructive'
-              : Number(patient.availableBalance ?? 0) > 0
-                ? 'success'
-                : 'default') as BadgeVariant,
-            action:
-              Number(patient.availableBalance ?? 0) > 0 && canRefundBalance
-                ? {
-                    label: t('patientDetail.refundBalanceDialog.button'),
-                    onClick: openRefundBalanceDialog
-                  }
-                : undefined
-          }
-        ]
-      : [];
+              : undefined
+        }
+      ];
+    }
 
     const contactItems: TabPatientInformationItem[] = patient
       ? [
           {
             label: t('patientDetail.patientInformation.fields.phone'),
-            ...getTextValue(patientPhone),
+            ...resolvePatientInformationTextValue(patientPhone, notAvailable),
             phoneDialRaw: patient.phone?.trim() || undefined
           },
           {
             label: t('patientDetail.patientInformation.fields.email'),
-            ...getTextValue(patient.email),
+            ...resolvePatientInformationTextValue(patient.email, notAvailable),
             href: patient.email ? `mailto:${patient.email}` : undefined
           }
         ]
@@ -156,23 +121,26 @@ function useTabPatientInformation(options: TabPatientInformationOptions) {
       ? [
           {
             label: t('patientDetail.patientInformation.fields.address'),
-            ...getTextValue(patient.address)
+            ...resolvePatientInformationTextValue(patient.address, notAvailable)
           },
           {
             label: t('patientDetail.patientInformation.fields.city'),
-            ...getTextValue(patient.city)
+            ...resolvePatientInformationTextValue(patient.city, notAvailable)
           },
           {
             label: t('patientDetail.patientInformation.fields.state'),
-            ...getTextValue(patient.state)
+            ...resolvePatientInformationTextValue(patient.state, notAvailable)
           },
           {
             label: t('patientDetail.patientInformation.fields.postalCode'),
-            ...getTextValue(patient.postalCode)
+            ...resolvePatientInformationTextValue(
+              patient.postalCode,
+              notAvailable
+            )
           },
           {
             label: t('patientDetail.patientInformation.fields.country'),
-            ...getTextValue(patient.country)
+            ...resolvePatientInformationTextValue(patient.country, notAvailable)
           }
         ]
       : [];
@@ -181,12 +149,20 @@ function useTabPatientInformation(options: TabPatientInformationOptions) {
       ? [
           {
             label: t('patientDetail.patientInformation.fields.createdAt'),
-            ...getDateTimeValue(patient.createdAt),
+            ...resolvePatientInformationDateTimeValue(
+              patient.createdAt,
+              i18n.language,
+              notAvailable
+            ),
             isMonospace: true
           },
           {
             label: t('patientDetail.patientInformation.fields.updatedAt'),
-            ...getDateTimeValue(patient.updatedAt),
+            ...resolvePatientInformationDateTimeValue(
+              patient.updatedAt,
+              i18n.language,
+              notAvailable
+            ),
             isMonospace: true
           }
         ]
@@ -240,14 +216,7 @@ interface TabPatientInformationPageOptions {
 export function useTabPatientInformationPage(
   options: TabPatientInformationPageOptions
 ) {
-  const { attachmentDropLayer } = options;
-  const {
-    canViewAttachments,
-    canUploadAttachments,
-    isStorageFull,
-    openUploadDialog
-  } = attachmentDropLayer;
-
+  const { t } = useTranslation();
   const refundBalanceDialog = useRefundBalanceDialog({
     patientId: options.patientDetail.patientId,
     availableBalance: options.patientDetail.patient?.availableBalance ?? 0
@@ -258,37 +227,62 @@ export function useTabPatientInformationPage(
   });
   const patientAttachments = usePatientAttachments({
     patientDetail: options.patientDetail,
-    enabled: canViewAttachments
+    enabled: options.attachmentDropLayer.canViewAttachments
   });
   const attachmentsSection = useAttachmentsSection({
     patientAttachments,
     patientId: options.patientDetail.patientId
   });
 
-  return useMemo(
-    () => ({
+  return useMemo(() => {
+    const { sections } = tabPatientInformation;
+    const hasContactInformation = sections.contact.items.some(
+      (item) => !item.isPlaceholder
+    );
+    const hasAttachmentHeaderActions =
+      patientAttachments.attachments.length > 0;
+    const showDeleteSelectedButton =
+      attachmentsSection.hasSelectedImageAttachments &&
+      attachmentsSection.canDelete;
+
+    return {
       ...tabPatientInformation,
       refundBalanceDialog,
       isUploadDialogOpen: options.patientDetail.isUploadDialogOpen,
-      canViewAttachments,
-      canUploadAttachments,
-      isStorageFull,
+      canViewAttachments: options.attachmentDropLayer.canViewAttachments,
+      canUploadAttachments: options.attachmentDropLayer.canUploadAttachments,
+      isStorageFull: options.attachmentDropLayer.isStorageFull,
       patientAttachments,
       attachmentsSection,
-      openUploadDialog
-    }),
-    [
-      attachmentsSection,
-      canUploadAttachments,
-      canViewAttachments,
-      isStorageFull,
-      openUploadDialog,
-      options.patientDetail.isUploadDialogOpen,
-      patientAttachments,
-      refundBalanceDialog,
-      tabPatientInformation
-    ]
-  );
+      openUploadDialog: options.attachmentDropLayer.openUploadDialog,
+      hasContactInformation,
+      hasAttachmentHeaderActions,
+      showDeleteSelectedButton,
+      uploadActionDisabled: !options.attachmentDropLayer.canUploadAttachments,
+      uploadActionDisabledReason: !options.attachmentDropLayer
+        .canUploadAttachments
+        ? t('errors.permissionDenied')
+        : null,
+      deleteSelectedButtonLabel: t(
+        'patientDetail.attachments.deleteSelectedButton',
+        {
+          count: attachmentsSection.selectedImageAttachmentCount
+        }
+      ),
+      uploadButtonLabel: t('patientDetail.attachments.uploadButton')
+    };
+  }, [
+    attachmentsSection,
+    options.attachmentDropLayer.canUploadAttachments,
+    options.attachmentDropLayer.canViewAttachments,
+    options.attachmentDropLayer.isStorageFull,
+    options.attachmentDropLayer.openUploadDialog,
+    options.patientDetail.isUploadDialogOpen,
+    patientAttachments,
+    refundBalanceDialog,
+    t,
+    tabPatientInformation
+  ]);
 }
 
 export type TabPatientInformationPageHook = ReturnType<

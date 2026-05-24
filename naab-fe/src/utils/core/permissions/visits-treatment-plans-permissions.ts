@@ -40,6 +40,22 @@ function isOwnDentistRecord(
   );
 }
 
+function resolveForDentist(
+  memberDentistId: string | null,
+  recordDentistId: string | null | undefined,
+  ownPermission: boolean,
+  otherPermission: boolean
+): boolean {
+  if (!recordDentistId) {
+    return false;
+  }
+  if (isOwnDentistRecord(memberDentistId, recordDentistId)) {
+    return ownPermission;
+  }
+
+  return otherPermission;
+}
+
 interface VisitsTreatmentPlansPermissionState {
   canView: boolean;
   canViewOwnScope: boolean;
@@ -64,25 +80,27 @@ interface VisitsTreatmentPlansPermissionState {
   canChangeAssignedDentist: boolean;
 }
 
+const EMPTY_STATE: VisitsTreatmentPlansPermissionState = {
+  canView: false,
+  canViewOwnScope: false,
+  canViewAllScope: false,
+  canCreateEditOwn: false,
+  canCreateEditAll: false,
+  canCreateEditForDentist: () => false,
+  canMutateVisitForDentist: () => false,
+  canDeleteVisitForDentist: () => false,
+  canMutateTreatmentPlanForDentist: () => false,
+  canDeleteTreatmentPlanForDentist: () => false,
+  canChangeAssignedDentist: false
+};
+
 export function buildVisitsTreatmentPlansPermissionState(
   data: PermissionData | null | undefined,
   isPermissionsReady: boolean,
   memberDentistId: string | null
 ): VisitsTreatmentPlansPermissionState {
   if (!isPermissionsReady || !data) {
-    return {
-      canView: false,
-      canViewOwnScope: false,
-      canViewAllScope: false,
-      canCreateEditOwn: false,
-      canCreateEditAll: false,
-      canCreateEditForDentist: () => false,
-      canMutateVisitForDentist: () => false,
-      canDeleteVisitForDentist: () => false,
-      canMutateTreatmentPlanForDentist: () => false,
-      canDeleteTreatmentPlanForDentist: () => false,
-      canChangeAssignedDentist: false
-    };
+    return EMPTY_STATE;
   }
 
   const canViewOwnScope = hasAllPermission(data, MY_VIEW_PAIR);
@@ -128,60 +146,14 @@ export function buildVisitsTreatmentPlansPermissionState(
     PERMISSIONS.OTHER_TREATMENT_PLANS_CREATE
   );
 
-  const canCreateEditForDentist = (
-    recordDentistId: string | null | undefined
-  ): boolean => {
-    if (!recordDentistId) return false;
-    if (isOwnDentistRecord(memberDentistId, recordDentistId)) {
-      return canCreateEditOwn;
-    }
+  const canPlanMutateOwn = canPlanCreateOwn || canPlanUpdateOwn;
+  const canPlanMutateOther = canPlanCreateOther || canPlanUpdateOther;
 
-    return canCreateEditAll;
-  };
-
-  const canMutateVisitForDentist = (
-    recordDentistId: string | null | undefined
-  ): boolean => {
-    if (!recordDentistId) return false;
-    if (isOwnDentistRecord(memberDentistId, recordDentistId)) {
-      return canVisitUpdateOwn;
-    }
-
-    return canVisitUpdateOther;
-  };
-
-  const canDeleteVisitForDentist = (
-    recordDentistId: string | null | undefined
-  ): boolean => {
-    if (!recordDentistId) return false;
-    if (isOwnDentistRecord(memberDentistId, recordDentistId)) {
-      return canVisitDeleteOwn;
-    }
-
-    return canVisitDeleteOther;
-  };
-
-  const canMutateTreatmentPlanForDentist = (
-    recordDentistId: string | null | undefined
-  ): boolean => {
-    if (!recordDentistId) return false;
-    if (isOwnDentistRecord(memberDentistId, recordDentistId)) {
-      return canPlanCreateOwn || canPlanUpdateOwn;
-    }
-
-    return canPlanCreateOther || canPlanUpdateOther;
-  };
-
-  const canDeleteTreatmentPlanForDentist = (
-    recordDentistId: string | null | undefined
-  ): boolean => {
-    if (!recordDentistId) return false;
-    if (isOwnDentistRecord(memberDentistId, recordDentistId)) {
-      return canPlanDeleteOwn;
-    }
-
-    return canPlanDeleteOther;
-  };
+  const forDentist = (
+    recordDentistId: string | null | undefined,
+    ownPermission: boolean,
+    otherPermission: boolean
+  ) => resolveForDentist(memberDentistId, recordDentistId, ownPermission, otherPermission);
 
   return {
     canView,
@@ -189,11 +161,16 @@ export function buildVisitsTreatmentPlansPermissionState(
     canViewAllScope,
     canCreateEditOwn,
     canCreateEditAll,
-    canCreateEditForDentist,
-    canMutateVisitForDentist,
-    canDeleteVisitForDentist,
-    canMutateTreatmentPlanForDentist,
-    canDeleteTreatmentPlanForDentist,
+    canCreateEditForDentist: (recordDentistId) =>
+      forDentist(recordDentistId, canCreateEditOwn, canCreateEditAll),
+    canMutateVisitForDentist: (recordDentistId) =>
+      forDentist(recordDentistId, canVisitUpdateOwn, canVisitUpdateOther),
+    canDeleteVisitForDentist: (recordDentistId) =>
+      forDentist(recordDentistId, canVisitDeleteOwn, canVisitDeleteOther),
+    canMutateTreatmentPlanForDentist: (recordDentistId) =>
+      forDentist(recordDentistId, canPlanMutateOwn, canPlanMutateOther),
+    canDeleteTreatmentPlanForDentist: (recordDentistId) =>
+      forDentist(recordDentistId, canPlanDeleteOwn, canPlanDeleteOther),
     canChangeAssignedDentist: canCreateEditAll
   };
 }

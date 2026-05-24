@@ -1,27 +1,29 @@
 import type { Gender } from '@/@types/common/components/gender-select/gender-select';
 import { GenderFemaleIcon, GenderMaleIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import type {
-  CardSelectOption,
-  CardSelectProps
-} from '@/components/common/card-select';
-import { CardSelect } from '@/components/common/card-select';
+import { CardSelect, type CardSelectProps } from '@/components/common/card-select';
 
-export function GenderSelect(props: Omit<CardSelectProps<Gender>, 'options'>) {
+export function GenderSelect(
+  props: Omit<CardSelectProps<Gender>, 'options' | 'defaultValue'>
+) {
   const { t } = useTranslation();
 
-  const genderOptions: CardSelectOption<Gender>[] = [
-    {
-      value: 'male',
-      label: t('patients.addPatientDialog.gender.male'),
-      icon: GenderMaleIcon
-    },
-    {
-      value: 'female',
-      label: t('patients.addPatientDialog.gender.female'),
-      icon: GenderFemaleIcon
-    }
-  ];
-
-  return <CardSelect {...props} options={genderOptions} defaultValue="male" />;
+  return (
+    <CardSelect
+      {...props}
+      defaultValue="male"
+      options={[
+        {
+          value: 'male',
+          label: t('patients.addPatientDialog.gender.male'),
+          icon: GenderMaleIcon
+        },
+        {
+          value: 'female',
+          label: t('patients.addPatientDialog.gender.female'),
+          icon: GenderFemaleIcon
+        }
+      ]}
+    />
+  );
 }

@@ -12,34 +12,27 @@ interface DoctorViewTimeGutterProps {
 export function DoctorViewTimeGutter(props: DoctorViewTimeGutterProps) {
   return (
     <div
-      className="sticky start-0 z-[12] shrink-0 border-e bg-background"
-      style={{ width: `${props.columnWidth}px` }}
+      className="sticky start-0 z-[12] relative shrink-0 border-e bg-background"
+      style={{
+        width: `${props.columnWidth}px`,
+        height: `${props.totalRowsHeight}px`
+      }}
     >
-      <div
-        className="relative"
-        style={{ height: `${props.totalRowsHeight}px` }}
-      >
-        {props.hours.map((hour, hourIndex) => (
+      {props.hours.map((hour, hourIndex) =>
+        hourIndex === 0 ? null : (
           <div
             key={hour}
-            className="absolute inset-x-0"
-            style={{
-              height: `${props.pixelsPerHour}px`,
-              transform: `translateY(${hourIndex * props.pixelsPerHour}px)`
-            }}
+            className="absolute inset-x-0 end-2 flex h-5 -translate-y-2.5 items-center"
+            style={{ top: `${hourIndex * props.pixelsPerHour}px` }}
           >
-            <div className="absolute -top-2.5 end-2 z-0 flex h-5 items-center">
-              {hourIndex !== 0 && (
-                <span className="text-xs text-text-secondary">
-                  {format(new Date().setHours(hour, 0, 0, 0), 'h a', {
-                    locale: props.locale
-                  })}
-                </span>
-              )}
-            </div>
+            <span className="text-xs text-text-secondary">
+              {format(new Date(1970, 0, 1, hour), 'h a', {
+                locale: props.locale
+              })}
+            </span>
           </div>
-        ))}
-      </div>
+        )
+      )}
     </div>
   );
 }

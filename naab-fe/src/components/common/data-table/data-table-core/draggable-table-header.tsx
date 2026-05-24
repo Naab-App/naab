@@ -1,45 +1,39 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
+import type { CSSProperties, ReactNode } from 'react';
 import { TableHead } from '@/components/ui/table';
 import { cn } from '@/utils/common/cn';
 
 interface DraggableTableHeaderProps {
   id: string;
-  disabled?: boolean;
   className?: string;
-  style?: React.CSSProperties;
-  children?: React.ReactNode;
+  style?: CSSProperties;
+  children?: ReactNode;
   columnSort?: 'ascending' | 'descending' | 'none';
 }
-
-const NO_LAYOUT_ANIMATION = () => false;
 
 export function DraggableTableHeader(props: DraggableTableHeaderProps) {
   const sortable = useSortable({
     id: props.id,
-    disabled: props.disabled,
-    animateLayoutChanges: NO_LAYOUT_ANIMATION
+    animateLayoutChanges: () => false
   });
-
-  const style: React.CSSProperties = {
-    ...props.style,
-    transform: CSS.Transform.toString(
-      sortable.transform
-        ? { ...sortable.transform, scaleX: 1, scaleY: 1 }
-        : null
-    ),
-    transition: sortable.transition,
-    zIndex: sortable.isDragging ? 30 : undefined,
-    position: sortable.isDragging ? 'relative' : undefined
-  };
 
   return (
     <TableHead
       ref={sortable.setNodeRef}
-      style={style}
+      style={{
+        ...props.style,
+        transform: CSS.Transform.toString(
+          sortable.transform
+            ? { ...sortable.transform, scaleX: 1, scaleY: 1 }
+            : null
+        ),
+        transition: sortable.transition,
+        ...(sortable.isDragging ? { position: 'relative', zIndex: 30 } : null)
+      }}
       className={cn(
         props.className,
-        !props.disabled && 'group/drag-header touch-none select-none',
+        'group/drag-header touch-none select-none',
         sortable.isDragging &&
           'bg-primary/6 shadow-sm ring-1 ring-primary/15 rounded-t-md'
       )}

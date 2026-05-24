@@ -4,14 +4,10 @@ import { createLocalStorageOrNoop } from '@/stores/persist-storage';
 
 export const ALL_BRANCH_STOCK_SCOPE_VALUE = '__all_branches__';
 
-type StockBranchScope = string;
-
-interface StockBranchScopeState {
-  scopesByClinicId: Record<string, StockBranchScope>;
-  setStockBranchScope: (clinicId: string, scope: StockBranchScope) => void;
-}
-
-export const useStockBranchScopeStore = create<StockBranchScopeState>()(
+export const useStockBranchScopeStore = create<{
+  scopesByClinicId: Record<string, string>;
+  setStockBranchScope: (clinicId: string, scope: string) => void;
+}>()(
   persist(
     (set) => ({
       scopesByClinicId: {},
@@ -20,9 +16,6 @@ export const useStockBranchScopeStore = create<StockBranchScopeState>()(
           scopesByClinicId: { ...state.scopesByClinicId, [clinicId]: scope }
         }))
     }),
-    {
-      name: 'stock-branch-scope',
-      storage: createJSONStorage(createLocalStorageOrNoop)
-    }
+    { name: 'stock-branch-scope', storage: createJSONStorage(createLocalStorageOrNoop) }
   )
 );

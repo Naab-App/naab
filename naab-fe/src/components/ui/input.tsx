@@ -1,17 +1,33 @@
 import * as React from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
+import type { InputAdornmentSize } from '@/@types/common/utils/input-adornment';
 import { useTextFieldState } from '@/hooks/common/text-field-state';
 import { assignRef } from '@/utils/common/assign-ref';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
 import {
-  type InputAdornmentSize,
   getInputIconClassName,
   shouldSkipInputContainerFocus
 } from '@/utils/common/input-adornment';
 
+const inputSizeVariants = {
+  md: 'h-9',
+  lg: 'h-10',
+  xl: 'h-11',
+  '2xl': 'h-12.5',
+  '3xl': 'h-15'
+} as const satisfies Record<InputAdornmentSize, string>;
+
+const inputInnerSizeVariants = {
+  md: 'px-3 text-sm',
+  lg: 'px-3',
+  xl: 'px-3 py-3',
+  '2xl': 'px-4 py-3',
+  '3xl': 'px-4 py-2 text-lg'
+} as const satisfies Record<InputAdornmentSize, string>;
+
 const inputVariants = cva(
-  'flex justify-center cursor-text items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 placeholder:text-text-tertiary',
+  'flex justify-center cursor-text items-center bg-background-base focus-within:hover:bg-background-base transition-colors duration-150 placeholder:text-text-tertiary has-[:disabled]:pointer-events-none has-[:disabled]:opacity-50',
   {
     variants: {
       variant: {
@@ -26,13 +42,7 @@ const inputVariants = cva(
         full: 'rounded-full',
         none: 'rounded-none'
       },
-      size: {
-        md: 'h-9',
-        lg: 'h-10',
-        xl: 'h-11',
-        '2xl': 'h-12.5',
-        '3xl': 'h-15'
-      }
+      size: inputSizeVariants
     },
     compoundVariants: [
       {
@@ -49,16 +59,10 @@ const inputVariants = cva(
 );
 
 const inputInnerVariants = cva(
-  'w-full bg-transparent text-ellipsis outline-none text-text-primary placeholder:text-text-tertiary',
+  'w-full bg-transparent text-ellipsis outline-none text-text-primary placeholder:text-text-tertiary disabled:cursor-not-allowed',
   {
     variants: {
-      size: {
-        md: 'px-3 text-sm',
-        lg: 'px-3',
-        xl: 'px-3 py-3',
-        '2xl': 'px-4 py-3',
-        '3xl': 'px-4 py-2 text-lg'
-      }
+      size: inputInnerSizeVariants
     },
     defaultVariants: {
       size: 'lg'
@@ -79,6 +83,17 @@ type InputProps = Omit<
     preferredDir?: 'rtl' | 'ltr';
     ignoreEffectiveDir?: boolean;
   };
+
+function handleInputWheel(
+  event: React.WheelEvent<HTMLInputElement>,
+  onWheel: React.WheelEventHandler<HTMLInputElement> | undefined
+) {
+  if (event.currentTarget.type === 'number') {
+    event.currentTarget.blur();
+  }
+
+  onWheel?.(event);
+}
 
 function InputIcon(props: {
   icon?: React.ReactNode;
@@ -138,14 +153,6 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
       [ref]
     );
 
-    const handleInputWheel = (event: React.WheelEvent<HTMLInputElement>) => {
-      if (inputProps.type === 'number') {
-        event.currentTarget.blur();
-      }
-
-      onWheel?.(event);
-    };
-
     return (
       <div
         onClick={(event) => {
@@ -170,7 +177,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <InputIcon
           icon={prefixIcon}
           hasValue={hasValue}
-          size={size as InputAdornmentSize | null | undefined}
+          size={size}
           position="prefix"
         />
         <input
@@ -186,12 +193,12 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
           value={currentValue}
           autoFocus={resolvedAutoFocus}
           onChange={onChange}
-          onWheel={handleInputWheel}
+          onWheel={(event) => handleInputWheel(event, onWheel)}
         />
         <InputIcon
           icon={suffixIcon}
           hasValue={hasValue}
-          size={size as InputAdornmentSize | null | undefined}
+          size={size}
           position="suffix"
         />
       </div>

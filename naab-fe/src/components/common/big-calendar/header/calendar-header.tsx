@@ -1,5 +1,4 @@
-import { memo } from 'react';
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import type {
   BigCalendarProps,
   CalendarEvent
@@ -50,14 +49,9 @@ export const CalendarHeader = memo(function CalendarHeader(
   props: CalendarHeaderProps
 ) {
   const { t } = useTranslation();
-  const hasSelection = props.selectedEventIds.size > 0;
-  const canDelete = !!props.onEventsDelete;
-  const showCountSection = props.showCountSection ?? true;
   const countValue = props.countValue ?? props.events.length;
-  const defaultCountLabel = t('bigCalendar.visitsInView', {
-    count: countValue
-  });
-  const countLabel = props.countLabel ?? defaultCountLabel;
+  const showDelete =
+    props.selectedEventIds.size > 0 && props.onEventsDelete != null;
 
   return (
     <div
@@ -67,7 +61,7 @@ export const CalendarHeader = memo(function CalendarHeader(
         props.isFullScreen && 'px-6'
       )}
     >
-      {showCountSection && (
+      {(props.showCountSection ?? true) && (
         <div className="hidden md:flex min-w-0 items-center gap-2 md:gap-3 shrink-0 overflow-hidden">
           <div className="bg-background-elevated size-9 md:size-10 flex items-center justify-center rounded-lg shrink-0">
             <DatabaseIcon
@@ -83,25 +77,25 @@ export const CalendarHeader = memo(function CalendarHeader(
               as="p"
               className="mt-0.5 text-xs md:text-sm hidden sm:block"
             >
-              {countLabel}
+              {props.countLabel ??
+                t('bigCalendar.visitsInView', { count: countValue })}
             </TruncateText>
           </div>
         </div>
       )}
-      <div className="flex items-center gap-2 md:gap-3 flex-1 justify-start md:justify-center">
-        {props.showDateNavigator && (
+      {props.showDateNavigator && (
+        <div className="flex items-center gap-2 md:gap-3 flex-1 justify-start md:justify-center">
           <DateNavigator {...props.dateNavigatorProps} />
-        )}
-      </div>
+        </div>
+      )}
       <div className="flex items-center gap-1.5 md:gap-2 shrink-0">
-        {hasSelection && (
+        {showDelete && (
           <IconButton
             size="equal"
             variant="outline"
             icon={TrashIcon}
             iconProps={{ weight: 'regular', className: 'size-4 md:size-5' }}
             tooltip={t('bigCalendar.deleteSelected')}
-            disabled={!canDelete}
             onClick={props.deleteSelectedEvents}
             className="text-(--error) hover:bg-error-bg size-9 md:size-10"
           />

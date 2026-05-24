@@ -1,5 +1,3 @@
-export function formatBytesAsMbLabel(bytes: number) {
-  const sizeMb = bytes / 1024 / 1024;
-
-  return sizeMb % 1 === 0 ? `${sizeMb}` : sizeMb.toFixed(1);
+export function formatBytesAsMbLabel(bytes: number): string {
+  return String(Number.parseFloat((bytes / 1024 ** 2).toFixed(1)));
 }

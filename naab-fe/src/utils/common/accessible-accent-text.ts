@@ -4,32 +4,26 @@ export { LIGHT_BACKGROUND_BASE_RGB } from '@/constants/common/accessible-accent-
 
 const BLACK: Rgb = { r: 0, g: 0, b: 0 };
 const WHITE: Rgb = { r: 255, g: 255, b: 255 };
+const LIGHT_LUMINANCE = 0.179;
 
 function clampByte(n: number): number {
   return Math.min(255, Math.max(0, Math.round(n)));
 }
 
-function srgbChannelToLinear(channel255: number): number {
-  const c = channel255 / 255;
+function relativeLuminance({ r, g, b }: Rgb): number {
+  const linear = (c: number) => {
+    c /= 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
 
-  return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
-}
-
-function relativeLuminance(rgb: Rgb): number {
-  return (
-    0.2126 * srgbChannelToLinear(rgb.r) +
-    0.7152 * srgbChannelToLinear(rgb.g) +
-    0.0722 * srgbChannelToLinear(rgb.b)
-  );
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
 }
 
 export function contrastRatio(fg: Rgb, bg: Rgb): number {
   const l1 = relativeLuminance(fg);
   const l2 = relativeLuminance(bg);
-  const lighter = Math.max(l1, l2);
-  const darker = Math.min(l1, l2);
 
-  return (lighter + 0.05) / (darker + 0.05);
+  return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
 }
 
 export function mixSrgb(a: Rgb, b: Rgb, t: number): Rgb {
@@ -43,25 +37,22 @@ export function mixSrgb(a: Rgb, b: Rgb, t: number): Rgb {
 }
 
 export function parseHexColor(input: string): Rgb | null {
-  const hex = input.trim().replace(/^#/, '');
-  if (!/^[0-9a-fA-F]{3}$|^[0-9a-fA-F]{6}$/.test(hex)) {
+  const raw = input.trim().replace(/^#/, '');
+  const hex = raw.length === 3 ? raw.replace(/./g, '$&$&') : raw;
+  if (!/^[0-9a-fA-F]{6}$/.test(hex)) {
     return null;
   }
 
-  const full = hex.length === 3 ? hex.replace(/./g, '$&$&') : hex;
-  const n = Number.parseInt(full, 16);
+  const n = Number.parseInt(hex, 16);
 
-  return {
-    r: (n >> 16) & 255,
-    g: (n >> 8) & 255,
-    b: n & 255
-  };
+  return { r: (n >> 16) & 255, g: (n >> 8) & 255, b: n & 255 };
 }
 
 export function rgbToHex(rgb: Rgb): string {
-  return `#${[rgb.r, rgb.g, rgb.b]
-    .map((value) => clampByte(value).toString(16).padStart(2, '0'))
-    .join('')}`;
+  const n =
+    (clampByte(rgb.r) << 16) | (clampByte(rgb.g) << 8) | clampByte(rgb.b);
+
+  return `#${n.toString(16).padStart(6, '0')}`;
 }
 
 export function accessibleAccentTextColor(
@@ -72,15 +63,16 @@ export function accessibleAccentTextColor(
 ): string {
   const accent = parseHexColor(accentCssColor);
   if (!accent) {
-    return relativeLuminance(surfaceRgb) > 0.179 ? '#0a0a0a' : '#fafafa';
+    return relativeLuminance(surfaceRgb) > LIGHT_LUMINANCE
+      ? '#0a0a0a'
+      : '#fafafa';
   }
 
   const bg = mixSrgb(surfaceRgb, accent, tintFraction);
-  const toward: Rgb = relativeLuminance(bg) > 0.179 ? BLACK : WHITE;
+  const toward = relativeLuminance(bg) > LIGHT_LUMINANCE ? BLACK : WHITE;
 
   for (let step = 0; step <= 100; step += 1) {
-    const t = step / 100;
-    const fg = mixSrgb(accent, toward, t);
+    const fg = mixSrgb(accent, toward, step / 100);
     if (contrastRatio(fg, bg) >= minContrastRatio) {
       return rgbToHex(fg);
     }

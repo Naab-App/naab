@@ -1,4 +1,4 @@
-import * as React from 'react';
+import { Fragment } from 'react';
 import type { ResolvedDataTableRowAction } from '@/@types/common/data-table';
 import { renderActionIcon } from './data-table-row-action-utils';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -15,30 +15,22 @@ interface DataTableRowContextMenuItemsProps<TData> {
 export function DataTableRowContextMenuItems<TData>(
   props: DataTableRowContextMenuItemsProps<TData>
 ) {
-  const dropdownActions = props.actions.filter(
+  const menuActions = props.actions.filter(
     (action) => !action.hideInDropdown && !action.disabled
   );
 
-  return (
-    <>
-      {dropdownActions.map((action, index) => (
-        <React.Fragment key={action.key}>
-          {action.separatorBefore && index > 0 ? (
-            <ContextMenuSeparator />
-          ) : null}
-          <ContextMenuItem
-            icon={renderActionIcon(action.icon)}
-            destructive={action.destructive}
-            onFocus={() => action.onIntent?.(props.row)}
-            onMouseEnter={() => action.onIntent?.(props.row)}
-            onSelect={() => {
-              action.onClick(props.row);
-            }}
-          >
-            <TruncateText className="text-inherit">{action.label}</TruncateText>
-          </ContextMenuItem>
-        </React.Fragment>
-      ))}
-    </>
-  );
+  return menuActions.map((action, index) => (
+    <Fragment key={action.key}>
+      {action.separatorBefore && index > 0 && <ContextMenuSeparator />}
+      <ContextMenuItem
+        icon={renderActionIcon(action.icon)}
+        destructive={action.destructive}
+        onFocus={() => action.onIntent?.(props.row)}
+        onMouseEnter={() => action.onIntent?.(props.row)}
+        onSelect={() => action.onClick(props.row)}
+      >
+        <TruncateText className="text-inherit">{action.label}</TruncateText>
+      </ContextMenuItem>
+    </Fragment>
+  ));
 }

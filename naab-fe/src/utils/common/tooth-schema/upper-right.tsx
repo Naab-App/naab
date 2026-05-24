@@ -1,5 +1,4 @@
 import {
-  EVENODD_TOOTH_SVG_STYLE,
   type ToothSvgSpec,
   renderToothSvgSpec
 } from '@/utils/common/tooth-schema/tooth-svg-renderer';
@@ -139,7 +138,6 @@ const TOOTH_SPECS = {
   },
   18: {
     viewBox: '0 0 593 522',
-    style: EVENODD_TOOTH_SVG_STYLE,
     paths: [
       [
         'M205.399,3.804c14.517,-0.779 151.342,-8.117 181.704,-0.062c263.196,69.838 199.279,167.533 195.733,180.367c-26.746,96.842 44.875,146.733 -14.046,207.3c-46.625,47.925 -225.863,111.221 -274.017,124.979c-206.442,58.979 -497.108,-379.613 -89.371,-512.588l-0.004,0.004Z',

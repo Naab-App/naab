@@ -7,7 +7,7 @@ import {
   isPatientAccessTableReady,
   listDentistPatientAccessIds
 } from './patientAccess';
-import { hasPermission } from './permissions';
+import { hasPermissionValue } from '@naab/shared/rbac';
 
 type ReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
 
@@ -21,7 +21,7 @@ export interface PatientAccessCtx extends ReadCtx {
 export function canReadAllPatients(ctx: {
   permissions: ReadonlySet<string>;
 }): boolean {
-  return hasPermission(ctx.permissions, PERMISSIONS.PATIENTS_READ_ALL);
+  return hasPermissionValue(ctx.permissions, PERMISSIONS.PATIENTS_READ_ALL);
 }
 
 export function isPatientCreatedByUser(

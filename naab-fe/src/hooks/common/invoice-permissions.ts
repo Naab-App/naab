@@ -10,7 +10,7 @@ export function useInvoicePermissions() {
       buildInvoicePermissionState(
         permissionsData,
         isPermissionsReady,
-        dentistId ?? null
+        dentistId
       ),
     [dentistId, isPermissionsReady, permissionsData]
   );

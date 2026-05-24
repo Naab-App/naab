@@ -1,22 +1,18 @@
-import type * as React from 'react';
+import type { ImgHTMLAttributes } from 'react';
 import {
   markImageSrcLoaded,
   useCachedImageSrc
 } from '@/hooks/common/cached-image-src';
 
 interface CachedImageProps extends Omit<
-  React.ImgHTMLAttributes<HTMLImageElement>,
+  ImgHTMLAttributes<HTMLImageElement>,
   'src'
 > {
   src?: string | null;
-  keepPreviousWhileLoading?: boolean;
 }
 
 export function CachedImage(props: CachedImageProps) {
-  const { keepPreviousWhileLoading, onLoad, src, ...imageProps } = props;
-  const resolvedSrc = useCachedImageSrc(src, {
-    keepPreviousWhileLoading: keepPreviousWhileLoading ?? true
-  });
+  const resolvedSrc = useCachedImageSrc(props.src);
 
   if (!resolvedSrc) {
     return null;
@@ -24,11 +20,11 @@ export function CachedImage(props: CachedImageProps) {
 
   return (
     <img
-      {...imageProps}
+      {...props}
       src={resolvedSrc}
       onLoad={(event) => {
-        markImageSrcLoaded(src ?? resolvedSrc);
-        onLoad?.(event);
+        markImageSrcLoaded(props.src ?? resolvedSrc);
+        props.onLoad?.(event);
       }}
     />
   );

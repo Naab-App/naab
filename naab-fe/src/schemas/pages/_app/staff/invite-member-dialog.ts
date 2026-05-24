@@ -1,10 +1,10 @@
+import { normalizeEmailAddress } from '@naab/shared/validation';
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-export { INVITABLE_STAFF_ROLES } from '@/constants/pages/_app/staff';
-export type { InvitableStaffRole } from '@/constants/pages/_app/staff';
-
 export function createInviteMemberFormSchema(t: TFunction, userEmail?: string) {
+  const selfEmail = userEmail ? normalizeEmailAddress(userEmail) : undefined;
+
   return z.object({
     email: z
       .string({
@@ -17,9 +17,11 @@ export function createInviteMemberFormSchema(t: TFunction, userEmail?: string) {
       .max(255, { message: t('staff.inviteMemberDialog.validation.emailMax') })
       .email({ message: t('staff.inviteMemberDialog.validation.emailInvalid') })
       .refine(
-        (val) =>
-          !userEmail || val.trim().toLowerCase() !== userEmail.toLowerCase(),
-        { message: t('staff.inviteMemberDialog.validation.cannotInviteSelf') }
+        (email) =>
+          !selfEmail || normalizeEmailAddress(email) !== selfEmail,
+        {
+          message: t('staff.inviteMemberDialog.validation.cannotInviteSelf')
+        }
       ),
     roleId: z
       .string({

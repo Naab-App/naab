@@ -1,8 +1,7 @@
 import { Buildings, CheckIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
-import { cn } from '@/utils/common/cn';
+import { useClinicCard } from '@/hooks/pages/_auth/select-clinic/clinic-card';
 
 interface ClinicCardProps {
   id: string;
@@ -15,19 +14,14 @@ interface ClinicCardProps {
 }
 
 export function ClinicCard(props: ClinicCardProps) {
-  const { t } = useTranslation();
+  const clinicCard = useClinicCard(props);
 
   return (
     <button
       type="button"
       data-select-clinic-card=""
-      onClick={() => props.onSelect(props.id)}
-      className={cn(
-        'flex min-w-0 items-center outline-none justify-between bg-background-surface/50 rounded-2xl px-5 border py-4 transition-colors duration-150 text-start w-full overflow-hidden',
-        props.isSelected
-          ? 'border-border-dark cursor-default'
-          : 'cursor-pointer hover:bg-background-surface active:bg-background-surface/70 focus-within:bg-background-elevated/80 focus-visible:border-border-dark'
-      )}
+      onClick={clinicCard.handleSelect}
+      className={clinicCard.rootClassName}
     >
       <div className="flex min-w-0 flex-1 items-center gap-x-3 overflow-hidden">
         <Avatar className="size-11 shrink-0">
@@ -52,13 +46,7 @@ export function ClinicCard(props: ClinicCardProps) {
             as="p"
             className="w-fit min-w-0 max-w-64 text-start text-xs text-text-secondary"
           >
-            {props.role
-              ? t('selectClinic.invitations.roleLabel', {
-                  role: t(`staff.roles.${props.role}`)
-                })
-              : props.ownerName
-                ? t('switchClinic.clinicOwner', { name: props.ownerName })
-                : t('switchClinic.noOwner')}
+            {clinicCard.subtitle}
           </TruncateText>
         </div>
       </div>

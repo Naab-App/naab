@@ -1,4 +1,3 @@
-import { useCallback } from 'react';
 import type {
   FilterOperator,
   FilterRule
@@ -30,7 +29,8 @@ import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters'
 import {
   getDefaultOperatorForField,
   getDefaultValueForField,
-  getRuleValueForOperator
+  getRuleValueForOperator,
+  isNoValueOperator
 } from '@/utils/common/advanced-filter-defaults';
 import { cn } from '@/utils/common/cn';
 
@@ -47,90 +47,72 @@ interface FilterRuleRowProps {
 
 export function FilterRuleRow(props: FilterRuleRowProps) {
   const { t } = useTranslation();
-  const { advancedFilters, rule, parentGroupId } = props;
-  const parentConnector = props.parentConnector;
-  const isFirst = props.isFirst;
-  const isConnectorEditable = props.isConnectorEditable;
-  const field = advancedFilters.fields.find((item) => item.id === rule.field);
+  const field = props.advancedFilters.fields.find(
+    (item) => item.id === props.rule.field
+  );
   const operators = field
     ? OPERATORS_BY_TYPE[field.type]
     : OPERATORS_BY_TYPE.string;
-  const currentOperator = operators.find(
-    (operator) => operator.value === rule.operator
-  );
-
-  const handleFieldChange = useCallback(
-    (fieldId: string) => {
-      const firstOperator = getDefaultOperatorForField(
-        props.advancedFilters.fields,
-        fieldId
-      );
-
-      props.advancedFilters.updateRule(rule.id, {
-        field: fieldId,
-        operator: firstOperator,
-        value: getDefaultValueForField(
-          props.advancedFilters.fields,
-          fieldId,
-          firstOperator
-        )
-      });
-    },
-    [props.advancedFilters, rule.id]
-  );
-
-  const handleOperatorChange = useCallback(
-    (operator: string) => {
-      const nextOperator = operator as FilterOperator;
-      props.advancedFilters.updateRule(rule.id, {
-        operator: nextOperator,
-        value: getRuleValueForOperator(
-          props.advancedFilters.fields,
-          rule,
-          nextOperator
-        )
-      });
-    },
-    [props.advancedFilters, rule.field, rule.id, rule.operator, rule.value]
-  );
-
-  const handleValueChange = useCallback(
-    (value: string | number | boolean | string[]) => {
-      props.advancedFilters.updateRule(rule.id, { value });
-    },
-    [props.advancedFilters, rule.id]
-  );
-
+  const showValue = !isNoValueOperator(props.rule.operator);
   const canTurnIntoGroup = props.depth < MAX_NESTING_DEPTH;
 
   return (
     <div className="flex items-center gap-2.5">
       <FilterConnector
-        connector={parentConnector}
-        isFirst={isFirst}
-        isEditable={isConnectorEditable}
+        connector={props.parentConnector}
+        isFirst={props.isFirst}
+        isEditable={props.isConnectorEditable}
         onConnectorChange={(connector) =>
-          advancedFilters.updateGroupConnector(parentGroupId, connector)
+          props.advancedFilters.updateGroupConnector(
+            props.parentGroupId,
+            connector
+          )
         }
       />
       <div className="flex flex-1 items-center gap-2 min-w-0">
         <FieldSelect
-          fields={advancedFilters.fields}
-          value={rule.field}
-          onChange={handleFieldChange}
+          fields={props.advancedFilters.fields}
+          value={props.rule.field}
+          onChange={(fieldId) => {
+            const operator = getDefaultOperatorForField(
+              props.advancedFilters.fields,
+              fieldId
+            );
+            props.advancedFilters.updateRule(props.rule.id, {
+              field: fieldId,
+              operator,
+              value: getDefaultValueForField(
+                props.advancedFilters.fields,
+                fieldId,
+                operator
+              )
+            });
+          }}
         />
         <OperatorSelect
           operators={operators}
-          value={rule.operator}
-          onChange={handleOperatorChange}
+          value={props.rule.operator}
+          onChange={(operator) => {
+            const nextOperator = operator as FilterOperator;
+            props.advancedFilters.updateRule(props.rule.id, {
+              operator: nextOperator,
+              value: getRuleValueForOperator(
+                props.advancedFilters.fields,
+                props.rule,
+                nextOperator
+              )
+            });
+          }}
         />
-        {!currentOperator?.noValue && (
+        {showValue && (
           <ValueInput
-            exclusiveOverlayKey={`advanced-filter-rule:${rule.id}`}
+            exclusiveOverlayKey={`advanced-filter-rule:${props.rule.id}`}
             field={field}
-            operator={rule.operator}
-            value={rule.value}
-            onChange={handleValueChange}
+            operator={props.rule.operator}
+            value={props.rule.value}
+            onChange={(value) =>
+              props.advancedFilters.updateRule(props.rule.id, { value })
+            }
             isFirstValueFocusTarget={props.isFirstValueFocusTarget}
           />
         )}
@@ -148,7 +130,10 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
           <DropdownMenuItem
             className="text-error"
             onClick={() =>
-              props.advancedFilters.removeItem(rule.id, parentGroupId)
+              props.advancedFilters.removeItem(
+                props.rule.id,
+                props.parentGroupId
+              )
             }
           >
             <TrashIcon className="size-4" />
@@ -156,7 +141,10 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
           </DropdownMenuItem>
           <DropdownMenuItem
             onClick={() =>
-              props.advancedFilters.duplicateItem(rule.id, parentGroupId)
+              props.advancedFilters.duplicateItem(
+                props.rule.id,
+                props.parentGroupId
+              )
             }
           >
             <CopyIcon className="size-4" />
@@ -167,7 +155,10 @@ export function FilterRuleRow(props: FilterRuleRowProps) {
               <DropdownMenuSeparator />
               <DropdownMenuItem
                 onClick={() =>
-                  props.advancedFilters.turnIntoGroup(rule.id, parentGroupId)
+                  props.advancedFilters.turnIntoGroup(
+                    props.rule.id,
+                    props.parentGroupId
+                  )
                 }
               >
                 <FolderSimpleIcon className="size-4" />

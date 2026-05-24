@@ -3,10 +3,10 @@ import { waitForAuthenticatedConvexAuthSession } from '@/lib/convex/auth-session
 import { auth as authHooks } from '@/lib/convex/data/auth';
 import { handleError } from '@/lib/errors';
 import {
-  EMAIL_OTP_LENGTH,
   type VerifyOtpFormSchema,
   createVerifyOtpFormSchema
 } from '@/schemas/pages/_auth/verify-otp';
+import { EMAIL_OTP_LENGTH } from '@/constants/pages/_auth/verify-otp';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ERROR_CODES } from '@naab/shared/errors';
 import { useRouter, useSearch } from '@tanstack/react-router';
@@ -51,10 +51,7 @@ export function useVerifyOtp() {
   const isResetPasswordFlow = type === 'reset-password';
   const isEmailVerificationFlow = type === 'email-verification';
   const otpLength = EMAIL_OTP_LENGTH;
-  const formSchema = useMemo(
-    () => createVerifyOtpFormSchema(t, otpLength),
-    [t, otpLength]
-  );
+  const formSchema = useMemo(() => createVerifyOtpFormSchema(t), [t]);
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
   const [resendAvailableAt, setResendAvailableAt] = useState<Date | null>(() =>

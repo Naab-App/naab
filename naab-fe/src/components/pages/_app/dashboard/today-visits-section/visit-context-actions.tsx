@@ -1,5 +1,3 @@
-import * as React from 'react';
-import type { VisitContextAction } from '@/@types/pages/_app/dashboard/today-visits-section/visit-context-actions';
 import {
   ReceiptIcon,
   ToothIcon,
@@ -8,7 +6,7 @@ import {
   UserIcon
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
-import type { VisitActionState } from '@/components/pages/_app/dashboard/today-visits-section/visit.helpers';
+import type { VisitActionState } from '@/@types/pages/_app/dashboard/today-visits-section/visit.helpers';
 import {
   ContextMenuItem,
   ContextMenuSeparator
@@ -24,94 +22,68 @@ interface VisitContextActionsProps {
   actions: VisitActionState;
 }
 
-function getVisitContextActions(
-  visit: TodayVisit,
-  todayVisits: TodayVisitsSectionHook,
-  actions: VisitActionState,
-  t: (key: string) => string
-): VisitContextAction[] {
-  const items: VisitContextAction[] = [];
-
-  if (actions.canShowDetails) {
-    items.push({
-      key: 'show-details',
-      icon: <ToothIcon weight="duotone" />,
-      label: t('bigCalendar.navigateToVisit.confirm'),
-      onSelect: () => todayVisits.handleVisitClick(visit)
-    });
-  }
-
-  if (actions.canTogglePatientArrival) {
-    items.push({
-      key: 'patient-arrival',
-      icon: actions.patientArrived ? (
-        <UserCheckIcon weight="duotone" />
-      ) : (
-        <UserIcon weight="duotone" />
-      ),
-      label: actions.patientArrived
-        ? t('bigCalendar.eventActions.patientNotArrived')
-        : t('bigCalendar.eventActions.patientArrived'),
-      onSelect: () =>
-        todayVisits.handlePatientArrivalChange(visit, !actions.patientArrived)
-    });
-  }
-
-  if (actions.canPayInvoice) {
-    items.push({
-      key: 'pay-invoice',
-      icon: <ReceiptIcon weight="duotone" />,
-      label: t('bigCalendar.eventActions.payInvoice'),
-      onSelect: () => todayVisits.handlePayInvoice(visit)
-    });
-  }
-
-  if (actions.canViewPatient) {
-    items.push({
-      key: 'view-patient',
-      icon: <UserIcon weight="duotone" />,
-      label: t('bigCalendar.eventActions.viewPatient'),
-      onSelect: () => todayVisits.handleViewPatient(visit)
-    });
-  }
-
-  if (actions.canDelete) {
-    items.push({
-      key: 'delete',
-      icon: <TrashIcon weight="duotone" />,
-      label: t('bigCalendar.eventActions.deleteVisit'),
-      onSelect: () => todayVisits.handleDeleteVisit(visit),
-      destructive: true,
-      separatorBefore: true
-    });
-  }
-
-  return items;
-}
-
 export function VisitContextActions(props: VisitContextActionsProps) {
   const { t } = useTranslation();
-  const { visit, todayVisits, actions } = props;
-  const items = getVisitContextActions(visit, todayVisits, actions, t);
-
-  if (items.length === 0) {
-    return null;
-  }
 
   return (
     <>
-      {items.map((item, index) => (
-        <React.Fragment key={item.key}>
-          {item.separatorBefore && index > 0 ? <ContextMenuSeparator /> : null}
+      {props.actions.canShowDetails && (
+        <ContextMenuItem
+          icon={<ToothIcon weight="duotone" />}
+          onSelect={() => props.todayVisits.handleVisitClick(props.visit)}
+        >
+          {t('bigCalendar.navigateToVisit.confirm')}
+        </ContextMenuItem>
+      )}
+      {props.actions.canTogglePatientArrival && (
+        <ContextMenuItem
+          icon={
+            props.actions.patientArrived ? (
+              <UserCheckIcon weight="duotone" />
+            ) : (
+              <UserIcon weight="duotone" />
+            )
+          }
+          onSelect={() =>
+            props.todayVisits.handlePatientArrivalChange(
+              props.visit,
+              !props.actions.patientArrived
+            )
+          }
+        >
+          {props.actions.patientArrived
+            ? t('bigCalendar.eventActions.patientNotArrived')
+            : t('bigCalendar.eventActions.patientArrived')}
+        </ContextMenuItem>
+      )}
+      {props.actions.canPayInvoice && (
+        <ContextMenuItem
+          icon={<ReceiptIcon weight="duotone" />}
+          onSelect={() => props.todayVisits.handlePayInvoice(props.visit)}
+        >
+          {t('bigCalendar.eventActions.payInvoice')}
+        </ContextMenuItem>
+      )}
+      {props.actions.canViewPatient && (
+        <ContextMenuItem
+          icon={<UserIcon weight="duotone" />}
+          onSelect={() => props.todayVisits.handleViewPatient(props.visit)}
+        >
+          {t('bigCalendar.eventActions.viewPatient')}
+        </ContextMenuItem>
+      )}
+      {props.actions.canDelete && (
+        <>
+          <ContextMenuSeparator />
           <ContextMenuItem
-            icon={item.icon}
-            destructive={item.destructive}
-            onSelect={item.onSelect}
+            icon={<TrashIcon weight="duotone" />}
+            destructive
+            onSelect={() => props.todayVisits.handleDeleteVisit(props.visit)}
           >
-            {item.label}
+            {t('bigCalendar.eventActions.deleteVisit')}
           </ContextMenuItem>
-        </React.Fragment>
-      ))}
+        </>
+      )}
     </>
   );
 }

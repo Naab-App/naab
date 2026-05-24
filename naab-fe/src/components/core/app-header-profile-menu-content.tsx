@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   BuildingOfficeIcon,
   GearIcon,
@@ -17,15 +17,13 @@ import {
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 
-type ProfileMenuAction = 'settings' | 'switchClinic' | 'signOut';
-
 interface ProfileMenuItem {
-  key: ProfileMenuAction;
+  key: string;
   label: string;
   Icon: typeof GearIcon;
   iconWeight?: 'duotone';
   onClick: () => void;
-  isDanger: boolean;
+  isSignOut?: boolean;
 }
 
 interface AppHeaderProfileMenuContentProps {
@@ -41,82 +39,45 @@ interface AppHeaderProfileMenuContentProps {
 export function AppHeaderProfileMenuContent(
   props: AppHeaderProfileMenuContentProps
 ) {
-  const {
-    userName,
-    userEmail,
-    userImage,
-    userColor,
-    onSettings,
-    onSwitchClinic,
-    onSignOut
-  } = props;
   const { t } = useTranslation();
   const { isMobile, close } = useDynamicPopover();
   const touchScreen = useTouchScreen();
-  const [slab, setSlab] = useState<FloatingSlabState | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  const handleSettings = useCallback(() => {
-    close();
-    onSettings();
-  }, [close, onSettings]);
-
-  const handleSwitchClinic = useCallback(() => {
-    close();
-    onSwitchClinic?.();
-  }, [close, onSwitchClinic]);
-
-  const handleSignOut = useCallback(() => {
-    close();
-    onSignOut();
-  }, [close, onSignOut]);
-
-  const handleMouseEnter = useCallback(
-    (action: ProfileMenuAction, e: React.MouseEvent<HTMLButtonElement>) => {
-      if (!containerRef.current) return;
-      setSlab({
-        layout: getFloatingSlabLayout(e.currentTarget, containerRef.current),
-        itemKey: action,
-        variant: action === 'signOut' ? 'error' : 'default'
-      });
-    },
-    []
-  );
-
-  const handleMouseLeave = useCallback(() => {
-    setSlab(null);
-  }, []);
-
   const inDrawer = useInDrawer();
   const showSlabLayer = !inDrawer && !touchScreen.hasTouchCapability;
+  const [slab, setSlab] = useState<FloatingSlabState | null>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const iconClassName = inDrawer ? 'size-5.5' : 'size-5';
-  const switchClinicMenuItem: ProfileMenuItem | null = onSwitchClinic
-    ? {
-        key: 'switchClinic',
-        label: t('switchClinic.modal.title'),
-        Icon: BuildingOfficeIcon,
-        iconWeight: 'duotone',
-        onClick: handleSwitchClinic,
-        isDanger: false
-      }
-    : null;
+
+  const runMenuAction = (action: () => void) => {
+    close();
+    action();
+  };
+
   const profileMenuItems: ProfileMenuItem[] = [
     {
       key: 'settings',
       label: t('header.settings'),
       Icon: GearIcon,
-      iconWeight: 'duotone' as const,
-      onClick: handleSettings,
-      isDanger: false
+      iconWeight: 'duotone',
+      onClick: () => runMenuAction(props.onSettings)
     },
-    ...(switchClinicMenuItem ? [switchClinicMenuItem] : []),
+    ...(props.onSwitchClinic
+      ? [
+          {
+            key: 'switchClinic',
+            label: t('switchClinic.modal.title'),
+            Icon: BuildingOfficeIcon,
+            iconWeight: 'duotone' as const,
+            onClick: () => runMenuAction(props.onSwitchClinic)
+          }
+        ]
+      : []),
     {
       key: 'signOut',
       label: t('header.signOut'),
       Icon: SignOutIcon,
-      iconWeight: undefined,
-      onClick: handleSignOut,
-      isDanger: true
+      isSignOut: true,
+      onClick: () => runMenuAction(props.onSignOut)
     }
   ];
 
@@ -136,9 +97,9 @@ export function AppHeaderProfileMenuContent(
         )}
       >
         <UserAvatar
-          name={userName}
-          imageUrl={userImage}
-          color={userColor}
+          name={props.userName}
+          imageUrl={props.userImage}
+          color={props.userColor}
           size="lg"
           className="shrink-0"
         />
@@ -147,20 +108,20 @@ export function AppHeaderProfileMenuContent(
             as="p"
             className="w-fit min-w-0 max-w-48 text-start text-base font-medium text-text-primary"
           >
-            {userName}
+            {props.userName}
           </TruncateText>
           <TruncateText
             as="p"
             className="w-fit min-w-0 max-w-48 text-start text-sm text-text-tertiary"
           >
-            {userEmail}
+            {props.userEmail}
           </TruncateText>
         </div>
       </div>
       <div
         ref={containerRef}
         className="relative p-1.5 flex flex-col"
-        onMouseLeave={handleMouseLeave}
+        onMouseLeave={() => setSlab(null)}
       >
         <FloatingListSlabLayer
           motionKey="profile-menu-highlight"
@@ -169,10 +130,9 @@ export function AppHeaderProfileMenuContent(
           slab={slab}
         />
         {profileMenuItems.map((item) => {
-          const hoverClassName = item.isDanger
+          const hoverClassName = item.isSignOut
             ? 'hover:bg-error/10'
             : 'hover:bg-secondary hover:text-secondary-foreground';
-          const Icon = item.Icon;
 
           return (
             <button
@@ -180,10 +140,10 @@ export function AppHeaderProfileMenuContent(
               type="button"
               className={cn(
                 'relative z-10 flex w-full items-center rounded-lg cursor-pointer transition-colors duration-200',
-                item.isDanger ? 'text-error' : 'text-text-primary',
-                !item.isDanger &&
-                  slab?.itemKey === item.key &&
+                item.isSignOut ? 'text-error' : 'text-text-primary',
+                !item.isSignOut &&
                   showSlabLayer &&
+                  slab?.itemKey === item.key &&
                   'text-secondary-foreground',
                 inDrawer
                   ? cn('gap-3 px-4 py-2.5 text-sm', hoverClassName)
@@ -193,9 +153,23 @@ export function AppHeaderProfileMenuContent(
                     )
               )}
               onClick={item.onClick}
-              onMouseEnter={(event) => handleMouseEnter(item.key, event)}
+              onMouseEnter={
+                showSlabLayer
+                  ? (event) => {
+                      if (!containerRef.current) return;
+                      setSlab({
+                        layout: getFloatingSlabLayout(
+                          event.currentTarget,
+                          containerRef.current
+                        ),
+                        itemKey: item.key,
+                        variant: item.isSignOut ? 'error' : 'default'
+                      });
+                    }
+                  : undefined
+              }
             >
-              <Icon className={iconClassName} weight={item.iconWeight} />
+              <item.Icon className={iconClassName} weight={item.iconWeight} />
               <TruncateText className="min-w-0 flex-1 text-start text-inherit">
                 {item.label}
               </TruncateText>

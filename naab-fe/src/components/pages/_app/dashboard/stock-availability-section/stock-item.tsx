@@ -1,4 +1,3 @@
-import { useCallback } from 'react';
 import type {
   BranchLookup,
   LowStockBranchItem
@@ -19,11 +18,6 @@ interface StockItemProps {
 export function StockItem(props: StockItemProps) {
   const { t } = useTranslation();
   const canRestock = !!props.onRestock;
-
-  const handleRestock = useCallback(() => {
-    props.onRestock?.(props.item);
-  }, [props.onRestock, props.item]);
-
   const displayBranchName =
     props.item.branchName ||
     props.branches?.find((b) => b.id === props.item.branchId)?.name ||
@@ -74,7 +68,7 @@ export function StockItem(props: StockItemProps) {
     <button
       type="button"
       className="group flex w-full cursor-pointer items-center justify-between gap-x-3 rounded-lg bg-background-surface px-3 py-2 text-start outline-none transition-colors hover:bg-background-table-header focus-visible:ring-0.4 focus-visible:ring-border-default/50"
-      onClick={handleRestock}
+      onClick={() => props.onRestock?.(props.item)}
     >
       {content}
     </button>

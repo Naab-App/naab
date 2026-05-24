@@ -6,72 +6,60 @@ import { HEX_COLOR_REGEX } from '@naab/shared/validation';
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
+const MAX_NAME_LENGTH = 120;
+const MAX_PRICE = 99_999;
+
+function requiredFormPrice(t: TFunction) {
+  const validationKey = 'treatments.addTreatmentDialog.validation';
+  const priceRequiredMessage = t(`${validationKey}.priceRequired`);
+  const numberExceededMax = t('common.validation.numberExceededMax');
+
+  return z
+    .union([
+      z.literal(''),
+      z.undefined(),
+      z
+        .number({ message: priceRequiredMessage })
+        .int({ message: numberExceededMax })
+        .min(0, { message: t(`${validationKey}.priceMin`) })
+        .max(MAX_PRICE, { message: numberExceededMax })
+    ])
+    .refine((value): value is number => typeof value === 'number', {
+      message: priceRequiredMessage
+    })
+    .transform((value) => value);
+}
+
 export function createTreatmentFormSchema(
   t: TFunction,
   getDuplicateContext?: UniqueNameDuplicateContext
 ) {
-  const priceRequiredMessage = t(
-    'treatments.addTreatmentDialog.validation.priceRequired'
-  );
+  const validationKey = 'treatments.addTreatmentDialog.validation';
 
   return z
     .object({
       name: z
-        .string({
-          message: t('treatments.addTreatmentDialog.validation.nameRequired')
-        })
+        .string()
         .trim()
-        .min(1, {
-          message: t('treatments.addTreatmentDialog.validation.nameRequired')
-        })
-        .min(2, {
-          message: t('treatments.addTreatmentDialog.validation.nameMin')
-        })
-        .max(120, {
-          message: t('treatments.addTreatmentDialog.validation.nameMax')
-        }),
-      price: z
-        .union([
-          z.literal(''),
-          z.undefined(),
-          z
-            .number({ message: priceRequiredMessage })
-            .int({ message: t('common.validation.numberExceededMax') })
-            .min(0, {
-              message: t('treatments.addTreatmentDialog.validation.priceMin')
-            })
-            .max(99999, { message: t('common.validation.numberExceededMax') })
-        ])
-        .refine((v) => v !== '' && v !== undefined, {
-          message: priceRequiredMessage
-        })
-        .transform((v) => (typeof v === 'number' ? v : 0)),
+        .min(1, { message: t(`${validationKey}.nameRequired`) })
+        .min(2, { message: t(`${validationKey}.nameMin`) })
+        .max(MAX_NAME_LENGTH, { message: t(`${validationKey}.nameMax`) }),
+      price: requiredFormPrice(t),
       color: z
-        .string({
-          message: t('treatments.addTreatmentDialog.validation.colorRequired')
-        })
+        .string()
         .trim()
+        .min(1, { message: t(`${validationKey}.colorRequired`) })
         .regex(HEX_COLOR_REGEX, {
-          message: t('treatments.addTreatmentDialog.validation.colorInvalid')
+          message: t(`${validationKey}.colorInvalid`)
         }),
       isActive: z.boolean(),
-      sortOrder: z
-        .number()
-        .int({
-          message: t(
-            'treatments.addTreatmentDialog.validation.sortOrderInteger'
-          )
-        })
-        .min(0, {
-          message: t('treatments.addTreatmentDialog.validation.sortOrderMin')
-        })
-        .max(99999, { message: t('common.validation.numberExceededMax') })
+      sortOrder: z.number().default(0)
     })
     .superRefine(
       superRefineUniqueName(
         getDuplicateContext,
         t,
-        'treatments.addTreatmentDialog.validation.nameDuplicate'
+        `${validationKey}.nameDuplicate`
       )
     );
 }

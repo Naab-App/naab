@@ -41,17 +41,51 @@ export async function resolveDentistUser(
   return { dentist, member, userId: member.userId };
 }
 
-export async function requireDentistForClinic(
+export interface ResolveDentistForClinicOptions {
+  includeArchived?: boolean;
+}
+
+export async function requireDentistMemberForClinic(
   ctx: ReadCtx,
   clinicId: Id<'clinics'>,
-  dentistId: Id<'dentists'>
-): Promise<Doc<'dentists'>> {
-  const resolved = await resolveDentistUser(ctx, dentistId);
-  if (!resolved || resolved.member.clinicId !== clinicId) {
+  dentistId: Id<'dentists'>,
+  options?: ResolveDentistForClinicOptions,
+): Promise<{
+  dentist: Doc<'dentists'>;
+  member: Doc<'clinicMembers'>;
+}> {
+  const dentist = await ctx.db.get(dentistId);
+  if (
+    !dentist ||
+    (!options?.includeArchived && dentist.deletedAt !== undefined)
+  ) {
     throw new AppError(ERROR_CODES.DENTIST_NOT_FOUND);
   }
 
-  return resolved.dentist;
+  const member = await ctx.db.get(dentist.memberId);
+  if (
+    !member ||
+    member.clinicId !== clinicId ||
+    (!options?.includeArchived && member.deletedAt !== undefined)
+  ) {
+    throw new AppError(ERROR_CODES.DENTIST_NOT_FOUND);
+  }
+
+  return { dentist, member };
+}
+
+export async function requireDentistForClinic(
+  ctx: ReadCtx,
+  clinicId: Id<'clinics'>,
+  dentistId: Id<'dentists'>,
+): Promise<Doc<'dentists'>> {
+  const { dentist } = await requireDentistMemberForClinic(
+    ctx,
+    clinicId,
+    dentistId,
+  );
+
+  return dentist;
 }
 
 function scopedAccessFor(

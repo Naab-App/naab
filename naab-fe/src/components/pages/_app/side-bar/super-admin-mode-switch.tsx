@@ -1,7 +1,6 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
 import type { SuperAdminModeSwitchHook } from '@/hooks/pages/_app/side-bar/super-admin-mode-switch';
 
 const switchAnimationVariants = {
@@ -16,12 +15,6 @@ interface SuperAdminModeSwitchProps {
 
 export function SuperAdminModeSwitch(props: SuperAdminModeSwitchProps) {
   const { t } = useTranslation();
-  const mouseImmediatePress = useMouseImmediatePress();
-  const switchModePress = mouseImmediatePress.bindPress(
-    props.superAdminModeSwitch.isImpersonating
-      ? props.superAdminModeSwitch.handleReturnToSuperAdminMode
-      : props.superAdminModeSwitch.handleSwitchToSuperAdminMode
-  );
 
   if (!props.superAdminModeSwitch.isSuperAdmin) {
     return null;
@@ -29,16 +22,14 @@ export function SuperAdminModeSwitch(props: SuperAdminModeSwitchProps) {
 
   const button = (
     <Button
-      {...switchModePress}
+      {...props.superAdminModeSwitch.switchModePress}
       type="button"
       variant="outline"
       size="lgTall"
       layout="full"
       className="shrink-0 text-sm"
     >
-      {props.superAdminModeSwitch.isImpersonating
-        ? t('sidebar.superAdminModeSwitch.returnAction')
-        : t('sidebar.superAdminModeSwitch.action')}
+      {t(props.superAdminModeSwitch.actionLabelKey)}
     </Button>
   );
 

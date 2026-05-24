@@ -1,10 +1,11 @@
-import * as React from 'react';
+import { forwardRef, useImperativeHandle, useRef } from 'react';
 import {
   type FlexibleParseResult,
   formatReadableDate,
   formatReadableTime
 } from '@/schemas/common/date-time-picker';
 import { DateSegment } from '@/components/common/date-time-input/date-segment';
+import type { EditableDateTimeSegmentRef } from '@/components/common/date-time-input/editable-date-time-segment';
 import { TimeSegment } from '@/components/common/date-time-input/time-segment';
 import { cn } from '@/utils/common/cn';
 
@@ -26,99 +27,69 @@ interface DateTimeInputProps {
   forceTextStart?: boolean;
 }
 
-export const DateTimeInput = React.forwardRef<
+export const DateTimeInput = forwardRef<
   { focusTime: () => void; focusDate: () => void },
   DateTimeInputProps
->((props, ref) => {
-  const {
-    date,
-    hours,
-    minutes,
-    onDateInput,
-    onTimeInput,
-    onApply,
-    onTimeNext,
-    dateError,
-    timeError,
-    autoFocus,
-    className,
-    direction,
-    forceTextStart,
-    showDate = true,
-    showTime = true
-  } = props;
+>(function DateTimeInput(props, ref) {
+  const timeSegmentRef = useRef<EditableDateTimeSegmentRef>(null);
+  const dateSegmentRef = useRef<EditableDateTimeSegmentRef>(null);
+  const showDate = props.showDate ?? true;
+  const showTime = props.showTime ?? true;
 
-  const dateDisplay = date ? formatReadableDate(date) : '';
-  const timeDisplay = formatReadableTime(hours, minutes);
-  const timeSegmentRef = React.useRef<{ focus: () => void }>(null);
-  const dateSegmentRef = React.useRef<{ focus: () => void }>(null);
-
-  React.useImperativeHandle(ref, () => ({
-    focusTime: () => {
-      timeSegmentRef.current?.focus();
-    },
-    focusDate: () => {
-      dateSegmentRef.current?.focus();
-    }
+  useImperativeHandle(ref, () => ({
+    focusTime: () => timeSegmentRef.current?.focus(),
+    focusDate: () => dateSegmentRef.current?.focus()
   }));
 
-  const handleDateNext = () => {
-    if (showTime) {
-      timeSegmentRef.current?.focus();
-    }
-  };
-
-  const handleTimePrev = () => {
-    if (showDate) {
-      dateSegmentRef.current?.focus();
-    }
-  };
-
-  const hasError = (showDate && dateError) || (showTime && timeError);
+  const dateDisplay = props.date ? formatReadableDate(props.date) : '';
+  const timeDisplay = formatReadableTime(props.hours, props.minutes);
+  const hasError =
+    (showDate && props.dateError) || (showTime && props.timeError);
 
   return (
-    <div className={cn('flex flex-col gap-1 w-full', className)}>
-      <div
-        className={cn(
-          'flex items-center gap-3 bg-background-base rounded-lg px-3 py-2 border transition-colors duration-150',
-          hasError
-            ? 'border-destructive focus-within:border-destructive'
-            : 'border-border-default hover:border-border-dark focus-within:border-border-dark'
-        )}
-      >
-        {showDate && (
-          <DateSegment
-            ref={dateSegmentRef}
-            value={dateDisplay}
-            onInput={onDateInput}
-            onNext={handleDateNext}
-            onApply={onApply}
-            autoFocus={autoFocus}
-            hasError={dateError}
-            direction={direction}
-            forceTextStart={forceTextStart}
-            className="flex-1"
-          />
-        )}
-        {showDate && showTime && <div className="w-px h-4 bg-border" />}
-        {showTime && (
-          <TimeSegment
-            ref={timeSegmentRef}
-            value={timeDisplay}
-            onInput={onTimeInput}
-            onPrev={handleTimePrev}
-            onNext={onTimeNext}
-            onApply={onApply}
-            hasError={timeError}
-            autoFocus={!showDate && autoFocus}
-            direction={direction}
-            forceTextStart={forceTextStart}
-            className="flex-1"
-          />
-        )}
-      </div>
+    <div
+      className={cn(
+        'flex w-full items-center gap-3 rounded-lg border bg-background-base px-3 py-2 transition-colors duration-150',
+        hasError
+          ? 'border-destructive focus-within:border-destructive'
+          : 'border-border-default hover:border-border-dark focus-within:border-border-dark',
+        props.className
+      )}
+    >
+      {showDate && (
+        <DateSegment
+          ref={dateSegmentRef}
+          value={dateDisplay}
+          onInput={props.onDateInput}
+          onNext={() => {
+            if (showTime) timeSegmentRef.current?.focus();
+          }}
+          onApply={props.onApply}
+          autoFocus={props.autoFocus}
+          hasError={props.dateError}
+          direction={props.direction}
+          forceTextStart={props.forceTextStart}
+          className="flex-1"
+        />
+      )}
+      {showDate && showTime && <div className="h-4 w-px bg-border" />}
+      {showTime && (
+        <TimeSegment
+          ref={timeSegmentRef}
+          value={timeDisplay}
+          onInput={props.onTimeInput}
+          onPrev={() => {
+            if (showDate) dateSegmentRef.current?.focus();
+          }}
+          onNext={props.onTimeNext}
+          onApply={props.onApply}
+          hasError={props.timeError}
+          autoFocus={!showDate && props.autoFocus}
+          direction={props.direction}
+          forceTextStart={props.forceTextStart}
+          className="flex-1"
+        />
+      )}
     </div>
   );
 });
-
-DateTimeInput.displayName = 'DateTimeInput';

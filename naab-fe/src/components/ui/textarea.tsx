@@ -10,7 +10,7 @@ const textareaVariants = cva(
     variants: {
       variant: {
         default:
-          'border-border-default hover:border-border-dark focus:border-border-dark',
+          'border-border-default hover:border-primary focus:border-primary',
         error: 'border-error/90 hover:border-error focus:border-error'
       }
     },
@@ -34,12 +34,12 @@ type TextareaProps = Omit<
 const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
   function Textarea(props, ref) {
     const {
+      value,
       className,
       variant,
-      autoFocus: rawAutoFocus,
-      value,
       preferredDir,
       ignoreEffectiveDir,
+      autoFocus: rawAutoFocus,
       onChange,
       ...textareaProps
     } = props;
@@ -48,9 +48,10 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
       preferredDir,
       ignoreEffectiveDir,
       autoFocus: rawAutoFocus,
+      inputMode: textareaProps.inputMode,
       placeholder: textareaProps.placeholder
     });
-    const textareaVariant = isDataInvalid(textareaProps) ? 'error' : variant;
+    const textareaVariant = isDataInvalid(props) ? 'error' : variant;
 
     return (
       <textarea
@@ -63,9 +64,9 @@ const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           resolvedDir === 'rtl' ? 'direction-rtl' : 'direction-ltr',
           className
         )}
-        autoFocus={resolvedAutoFocus}
         {...textareaProps}
         value={currentValue}
+        autoFocus={resolvedAutoFocus}
         onChange={onChange}
       />
     );

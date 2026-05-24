@@ -1,23 +1,15 @@
 import type { EventColor } from '@/@types/common/big-calendar';
-import { cva } from 'class-variance-authority';
 import { cn } from '@/utils/common/cn';
 
-const eventBulletVariants = cva('size-2 rounded-full', {
-  variants: {
-    color: {
-      blue: 'bg-blue-600',
-      green: 'bg-green-600',
-      red: 'bg-red-600',
-      yellow: 'bg-yellow-600',
-      purple: 'bg-purple-600',
-      gray: 'bg-neutral-600',
-      orange: 'bg-orange-600'
-    }
-  },
-  defaultVariants: {
-    color: 'blue'
-  }
-});
+const eventBulletColorClass = {
+  blue: 'bg-blue-600',
+  green: 'bg-green-600',
+  red: 'bg-red-600',
+  yellow: 'bg-yellow-600',
+  purple: 'bg-purple-600',
+  gray: 'bg-neutral-600',
+  orange: 'bg-orange-600'
+} satisfies Record<EventColor, string>;
 
 interface EventBulletProps {
   color: EventColor;
@@ -28,7 +20,9 @@ export function EventBullet(props: EventBulletProps) {
   return (
     <div
       className={cn(
-        eventBulletVariants({ color: props.color, className: props.className })
+        'size-2 rounded-full',
+        eventBulletColorClass[props.color],
+        props.className
       )}
     />
   );

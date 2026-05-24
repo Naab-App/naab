@@ -9,6 +9,13 @@ type IdleCapableWindow = Window & {
   ) => number;
 };
 
+type NavigatorWithConnection = Navigator & {
+  connection?: {
+    saveData?: boolean;
+    effectiveType?: string;
+  };
+};
+
 export function isVisibleDocument(): boolean {
   return (
     typeof document === 'undefined' || document.visibilityState !== 'hidden'
@@ -20,11 +27,7 @@ export function isRouteWarmupAllowedByConnection(): boolean {
     return true;
   }
 
-  const connection = (
-    navigator as Navigator & {
-      connection?: { saveData?: boolean; effectiveType?: string };
-    }
-  ).connection;
+  const connection = (navigator as NavigatorWithConnection).connection;
 
   if (!connection) {
     return true;
@@ -40,12 +43,10 @@ export function isRouteWarmupAllowedByConnection(): boolean {
 }
 
 export function scheduleIdle(callback: () => void): void {
-  const idleWindow = window as IdleCapableWindow;
+  const requestIdle = (window as IdleCapableWindow).requestIdleCallback;
 
-  if (typeof idleWindow.requestIdleCallback === 'function') {
-    idleWindow.requestIdleCallback(callback, {
-      timeout: ROUTE_WARMUP_IDLE_TIMEOUT_MS
-    });
+  if (typeof requestIdle === 'function') {
+    requestIdle(callback, { timeout: ROUTE_WARMUP_IDLE_TIMEOUT_MS });
 
     return;
   }
@@ -54,17 +55,13 @@ export function scheduleIdle(callback: () => void): void {
 }
 
 export function scheduleAfterPageLoad(callback: () => void): void {
-  const runOnIdle = () => {
-    scheduleIdle(callback);
-  };
-
   if (document.readyState === 'complete') {
-    runOnIdle();
+    scheduleIdle(callback);
 
     return;
   }
 
-  window.addEventListener('load', runOnIdle, { once: true });
+  window.addEventListener('load', () => scheduleIdle(callback), { once: true });
 }
 
 export function schedulePausedRouteWarmup(resume: () => void): void {

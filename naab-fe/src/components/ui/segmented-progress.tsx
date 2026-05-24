@@ -15,48 +15,64 @@ interface SegmentedProgressProps {
   showTooltip?: boolean;
 }
 
+function syncTooltip(
+  tooltip: HTMLDivElement,
+  refs: {
+    colorDot: HTMLDivElement | null;
+    value: HTMLSpanElement | null;
+    label: HTMLSpanElement | null;
+  },
+  segment: Segment,
+  clientX: number,
+  clientY: number
+) {
+  if (refs.colorDot) {
+    refs.colorDot.style.backgroundColor = segment.color;
+  }
+  if (refs.value) {
+    refs.value.textContent = String(segment.value);
+  }
+  if (refs.label) {
+    refs.label.textContent = segment.label ?? '';
+    refs.label.style.display = segment.label ? '' : 'none';
+  }
+  tooltip.style.left = `${clientX}px`;
+  tooltip.style.top = `${clientY - 32}px`;
+  tooltip.style.transform = 'translateX(-50%)';
+  tooltip.style.opacity = '1';
+}
+
 export function SegmentedProgress(props: SegmentedProgressProps) {
   const tooltipRef = useRef<HTMLDivElement>(null);
   const colorDotRef = useRef<HTMLDivElement>(null);
   const valueRef = useRef<HTMLSpanElement>(null);
   const labelRef = useRef<HTMLSpanElement>(null);
-  const activeBarRef = useRef<HTMLDivElement | null>(null);
   const rafIdRef = useRef(0);
 
   const total = props.segments.reduce((sum, segment) => sum + segment.value, 0);
   const gap = props.gap ?? 'gap-1';
   const showTooltip = props.showTooltip ?? true;
 
-  const handleMouseMove = useCallback(
-    (e: React.MouseEvent, segment: Segment, barEl: HTMLDivElement) => {
+  const handleSegmentPointer = useCallback(
+    (e: React.MouseEvent, segment: Segment) => {
       if (!showTooltip) return;
 
       cancelAnimationFrame(rafIdRef.current);
       rafIdRef.current = requestAnimationFrame(() => {
-        if (activeBarRef.current && activeBarRef.current !== barEl) {
-          activeBarRef.current.style.filter = 'brightness(1)';
-        }
-        activeBarRef.current = barEl;
-        barEl.style.filter = 'brightness(1.25)';
+        const tooltip = tooltipRef.current;
+        if (!tooltip) return;
 
-        const el = tooltipRef.current;
-        if (!el) return;
-
-        if (colorDotRef.current) {
-          colorDotRef.current.style.backgroundColor = segment.color;
-        }
-        if (valueRef.current) {
-          valueRef.current.textContent = String(segment.value);
-        }
-        if (labelRef.current) {
-          labelRef.current.textContent = segment.label ?? '';
-          labelRef.current.style.display = segment.label ? '' : 'none';
-        }
-
-        el.style.left = `${e.clientX}px`;
-        el.style.top = `${e.clientY - 32}px`;
-        el.style.transform = 'translateX(-50%)';
-        el.style.opacity = '1';
+        syncTooltip(
+          tooltip,
+          {
+            colorDot: colorDotRef.current,
+            value: valueRef.current,
+            label: labelRef.current
+          },
+          segment,
+          e.clientX,
+          e.clientY
+        );
       });
     },
     [showTooltip]
@@ -64,11 +80,9 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
 
   const handleMouseLeave = useCallback(() => {
     cancelAnimationFrame(rafIdRef.current);
-    if (activeBarRef.current) {
-      activeBarRef.current.style.filter = 'brightness(1)';
-      activeBarRef.current = null;
+    if (tooltipRef.current) {
+      tooltipRef.current.style.opacity = '0';
     }
-    if (tooltipRef.current) tooltipRef.current.style.opacity = '0';
   }, []);
 
   if (total === 0) {
@@ -88,15 +102,13 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
         className={cn('flex w-full -my-2', gap, props.className)}
         onMouseLeave={handleMouseLeave}
       >
-        {props.segments.map((segment, index) => {
-          const percentage = (segment.value / total) * 100;
-          if (percentage === 0) return null;
-
-          return (
+        {props.segments
+          .filter((segment) => segment.value > 0)
+          .map((segment) => (
             <div
-              key={index}
+              key={`${segment.color}-${segment.label ?? ''}`}
               className={cn(
-                'py-2',
+                'group py-2',
                 showTooltip
                   ? 'cursor-pointer'
                   : 'cursor-default pointer-events-none'
@@ -105,24 +117,21 @@ export function SegmentedProgress(props: SegmentedProgressProps) {
                 flex: `${segment.value} 1 0%`,
                 minWidth: '6%'
               }}
-              {...(showTooltip && {
-                onMouseMove: (e: React.MouseEvent<HTMLDivElement>) => {
-                  const barEl = e.currentTarget
-                    .firstElementChild as HTMLDivElement;
-                  if (barEl) handleMouseMove(e, segment, barEl);
-                }
-              })}
+              onMouseMove={
+                showTooltip
+                  ? (e) => handleSegmentPointer(e, segment)
+                  : undefined
+              }
             >
               <div
-                className="w-full rounded-sm h-2.5"
-                style={{
-                  backgroundColor: segment.color,
-                  transition: 'filter 75ms ease-out'
-                }}
+                className={cn(
+                  'w-full rounded-sm h-2.5 transition-[filter] duration-75 ease-out',
+                  showTooltip && 'group-hover:brightness-125'
+                )}
+                style={{ backgroundColor: segment.color }}
               />
             </div>
-          );
-        })}
+          ))}
       </div>
       {showTooltip &&
         createPortal(

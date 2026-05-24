@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useRef } from 'react';
 import type { Icon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -17,98 +17,38 @@ interface EntriesCounterProps {
   entriesKey: string;
   entriesIcon?: Icon;
   isLoading?: boolean;
-
   isFetching?: boolean;
-}
-
-interface StableTotalRows {
-  totalRows: number;
-  hasValue: boolean;
-}
-
-function shouldCaptureStableTotalRows(options: {
-  totalRows: number;
-  isLoading?: boolean;
-  isFetching?: boolean;
-}): boolean {
-  return options.totalRows > 0 || (!options.isLoading && !options.isFetching);
-}
-
-function resolveDisplayedTotalRows(options: {
-  totalRows: number;
-  isLoading?: boolean;
-  isFetching?: boolean;
-  stableTotalRows: StableTotalRows;
-}): number {
-  if (
-    (options.isLoading || options.isFetching) &&
-    options.totalRows === 0 &&
-    options.stableTotalRows.hasValue
-  ) {
-    return options.stableTotalRows.totalRows;
-  }
-
-  return options.totalRows;
 }
 
 export function EntriesCounter(props: EntriesCounterProps) {
   const { i18n, t } = useTranslation();
   const EntriesIcon = props.entriesIcon;
-  const [stableTotalRows, setStableTotalRows] = useState<StableTotalRows>(
-    () => ({
-      totalRows: props.totalRows,
-      hasValue: shouldCaptureStableTotalRows({
-        totalRows: props.totalRows,
-        isLoading: props.isLoading,
-        isFetching: props.isFetching
-      })
-    })
-  );
+  const stableRows = useRef({ value: props.totalRows, ready: false });
+  const isPending = Boolean(props.isLoading || props.isFetching);
 
-  useEffect(() => {
-    if (
-      !shouldCaptureStableTotalRows({
-        totalRows: props.totalRows,
-        isLoading: props.isLoading,
-        isFetching: props.isFetching
-      })
-    ) {
-      return;
-    }
+  if (props.totalRows > 0 || !isPending) {
+    stableRows.current = { value: props.totalRows, ready: true };
+  }
 
-    setStableTotalRows((current) => {
-      if (current.hasValue && current.totalRows === props.totalRows) {
-        return current;
-      }
-
-      return { totalRows: props.totalRows, hasValue: true };
-    });
-  }, [props.isFetching, props.isLoading, props.totalRows]);
-
-  const displayedTotalRows = resolveDisplayedTotalRows({
-    totalRows: props.totalRows,
-    isLoading: props.isLoading,
-    isFetching: props.isFetching,
-    stableTotalRows
-  });
-  const shouldShowTooltip = displayedTotalRows > MAX_HEADER_ROWS_DISPLAY;
-  const displayedTotal = shouldShowTooltip
+  const displayedTotalRows =
+    isPending && props.totalRows === 0 && stableRows.current.ready
+      ? stableRows.current.value
+      : props.totalRows;
+  const isCapped = displayedTotalRows > MAX_HEADER_ROWS_DISPLAY;
+  const displayedTotal = isCapped
     ? `+${MAX_HEADER_ROWS_DISPLAY}`
     : String(displayedTotalRows);
-  const tooltipLabel = displayedTotalRows.toLocaleString(i18n.language);
-  const shouldShowSkeleton =
-    (props.isLoading || props.isFetching) &&
-    props.totalRows === 0 &&
-    !stableTotalRows.hasValue;
+  const showSkeleton =
+    isPending && props.totalRows === 0 && !stableRows.current.ready;
 
-  const totalElement = shouldShowSkeleton ? (
+  const totalElement = showSkeleton ? (
     <Skeleton className="h-7 md:h-8 w-[8.86px] shrink-0" />
   ) : (
     <TruncateText
       as="p"
       className={cn(
         'text-lg md:text-2xl font-semibold text-text-primary tabular-nums',
-        shouldShowTooltip && 'cursor-help'
+        isCapped && 'cursor-help'
       )}
     >
       {displayedTotal}
@@ -125,11 +65,13 @@ export function EntriesCounter(props: EntriesCounterProps) {
           />
         </div>
       )}
-      <div className="flex items-center gap-x-1.5 text-sm md:text-sm text-text-tertiary">
-        {shouldShowTooltip ? (
+      <div className="flex items-center gap-x-1.5 text-sm text-text-tertiary">
+        {isCapped ? (
           <Tooltip>
             <TooltipTrigger render={totalElement} />
-            <TooltipContent>{tooltipLabel}</TooltipContent>
+            <TooltipContent>
+              {displayedTotalRows.toLocaleString(i18n.language)}
+            </TooltipContent>
           </Tooltip>
         ) : (
           totalElement

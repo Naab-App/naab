@@ -5,9 +5,7 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { isOptimisticPatientId } from '@/lib/convex/data/patients/optimistics';
 import type { PatientListResponse } from '@/lib/convex/data/patients/types';
-import type { PatientGender } from '@naab/shared/clinical';
 import {
   ChatCircleDotsIcon,
   FileArrowUpIcon,
@@ -18,52 +16,27 @@ import {
 } from '@phosphor-icons/react';
 import { useNavigate } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
-import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CopyableText } from '@/components/common/copyable-text';
-import { TruncateText } from '@/components/common/truncate-text';
-import { UserAvatar } from '@/components/ui/avatar';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { useUploadAttachmentsDialog } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { useUploadAttachmentsDialogUi } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog-ui';
+import { canPatientRowAddVisit } from '@/hooks/pages/_app/patients/can-patient-row-add-visit';
+import {
+  type PatientRow,
+  mapPatientListItemToRow
+} from '@/hooks/pages/_app/patients/patient-row';
 import { usePatientDetailPreload } from '@/hooks/pages/_app/patients/patient-detail-preload';
 import { usePatientDialog } from '@/hooks/pages/_app/patients/patient-dialog';
 import { useSendSmsDialog } from '@/stores/dialogs/selectors';
 import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
-import { formatCurrency, parseNumeric } from '@/utils/common/currency';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
-import {
-  type PatientActivityFilter,
-  getPatientActivityFilter,
-  getPatientActivityReferenceTimestampMs
-} from '@/utils/common/patient-activity-filter';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@naab/shared/phone';
+import type { PatientActivityFilter } from '@/utils/common/patient-activity-filter';
 
-interface Patient {
-  id: string;
-  customId: string | null;
-  name: string;
-  familyId: string | null;
-  family: string | null | undefined;
-  phone: string | null;
-  email: string | null;
-  address: string | null;
-  registered: string;
-  totalPaid: number;
-  totalUnpaid: number;
-  totalAmount: number;
-  activityFilter: PatientActivityFilter;
-  gender: PatientGender | null;
-  dateOfBirth: string | null;
-  visitCount: number;
-  lastVisitAt: string | null;
-  avatar: string | null;
-  allergyIds: string[];
-  primaryDentistId: string | null;
-  isOptimistic: boolean;
-}
+export { buildPatientsColumns } from '@/hooks/pages/_app/patients/patients-columns';
+export type { PatientRow } from '@/hooks/pages/_app/patients/patient-row';
 
 interface PatientsPropsHook {
   patientsData: PatientListResponse;
@@ -71,123 +44,8 @@ interface PatientsPropsHook {
   isFetching?: boolean;
   tabFilter: PatientActivityFilter;
   onTabFilterChange: (value: PatientActivityFilter) => void;
-  columns: ColumnDef<Patient>[];
-}
-
-export function buildPatientsColumns(t: TFunction): ColumnDef<Patient>[] {
-  return [
-    {
-      accessorKey: 'name',
-      header: t('patients.columns.name'),
-      meta: { filterFieldId: 'fullName' },
-      cell: (info) => {
-        const patient = info.row.original;
-
-        return (
-          <div className="flex items-center gap-3">
-            <UserAvatar
-              name={patient.name}
-              imageUrl={patient.avatar}
-              size="md"
-            />
-            <TruncateText className="font-medium text-text-primary">
-              {patient.name}
-            </TruncateText>
-          </div>
-        );
-      }
-    },
-    {
-      accessorKey: 'family',
-      header: t('patients.columns.family'),
-      meta: { filterable: false },
-      cell: (info) => {
-        const familyName = info.getValue<string | null | undefined>();
-
-        return (
-          <TruncateText className="text-text-primary">
-            {familyName?.trim() ? familyName : '-'}
-          </TruncateText>
-        );
-      }
-    },
-    {
-      accessorKey: 'phone',
-      header: t('patients.columns.phone'),
-      cell: (info) => {
-        const phone = info.getValue<string | null | undefined>();
-        if (!phone?.trim()) {
-          return <span className="text-text-primary">-</span>;
-        }
-
-        const displayPhone =
-          formatIsraelPalestinePhoneForLocalListDisplay(phone);
-
-        return (
-          <CopyableText
-            value={displayPhone}
-            textClassName="text-text-primary"
-          />
-        );
-      }
-    },
-    {
-      accessorKey: 'totalAmount',
-      header: t('patients.columns.totalAmount'),
-      meta: {
-        align: 'center',
-        filterFieldId: 'totalInvoiced',
-        filterType: 'number'
-      },
-      cell: (info) => {
-        const value = parseNumeric(info.getValue<number | null | undefined>());
-
-        return (
-          <span dir="ltr" className="font-medium text-text-primary">
-            {formatCurrency(value)}
-          </span>
-        );
-      }
-    },
-    {
-      accessorKey: 'totalPaid',
-      header: t('patients.columns.totalPaid'),
-      meta: { align: 'center', filterType: 'number' },
-      cell: (info) => {
-        const value = parseNumeric(info.getValue<number | null | undefined>());
-
-        return (
-          <span dir="ltr" className="text-success font-medium">
-            {formatCurrency(value)}
-          </span>
-        );
-      }
-    },
-    {
-      accessorKey: 'totalUnpaid',
-      header: t('patients.columns.totalUnpaid'),
-      meta: { align: 'center', filterType: 'number' },
-      cell: (info) => {
-        const value = parseNumeric(info.getValue<number | null | undefined>());
-
-        return (
-          <span
-            dir="ltr"
-            className={
-              value > 0 ? 'text-error font-medium' : 'text-text-primary'
-            }
-          >
-            {formatCurrency(value)}
-          </span>
-        );
-      }
-    },
-    {
-      id: 'actions',
-      header: '',
-      meta: { align: 'center', filterable: false }
-    } as ColumnDef<Patient>
-  ];
+  columns: ColumnDef<PatientRow>[];
+  referenceTimestamp: number;
 }
 
 export function usePatients(props: PatientsPropsHook) {
@@ -210,12 +68,12 @@ export function usePatients(props: PatientsPropsHook) {
     getPatientActivityReferenceTimestampMs
   );
 
-  const [dialogPatient, setDialogPatient] = useState<Patient | null>(null);
-  const [addToFamilyPatient, setAddToFamilyPatient] = useState<Patient | null>(
+  const [dialogPatient, setDialogPatient] = useState<PatientRow | null>(null);
+  const [addToFamilyPatient, setAddToFamilyPatient] = useState<PatientRow | null>(
     null
   );
   const [uploadDialogPatient, setUploadDialogPatient] =
-    useState<Patient | null>(null);
+    useState<PatientRow | null>(null);
   const sendSmsDialog = useSendSmsDialog();
   const setPendingAddVisit = usePendingAddVisitStore(
     (state) => state.setPending
@@ -251,42 +109,17 @@ export function usePatients(props: PatientsPropsHook) {
   });
 
   const patientsDataItems = props.patientsData.data;
-  const data: Patient[] = useMemo(
+  const data: PatientRow[] = useMemo(
     () =>
-      patientsDataItems?.map((p) => ({
-        id: p.id,
-        customId: p.customId,
-        name: p.fullName,
-        familyId: p.familyId ?? null,
-        family: p.family?.name,
-        phone: p.phone,
-        email: p.email,
-        address: p.address,
-        registered: p.createdAt,
-        totalPaid: p.totalPaid,
-        totalUnpaid: p.totalUnpaid,
-        totalAmount: p.totalPaid + p.totalUnpaid,
-        activityFilter: getPatientActivityFilter({
-          visitCount: p.visitCount,
-          lastVisitAt: p.lastVisitAt,
-          referenceTimestamp: activityReferenceTimestamp
-        }),
-        gender: p.gender,
-        dateOfBirth: p.dateOfBirth,
-        visitCount: p.visitCount,
-        lastVisitAt: p.lastVisitAt,
-        avatar: p.photoUrl,
-        allergyIds: p.allergies.map((a) => a.allergyId),
-        primaryDentistId:
-          (p as { primaryDentistId?: string | null }).primaryDentistId ?? null,
-        isOptimistic: isOptimisticPatientId(p.id)
-      })) ?? [],
-    [activityReferenceTimestamp, patientsDataItems]
+      patientsDataItems?.map((item) =>
+        mapPatientListItemToRow(item, props.referenceTimestamp)
+      ) ?? [],
+    [patientsDataItems, props.referenceTimestamp]
   );
 
   const openPatientDialog = patientDialog.openDialog;
   const handleEdit = useCallback(
-    (patient: Patient) => {
+    (patient: PatientRow) => {
       setDialogPatient(patient);
       openPatientDialog();
     },
@@ -294,7 +127,7 @@ export function usePatients(props: PatientsPropsHook) {
   );
 
   const handleAddVisit = useCallback(
-    (patient: Patient) => {
+    (patient: PatientRow) => {
       setPendingAddVisit(patient.id);
       navigate({
         to: '/patients/$patientId',
@@ -305,12 +138,12 @@ export function usePatients(props: PatientsPropsHook) {
     [navigate, setPendingAddVisit]
   );
 
-  const handleUploadFiles = useCallback((patient: Patient) => {
+  const handleUploadFiles = useCallback((patient: PatientRow) => {
     setUploadDialogPatient(patient);
   }, []);
 
   const handleOpenSendSmsDialog = useCallback(
-    (patient: Patient, defaultMessage?: string) => {
+    (patient: PatientRow, defaultMessage?: string) => {
       const patientPhoneRaw = patient.phone?.trim() ?? '';
       const patientPhone = patientPhoneRaw
         ? formatIsraelPalestinePhoneForLocalListDisplay(patientPhoneRaw)
@@ -327,7 +160,7 @@ export function usePatients(props: PatientsPropsHook) {
     [sendSmsDialog]
   );
 
-  const handleOpenAddToFamilyDialog = useCallback((patient: Patient) => {
+  const handleOpenAddToFamilyDialog = useCallback((patient: PatientRow) => {
     setAddToFamilyPatient(patient);
   }, []);
 
@@ -362,7 +195,7 @@ export function usePatients(props: PatientsPropsHook) {
     t
   ]);
 
-  const tabs = useMemo<DataTableTabsConfig<Patient>>(
+  const tabs = useMemo<DataTableTabsConfig<PatientRow>>(
     () => ({
       field: 'activityFilter',
       tabs: [
@@ -391,7 +224,7 @@ export function usePatients(props: PatientsPropsHook) {
     () => ({
       label: t('patients.action.addPatient'),
       icon: PlusIcon,
-      onClick: () => openAddDialog()
+      onClick: openAddDialog
     }),
     [openAddDialog, t]
   );
@@ -410,7 +243,7 @@ export function usePatients(props: PatientsPropsHook) {
     [t]
   );
 
-  const rowActions: DataTableRowActionsConfig<Patient> | undefined = useMemo(
+  const rowActions: DataTableRowActionsConfig<PatientRow> | undefined = useMemo(
     () => ({
       mode: 'menu',
       menuWidthClassName: 'w-52',
@@ -420,17 +253,14 @@ export function usePatients(props: PatientsPropsHook) {
           return [];
         }
 
-        const preferredDentistId =
-          patient.primaryDentistId ?? permissions.dentistId ?? null;
-        const canRowAddVisit =
-          permissions.isPermissionsReady &&
-          visitsTreatmentPlansPermissions.canView &&
-          !!preferredDentistId &&
-          visitsTreatmentPlansPermissions.canCreateEditForDentist(
-            preferredDentistId
-          );
+        const canRowAddVisit = canPatientRowAddVisit({
+          isPermissionsReady: permissions.isPermissionsReady,
+          visitsTreatmentPlansPermissions,
+          patientPrimaryDentistId: patient.primaryDentistId,
+          currentUserDentistId: permissions.dentistId
+        });
         const hasPhone = !!patient.phone?.trim();
-        const actions: DataTableRowAction<Patient>[] = [
+        const actions: DataTableRowAction<PatientRow>[] = [
           {
             key: 'edit',
             label: t('patientDetail.edit'),
@@ -480,7 +310,6 @@ export function usePatients(props: PatientsPropsHook) {
       }
     }),
     [
-      canManageFamilyMembers,
       visitsTreatmentPlansPermissions,
       handleAddVisit,
       handleEdit,
@@ -494,7 +323,7 @@ export function usePatients(props: PatientsPropsHook) {
   );
 
   const handleRowClick = useCallback(
-    (patient: Patient) => {
+    (patient: PatientRow) => {
       if (patient.isOptimistic) {
         return;
       }
@@ -506,7 +335,7 @@ export function usePatients(props: PatientsPropsHook) {
     [navigate]
   );
   const handleRowHover = useCallback(
-    (patient: Patient) => {
+    (patient: PatientRow) => {
       if (patient.isOptimistic) {
         return;
       }

@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   type FlexibleParseResult,
-  formatDateInput,
-  formatTimeInput,
-  parseDateInput,
   parseFlexibleDate,
-  parseFlexibleTime,
-  parseTimeInput
+  parseFlexibleTime
 } from '@/schemas/common/date-time-picker';
 import { withLatinNumeralsIfArabic } from '@/utils/common/date-format';
 import { getMonthGridDays } from '@/utils/common/month-grid';
@@ -16,7 +12,6 @@ const MINUTES_PER_HOUR = 60;
 
 interface DateTimePickerPropsHook {
   value?: Date | null;
-  onChange?: (date: Date | null) => void;
   duration?: number;
   defaultDuration?: number;
   locale?: string;
@@ -28,8 +23,6 @@ const getMonthStart = (date: Date) =>
   new Date(date.getFullYear(), date.getMonth());
 const getMonthDate = (date: Date, monthOffset = 0, day = 1) =>
   new Date(date.getFullYear(), date.getMonth() + monthOffset, day);
-const getDaysInMonth = (date: Date) =>
-  new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
 const isSameCalendarDay = (a: Date | null, b: Date) =>
   !!a &&
   a.getDate() === b.getDate() &&
@@ -57,7 +50,7 @@ export function useDateTimePicker(props: DateTimePickerPropsHook) {
   const includesDate = mode === 'date' || mode === 'datetime';
   const includesTime = mode === 'time' || mode === 'datetime';
   const pickerLocale = props.locale ?? 'en-US';
-  const initial = props.value ?? new Date();
+  const seed = props.value ?? new Date();
 
   const [selectedDate, setSelectedDate] = useState<Date | null>(
     props.value ?? (includesDate ? new Date() : null)
@@ -66,10 +59,8 @@ export function useDateTimePicker(props: DateTimePickerPropsHook) {
     props.duration ?? props.defaultDuration
   );
   const [currentMonth, setCurrentMonth] = useState(props.value ?? new Date());
-  const [hours, setHours] = useState(initial.getHours());
-  const [minutes, setMinutes] = useState(initial.getMinutes());
-  const [dateInput, setDateInput] = useState('');
-  const [timeInput, setTimeInput] = useState('');
+  const [hours, setHours] = useState(seed.getHours());
+  const [minutes, setMinutes] = useState(seed.getMinutes());
   const [dateInputError, setDateInputError] = useState(false);
   const [timeInputError, setTimeInputError] = useState(false);
 
@@ -88,14 +79,6 @@ export function useDateTimePicker(props: DateTimePickerPropsHook) {
   );
 
   useEffect(() => {
-    setDateInput(selectedDate ? formatDateInput(selectedDate) : '');
-  }, [selectedDate]);
-
-  useEffect(() => {
-    setTimeInput(formatTimeInput(hours, minutes, props.locale));
-  }, [hours, minutes, props.locale]);
-
-  useEffect(() => {
     if (props.value) syncDateTimeState(props.value);
     else if (props.value === null) setSelectedDate(null);
   }, [props.value, syncDateTimeState]);
@@ -106,8 +89,9 @@ export function useDateTimePicker(props: DateTimePickerPropsHook) {
 
   useEffect(() => {
     if (!props.open) return;
-    if (props.value) syncDateTimeState(props.value);
-    else {
+    if (props.value) {
+      syncDateTimeState(props.value);
+    } else {
       const now = new Date();
       if (includesDate) {
         if (mode === 'date') {
@@ -164,16 +148,13 @@ export function useDateTimePicker(props: DateTimePickerPropsHook) {
     [currentMonth]
   );
 
-  const handleDateSelect = useCallback(
-    (day: number) => setSelectedDate(getMonthDate(currentMonth, 0, day)),
-    [currentMonth]
-  );
-
-  const handleCalendarSelect = useCallback(
-    (date: Date | undefined) => {
-      if (date) syncCalendarDate(date);
+  const handleDateSelectWithOffset = useCallback(
+    (day: number, monthOffset: number) => {
+      const targetMonth = getMonthDate(currentMonth, monthOffset, day);
+      setSelectedDate(targetMonth);
+      if (monthOffset !== 0) setCurrentMonth(getMonthStart(targetMonth));
     },
-    [syncCalendarDate]
+    [currentMonth]
   );
 
   const prevMonth = useCallback(
@@ -197,68 +178,6 @@ export function useDateTimePicker(props: DateTimePickerPropsHook) {
       monthDayMatches(day, monthOffset, new Date()),
     [monthDayMatches]
   );
-
-  const handleDateSelectWithOffset = useCallback(
-    (day: number, monthOffset: number) => {
-      const targetMonth = getMonthDate(currentMonth, monthOffset, day);
-      setSelectedDate(targetMonth);
-      if (monthOffset !== 0) setCurrentMonth(getMonthStart(targetMonth));
-    },
-    [currentMonth]
-  );
-
-  const handleDateInputChange = useCallback(
-    (value: string) => {
-      setDateInput(value);
-      const parsed = parseDateInput(value);
-      if (parsed) {
-        setDateInputError(false);
-        syncCalendarDate(parsed);
-      } else {
-        setDateInputError(true);
-      }
-    },
-    [syncCalendarDate]
-  );
-
-  const handleTimeInputChange = useCallback((value: string) => {
-    setTimeInput(value);
-    const parsed = parseTimeInput(value);
-    if (parsed) {
-      setTimeInputError(false);
-      setHours(parsed.hours);
-      setMinutes(parsed.minutes);
-    } else {
-      setTimeInputError(true);
-    }
-  }, []);
-
-  const handleDateInputBlur = useCallback(() => {
-    if (dateInputError && selectedDate) {
-      setDateInput(formatDateInput(selectedDate));
-      setDateInputError(false);
-    }
-  }, [dateInputError, selectedDate]);
-
-  const handleTimeInputBlur = useCallback(() => {
-    if (timeInputError) {
-      setTimeInput(formatTimeInput(hours, minutes, props.locale));
-      setTimeInputError(false);
-    }
-  }, [timeInputError, hours, minutes, props.locale]);
-
-  const handleDateShortcut = useCallback(
-    (day: number) => {
-      const validDay = Math.min(day, getDaysInMonth(currentMonth));
-      setSelectedDate(getMonthDate(currentMonth, 0, validDay));
-    },
-    [currentMonth]
-  );
-
-  const handleTimeShortcut = useCallback((hour: number) => {
-    setHours(hour === 12 ? 0 : hour);
-    setMinutes(0);
-  }, []);
 
   const handleFlexibleDateInput = useCallback(
     (input: string): FlexibleParseResult => {
@@ -329,44 +248,27 @@ export function useDateTimePicker(props: DateTimePickerPropsHook) {
     year: 'numeric',
     ...withLatinNumeralsIfArabic(pickerLocale)
   });
-  const { daysInMonth, firstDay, prevMonthTrailingDays, nextMonthLeadingDays } =
-    useMemo(() => getMonthGridDays(currentMonth), [currentMonth]);
-
-  const clearDate = useCallback(() => {
-    setSelectedDate(null);
-    setDateInput('');
-  }, []);
+  const { daysInMonth, prevMonthTrailingDays, nextMonthLeadingDays } = useMemo(
+    () => getMonthGridDays(currentMonth),
+    [currentMonth]
+  );
 
   return {
     selectedDate,
     currentMonth,
     hours,
     minutes,
-    dateInput,
-    timeInput,
     dateInputError,
     timeInputError,
     monthName,
     daysInMonth,
-    firstDay,
     prevMonthTrailingDays,
     nextMonthLeadingDays,
-    mode,
-    includesDate,
-    includesTime,
-    handleDateSelect,
     handleDateSelectWithOffset,
-    handleCalendarSelect,
     prevMonth,
     nextMonth,
     isSelectedDay,
     isToday,
-    handleDateInputChange,
-    handleTimeInputChange,
-    handleDateInputBlur,
-    handleTimeInputBlur,
-    handleDateShortcut,
-    handleTimeShortcut,
     handleFlexibleDateInput,
     handleFlexibleTimeInput,
     handleDurationSelect,
@@ -374,8 +276,7 @@ export function useDateTimePicker(props: DateTimePickerPropsHook) {
     durationHours,
     durationMinutes,
     selectedDuration,
-    getFinalDateTime: buildDateTime,
-    clearDate
+    getFinalDateTime: buildDateTime
   };
 }
 

@@ -11,11 +11,7 @@ export function ReportsPage() {
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <ReportsTable
-        reportsTable={reportsPage.reportsTable}
-        highlightedRowId={reportsPage.highlightedRowId}
-        onHighlightHandled={reportsPage.onHighlightHandled}
-      />
+      <ReportsTable reportsPage={reportsPage} />
       <ExportDialog exportDialog={exportDialog} />
     </div>
   );

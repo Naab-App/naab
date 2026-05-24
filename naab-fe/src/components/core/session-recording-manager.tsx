@@ -6,7 +6,6 @@ import { useSessionRecording } from '@/hooks/core/session-recording';
 export function SessionRecordingManager() {
   const { t } = useTranslation();
   const sessionRecording = useSessionRecording();
-
   return (
     <>
       <SessionRecordingOverlay
@@ -19,7 +18,7 @@ export function SessionRecordingManager() {
         isLoading={sessionRecording.isSubmitting}
         dialogTitle={
           sessionRecording.pendingReplay
-            ? t('sessionRecording.dialog.titleWithReplay')
+            ? undefined
             : t('sessionRecording.dialog.titleNoReplay')
         }
         onOpenChange={(open) => {

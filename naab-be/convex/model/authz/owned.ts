@@ -15,34 +15,30 @@ export function resolveOwnedDentistTarget(
   otherCreatePermission: string
 ): Id<'dentists'> {
   if (ctx.permissions.has(RBAC.OWNER_WILDCARD)) {
-    if (requestedDentistId !== undefined) {
+    const target = requestedDentistId ?? ctx.dentistId;
+    if (!target) {
+      throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
+    }
+    return target;
+  }
+
+  const ownDentistId = ctx.dentistId;
+  const canCreateOwn =
+    ownDentistId !== null && ctx.permissions.has(ownCreatePermission);
+  const canCreateOther = ctx.permissions.has(otherCreatePermission);
+
+  if (requestedDentistId !== undefined) {
+    if (requestedDentistId === ownDentistId && canCreateOwn) {
+      return ownDentistId;
+    }
+    if (canCreateOther) {
       return requestedDentistId;
     }
-
-    if (ctx.dentistId) {
-      return ctx.dentistId;
-    }
-
     throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
   }
 
-  if (
-    requestedDentistId !== undefined &&
-    requestedDentistId !== ctx.dentistId
-  ) {
-    if (!ctx.permissions.has(otherCreatePermission)) {
-      throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
-    }
-
-    return requestedDentistId;
-  }
-
-  if (ctx.dentistId && ctx.permissions.has(ownCreatePermission)) {
-    return ctx.dentistId;
-  }
-
-  if (requestedDentistId && ctx.permissions.has(otherCreatePermission)) {
-    return requestedDentistId;
+  if (canCreateOwn && ownDentistId !== null) {
+    return ownDentistId;
   }
 
   throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
@@ -54,19 +50,16 @@ export function requireDentistScopedAccess(
   ownPermission: string,
   otherPermission: string
 ): void {
-  if (ctx.permissions.has(RBAC.OWNER_WILDCARD) || ctx.permissions.has(otherPermission)) {
-    return;
-  }
-
   if (
-    ctx.dentistId !== null &&
-    ctx.dentistId === resourceDentistId &&
-    ctx.permissions.has(ownPermission)
+    !canAccessOwnedDentistResource(
+      ctx,
+      resourceDentistId,
+      ownPermission,
+      otherPermission
+    )
   ) {
-    return;
+    throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
   }
-
-  throw new AppError(ERROR_CODES.INSUFFICIENT_PERMISSIONS);
 }
 
 export function requireDentistScopedReadAccess(
@@ -87,12 +80,7 @@ export function requireDentistScopedReadAccess(
     return;
   }
 
-  const hasAnyReadScope =
-    ctx.permissions.has(RBAC.OWNER_WILDCARD) ||
-    ctx.permissions.has(otherPermission) ||
-    (ctx.dentistId !== null && ctx.permissions.has(ownPermission));
-
-  if (hasAnyReadScope) {
+  if (ctx.dentistId !== null && ctx.permissions.has(ownPermission)) {
     throw new AppError(notFoundCode);
   }
 

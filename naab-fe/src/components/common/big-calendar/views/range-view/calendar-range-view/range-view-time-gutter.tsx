@@ -1,5 +1,4 @@
-import { format } from 'date-fns';
-import type { Locale } from 'date-fns';
+import { format, type Locale } from 'date-fns';
 
 interface RangeViewTimeGutterProps {
   hours: number[];
@@ -19,19 +18,17 @@ export function RangeViewTimeGutter(props: RangeViewTimeGutterProps) {
           key={hour}
           className="absolute inset-x-0"
           style={{
-            height: `${props.pixelsPerHour}px`,
-            transform: `translateY(${hourIndex * props.pixelsPerHour}px)`
+            top: hourIndex * props.pixelsPerHour,
+            height: `${props.pixelsPerHour}px`
           }}
         >
-          <div className="absolute -top-3 end-1 md:end-2 flex h-6 items-center">
-            {hourIndex !== 0 && (
-              <span className="text-xs text-muted-foreground">
-                {format(new Date().setHours(hour, 0, 0, 0), 'hh a', {
-                  locale: props.locale
-                })}
-              </span>
-            )}
-          </div>
+          {hourIndex > 0 ? (
+            <span className="absolute -top-3 end-1 md:end-2 text-xs text-muted-foreground">
+              {format(new Date(1970, 0, 1, hour), 'hh a', {
+                locale: props.locale
+              })}
+            </span>
+          ) : null}
         </div>
       ))}
     </div>

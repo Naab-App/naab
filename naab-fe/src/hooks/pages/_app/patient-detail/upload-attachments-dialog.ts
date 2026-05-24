@@ -4,6 +4,7 @@ import { hooks as uploadsHooks } from '@/lib/convex/data/uploads';
 import { uploadFileToS3PresignedUrl } from '@/lib/convex/storage';
 import { getErrorMessageMetadata } from '@/lib/errors';
 import { MAX_FILE_SIZE } from '@naab/shared/uploads';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { formatBytesAsMbLabel } from '@/utils/common/format-file-size';
@@ -60,9 +61,63 @@ interface DirectUploadOptions extends FileSelectionOptions {
   getFileName?: (file: File, index: number) => string;
 }
 
+type FileValidationError = {
+  message: LocalizedMessage;
+  code: string;
+};
+
+function partitionSelectedAttachmentFiles(params: {
+  files: FileList | File[];
+  hasDirectories: boolean;
+  validateFile: (file: File) => FileValidationError | null;
+  t: TFunction;
+}): File[] {
+  const fileArray = Array.from(params.files);
+  const validFiles: File[] = [];
+  const errorMessages = new Set<string>();
+
+  if (params.hasDirectories) {
+    errorMessages.add(
+      params.t('patientDetail.uploadAttachmentsDialog.folderNotSupported')
+    );
+  }
+
+  for (const file of fileArray) {
+    const validationError = params.validateFile(file);
+    if (validationError) {
+      if (
+        params.hasDirectories &&
+        validationError.code === 'INVALID_FILE_TYPE'
+      ) {
+        continue;
+      }
+      errorMessages.add(
+        resolveLocalizedMessage(params.t, validationError.message)
+      );
+    } else {
+      validFiles.push(file);
+    }
+  }
+
+  errorMessages.forEach((message) => {
+    toast.error(message);
+  });
+
+  return validFiles;
+}
+
+function revokePendingUploadBlobUrls(uploads: PendingUpload[]) {
+  uploads.forEach((upload) => {
+    if (upload.blobUrl) {
+      URL.revokeObjectURL(upload.blobUrl);
+    }
+  });
+}
+
 export function useUploadAttachmentsDialog(
   options: UploadAttachmentsDialogOptions
 ) {
+  const { patientId, isOpen, setOpen, canUpload } = options;
   const { t } = useTranslation();
   const generateUploadUrlMutation =
     patientAttachmentsHooks.useGeneratePatientAttachmentUploadUrl();
@@ -76,23 +131,20 @@ export function useUploadAttachmentsDialog(
         toast.error(t('patientDetail.attachments.deleteFailed'));
       }
     });
-  const canUploadPermission = options.canUpload ?? true;
+  const canUploadPermission = canUpload ?? true;
 
   const [pendingUploads, setPendingUploads] = useState<PendingUpload[]>([]);
   const [activeUploadCount, setActiveUploadCount] = useState(0);
 
   useEffect(() => {
-    if (options.isOpen) return;
+    if (isOpen) return;
     setActiveUploadCount(0);
     setPendingUploads((prev) => {
-      prev.forEach((f) => {
-        if (f.status === 'attached') return;
-        if (f.blobUrl) URL.revokeObjectURL(f.blobUrl);
-      });
+      revokePendingUploadBlobUrls(prev);
 
       return [];
     });
-  }, [options.isOpen]);
+  }, [isOpen]);
 
   const uploadConfigQuery = uploadsHooks.useUploadConfig();
   const maxFileSize = uploadConfigQuery.data?.maxFileSize ?? MAX_FILE_SIZE;
@@ -100,7 +152,7 @@ export function useUploadAttachmentsDialog(
   const isUploading = activeUploadCount > 0;
 
   const validateFile = useCallback(
-    (file: File): { message: LocalizedMessage; code: string } | null => {
+    (file: File): FileValidationError | null => {
       if (!isPatientAttachmentFile(file)) {
         return {
           message: {
@@ -133,6 +185,17 @@ export function useUploadAttachmentsDialog(
     [maxFileSize, t]
   );
 
+  const updatePendingUpload = useCallback(
+    (fileId: string, patch: Partial<PendingUpload>) => {
+      setPendingUploads((prev) =>
+        prev.map((upload) =>
+          upload.id === fileId ? { ...upload, ...patch } : upload
+        )
+      );
+    },
+    []
+  );
+
   const uploadFileToStorage = useCallback(
     async (
       file: File,
@@ -159,32 +222,26 @@ export function useUploadAttachmentsDialog(
 
       try {
         if (trackPending) {
-          setPendingUploads((prev) =>
-            prev.map((f) => (f.id === fileId ? { ...f, progress: 10 } : f))
-          );
+          updatePendingUpload(fileId, { progress: 10 });
         }
 
         const { uploadUrl, storageId } = await generateUploadUrl({
-          patientId: options.patientId,
+          patientId,
           contentType
         });
 
         if (trackPending) {
-          setPendingUploads((prev) =>
-            prev.map((f) => (f.id === fileId ? { ...f, progress: 30 } : f))
-          );
+          updatePendingUpload(fileId, { progress: 30 });
         }
 
         await uploadFileToS3PresignedUrl(uploadUrl, file, contentType);
 
         if (trackPending) {
-          setPendingUploads((prev) =>
-            prev.map((f) => (f.id === fileId ? { ...f, progress: 80 } : f))
-          );
+          updatePendingUpload(fileId, { progress: 80 });
         }
 
         const createdAttachment = await createAttachment({
-          patientId: options.patientId,
+          patientId,
           storageId,
           fileName: uploadOptions?.fileName ?? file.name,
           optimistic: {
@@ -195,18 +252,11 @@ export function useUploadAttachmentsDialog(
         });
 
         if (trackPending) {
-          setPendingUploads((prev) =>
-            prev.map((f) =>
-              f.id === fileId
-                ? {
-                    ...f,
-                    progress: 100,
-                    status: 'attached',
-                    attachmentId: createdAttachment.id
-                  }
-                : f
-            )
-          );
+          updatePendingUpload(fileId, {
+            progress: 100,
+            status: 'attached',
+            attachmentId: createdAttachment.id
+          });
         }
 
         return true;
@@ -217,26 +267,37 @@ export function useUploadAttachmentsDialog(
 
         const errorMessage = getErrorMessageMetadata(error);
 
-        setPendingUploads((prev) =>
-          prev.map((f) =>
-            f.id === fileId
-              ? {
-                  ...f,
-                  status: 'error',
-                  error: {
-                    key: errorMessage.i18nKey,
-                    values: errorMessage.i18nValues,
-                    fallback: errorMessage.message
-                  }
-                }
-              : f
-          )
-        );
+        updatePendingUpload(fileId, {
+          status: 'error',
+          error: {
+            key: errorMessage.i18nKey,
+            values: errorMessage.i18nValues,
+            fallback: errorMessage.message
+          }
+        });
 
         return false;
       }
     },
-    [createAttachment, generateUploadUrl, options.patientId]
+    [createAttachment, generateUploadUrl, patientId, updatePendingUpload]
+  );
+
+  const selectValidFiles = useCallback(
+    (files: FileList | File[], selectionOptions?: FileSelectionOptions) => {
+      if (!canUploadPermission) {
+        toast.error(t('errors.permissionDenied'));
+
+        return [];
+      }
+
+      return partitionSelectedAttachmentFiles({
+        files,
+        hasDirectories: selectionOptions?.hasDirectories ?? false,
+        validateFile,
+        t
+      });
+    },
+    [canUploadPermission, t, validateFile]
   );
 
   const handleFilesSelect = useCallback(
@@ -244,40 +305,7 @@ export function useUploadAttachmentsDialog(
       files: FileList | File[],
       selectionOptions?: FileSelectionOptions
     ) => {
-      if (!canUploadPermission) {
-        toast.error(t('errors.permissionDenied'));
-
-        return;
-      }
-      const fileArray = Array.from(files);
-      const validFiles: File[] = [];
-      const errorMessages = new Set<string>();
-      const hasDirectories = selectionOptions?.hasDirectories ?? false;
-
-      if (hasDirectories) {
-        errorMessages.add(
-          t('patientDetail.uploadAttachmentsDialog.folderNotSupported')
-        );
-      }
-
-      for (const file of fileArray) {
-        const validationError = validateFile(file);
-        if (validationError) {
-          if (hasDirectories && validationError.code === 'INVALID_FILE_TYPE') {
-            continue;
-          }
-          errorMessages.add(
-            resolveLocalizedMessage(t, validationError.message)
-          );
-        } else {
-          validFiles.push(file);
-        }
-      }
-
-      errorMessages.forEach((message) => {
-        toast.error(message);
-      });
-
+      const validFiles = selectValidFiles(files, selectionOptions);
       if (validFiles.length === 0) return;
 
       setActiveUploadCount((prev) => prev + validFiles.length);
@@ -294,46 +322,12 @@ export function useUploadAttachmentsDialog(
         setActiveUploadCount((prev) => Math.max(0, prev - validFiles.length));
       }
     },
-    [canUploadPermission, t, uploadFileToStorage, validateFile]
+    [selectValidFiles, t, uploadFileToStorage]
   );
 
   const handleFilesDirectUpload = useCallback(
     async (files: FileList | File[], directOptions?: DirectUploadOptions) => {
-      if (!canUploadPermission) {
-        toast.error(t('errors.permissionDenied'));
-
-        return;
-      }
-
-      const fileArray = Array.from(files);
-      const validFiles: File[] = [];
-      const errorMessages = new Set<string>();
-      const hasDirectories = directOptions?.hasDirectories ?? false;
-
-      if (hasDirectories) {
-        errorMessages.add(
-          t('patientDetail.uploadAttachmentsDialog.folderNotSupported')
-        );
-      }
-
-      for (const file of fileArray) {
-        const validationError = validateFile(file);
-        if (validationError) {
-          if (hasDirectories && validationError.code === 'INVALID_FILE_TYPE') {
-            continue;
-          }
-          errorMessages.add(
-            resolveLocalizedMessage(t, validationError.message)
-          );
-        } else {
-          validFiles.push(file);
-        }
-      }
-
-      errorMessages.forEach((message) => {
-        toast.error(message);
-      });
-
+      const validFiles = selectValidFiles(files, directOptions);
       if (validFiles.length === 0) return;
 
       const toastId = toast.loading(
@@ -376,20 +370,20 @@ export function useUploadAttachmentsDialog(
         }
       );
     },
-    [canUploadPermission, t, uploadFileToStorage, validateFile]
+    [selectValidFiles, t, uploadFileToStorage]
   );
 
   const removePendingFile = useCallback(
     (id: string) => {
       let fileToRemove: PendingUpload | undefined;
       setPendingUploads((prev) => {
-        fileToRemove = prev.find((f) => f.id === id);
+        fileToRemove = prev.find((upload) => upload.id === id);
         if (!fileToRemove) return prev;
         if (fileToRemove.blobUrl) {
           URL.revokeObjectURL(fileToRemove.blobUrl);
         }
 
-        return prev.filter((f) => f.id !== id);
+        return prev.filter((upload) => upload.id !== id);
       });
       if (fileToRemove?.attachmentId) {
         deleteAttachmentMutation.mutate(fileToRemove.attachmentId);
@@ -400,26 +394,27 @@ export function useUploadAttachmentsDialog(
 
   const handleCancel = useCallback(() => {
     if (isUploading) return;
-    options.setOpen(false);
-  }, [isUploading, options]);
+    setOpen(false);
+  }, [isUploading, setOpen]);
 
   const handleOpenChange = useCallback(
     (open: boolean) => {
       if (open) {
-        options.setOpen(true);
+        setOpen(true);
       } else {
         handleCancel();
       }
     },
-    [options, handleCancel]
+    [handleCancel, setOpen]
   );
 
   const attachedCount = pendingUploads.filter(
-    (f) => f.status === 'attached'
+    (upload) => upload.status === 'attached'
   ).length;
 
   return {
-    isOpen: options.isOpen,
+    isOpen,
+    canUpload: canUploadPermission,
     handleOpenChange,
     handleCancel,
     handleFilesSelect,

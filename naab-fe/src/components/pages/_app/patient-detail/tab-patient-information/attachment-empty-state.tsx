@@ -1,10 +1,11 @@
-import { useTranslation } from 'react-i18next';
 import { UploadIllustration } from './upload-illustration';
+import { Button } from '@/components/ui/button';
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger
 } from '@/components/ui/tooltip';
+import { useAttachmentEmptyState } from '@/hooks/pages/_app/patient-detail/tab-patient-information/attachment-empty-state';
 
 interface AttachmentEmptyStateProps {
   onUploadClick: () => void;
@@ -14,56 +15,42 @@ interface AttachmentEmptyStateProps {
 }
 
 export function AttachmentEmptyState(props: AttachmentEmptyStateProps) {
-  const { t } = useTranslation();
-  const isDisabled = !props.canUpload || props.isStorageFull;
-  const disabledReason = !props.canUpload
-    ? t('errors.permissionDenied')
-    : (props.storageMessage ?? null);
-  const emptyStateContent = (
+  const emptyState = useAttachmentEmptyState(props);
+  const content = (
     <div className="flex flex-col items-center gap-3">
-      <div className="relative">
-        <UploadIllustration className="relative w-28" />
-      </div>
-      <h3 className="text-lg font-semibold text-text-primary mb-1">
-        {t('patientDetail.attachments.emptyTitle')}
+      <UploadIllustration />
+      <h3 className="text-lg font-semibold text-text-primary">
+        {emptyState.emptyTitle}
       </h3>
-      <p className="text-sm text-text-secondary text-center max-w-sm">
-        {t('patientDetail.attachments.dragDropHint')}
+      <p className="max-w-sm text-center text-sm text-text-secondary">
+        {emptyState.dragDropHint}
       </p>
     </div>
   );
 
-  if (isDisabled) {
+  if (emptyState.isDisabled) {
     return (
       <Tooltip>
         <TooltipTrigger
           render={
-            <div className="flex flex-1 flex-col items-center justify-center py-12 px-4 cursor-not-allowed opacity-60">
-              {emptyStateContent}
-            </div>
+            <div className={emptyState.shellClassName}>{content}</div>
           }
         />
         <TooltipContent variant="error" className="max-w-xs">
-          {disabledReason}
+          {emptyState.disabledReason}
         </TooltipContent>
       </Tooltip>
     );
   }
 
   return (
-    <div
-      role="button"
-      tabIndex={0}
-      onClick={props.onUploadClick}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          props.onUploadClick();
-        }
-      }}
-      className="flex flex-1 flex-col items-center justify-center py-12 px-4 cursor-pointer rounded-lg"
+    <Button
+      type="button"
+      variant="ghost"
+      className={emptyState.shellClassName}
+      onClick={emptyState.handleActivate}
     >
-      {emptyStateContent}
-    </div>
+      {content}
+    </Button>
   );
 }

@@ -19,11 +19,6 @@ function DataTablePageTableComponent<TData>(
     showLoading,
     tableContentMinHeight
   } = props.dataTablePage;
-  const minHeightStyle = tableContentMinHeight
-    ? {
-        minHeight: `min(100%, ${tableContentMinHeight}px)`
-      }
-    : undefined;
 
   return (
     <div
@@ -40,7 +35,11 @@ function DataTablePageTableComponent<TData>(
           isMobile && 'h-auto',
           showLoading && 'opacity-90'
         )}
-        style={minHeightStyle}
+        style={
+          tableContentMinHeight
+            ? { minHeight: `min(100%, ${tableContentMinHeight}px)` }
+            : undefined
+        }
       >
         <DataTableCore {...coreProps} />
       </div>
@@ -56,17 +55,18 @@ function areDataTablePageTablePropsEqual<TData>(
   previous: DataTablePageTableProps<TData>,
   next: DataTablePageTableProps<TData>
 ): boolean {
-  const previousPage = previous.dataTablePage;
-  const nextPage = next.dataTablePage;
+  const a = previous.dataTablePage;
+  const b = next.dataTablePage;
 
   return (
-    previousPage.coreProps === nextPage.coreProps &&
-    previousPage.embedded === nextPage.embedded &&
-    previousPage.isMobile === nextPage.isMobile &&
-    previousPage.scrollContainerRef === nextPage.scrollContainerRef &&
-    previousPage.showLoading === nextPage.showLoading &&
-    previousPage.tableContentMinHeight === nextPage.tableContentMinHeight &&
-    previousPage.sentinelRef === nextPage.sentinelRef
+    a.coreProps === b.coreProps &&
+    a.isMobile === b.isMobile &&
+    a.scrollContainerRef === b.scrollContainerRef &&
+    a.showLoading === b.showLoading &&
+    a.tableContentMinHeight === b.tableContentMinHeight &&
+    a.hasMoreRows === b.hasMoreRows &&
+    a.isLoadingMore === b.isLoadingMore &&
+    a.sentinelRef === b.sentinelRef
   );
 }
 

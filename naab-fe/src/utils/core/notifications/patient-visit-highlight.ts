@@ -2,24 +2,15 @@ import {
   PATIENT_TREATMENT_PLAN_HIGHLIGHT_STORAGE_KEY,
   PATIENT_VISIT_HIGHLIGHT_STORAGE_KEY
 } from '@/constants/core/notifications-popover';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 
-type HighlightHandler = (id: string) => void;
-
-interface HighlightChannelOptions<TDetailKey extends string> {
+interface HighlightChannelOptions {
   storageKey: string;
   eventName: string;
-  detailKey: TDetailKey;
+  detailKey: string;
 }
 
-function normalizeHighlightId(id: string | null | undefined): string | null {
-  const normalized = id?.trim();
-
-  return normalized && normalized.length > 0 ? normalized : null;
-}
-
-function createHighlightChannel<const TDetailKey extends string>(
-  options: HighlightChannelOptions<TDetailKey>
-) {
+function createHighlightChannel(options: HighlightChannelOptions) {
   const { storageKey, eventName, detailKey } = options;
 
   function read(): string | null {
@@ -27,7 +18,7 @@ function createHighlightChannel<const TDetailKey extends string>(
       return null;
     }
 
-    return normalizeHighlightId(window.sessionStorage.getItem(storageKey));
+    return getTrimmedName(window.sessionStorage.getItem(storageKey));
   }
 
   function clear() {
@@ -39,7 +30,7 @@ function createHighlightChannel<const TDetailKey extends string>(
   }
 
   function prepare(id: string | null | undefined) {
-    const normalizedId = normalizeHighlightId(id);
+    const normalizedId = getTrimmedName(id);
     if (!normalizedId || typeof window === 'undefined') {
       return;
     }
@@ -47,14 +38,14 @@ function createHighlightChannel<const TDetailKey extends string>(
     window.sessionStorage.setItem(storageKey, normalizedId);
     window.dispatchEvent(
       new CustomEvent(eventName, {
-        detail: { [detailKey]: normalizedId } as Record<TDetailKey, string>
+        detail: { [detailKey]: normalizedId }
       })
     );
   }
 
-  function subscribe(handler: HighlightHandler) {
+  function subscribe(handler: (id: string) => void) {
     if (typeof window === 'undefined') {
-      return () => undefined;
+      return () => {};
     }
 
     const handleHighlightEvent = (event: Event) => {
@@ -62,9 +53,7 @@ function createHighlightChannel<const TDetailKey extends string>(
         return;
       }
 
-      const rawId = event.detail?.[detailKey];
-      const id = typeof rawId === 'string' ? normalizeHighlightId(rawId) : null;
-
+      const id = getTrimmedName(event.detail?.[detailKey]);
       if (id) {
         handler(id);
       }
@@ -98,7 +87,6 @@ export const preparePatientVisitHighlight = visitHighlight.prepare;
 export const subscribeToPatientVisitHighlight = visitHighlight.subscribe;
 
 export const readPatientTreatmentPlanHighlightId = treatmentPlanHighlight.read;
-export const clearPatientTreatmentPlanHighlightId =
-  treatmentPlanHighlight.clear;
+export const clearPatientTreatmentPlanHighlightId = treatmentPlanHighlight.clear;
 export const subscribeToPatientTreatmentPlanHighlight =
   treatmentPlanHighlight.subscribe;

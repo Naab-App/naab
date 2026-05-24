@@ -1,32 +1,26 @@
-import { useCallback, useLayoutEffect, useMemo, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo } from 'react';
+import { CASH_PAYMENT_MAX_AMOUNT } from '@/constants/pages/_app/sales';
 import type { CashPaymentFormSchema } from '@/schemas/pages/_app/sales/cash-payment-step';
-import {
-  CASH_PAYMENT_MAX_AMOUNT,
-  createCashPaymentSchema
-} from '@/schemas/pages/_app/sales/cash-payment-step';
+import { createCashPaymentSchema } from '@/schemas/pages/_app/sales/cash-payment-step';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useAppForm } from '@/hooks/common/app-form';
-import { useTranslation } from 'react-i18next';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
+import { parseNumeric } from '@/utils/common/currency';
+import { useTranslation } from 'react-i18next';
 
 interface CashPaymentStepPropsHook {
   paymentDialog: UsePaymentDialogHook;
 }
 
-function parseCashAmount(value: string) {
-  return parseFloat(value) || 0;
-}
-
 export function useCashPaymentStep(props: CashPaymentStepPropsHook) {
   const { t } = useTranslation();
-  const [hasError, setHasError] = useState(false);
 
   const schema = useMemo(() => createCashPaymentSchema(t), [t]);
-  const initialAmount = parseCashAmount(props.paymentDialog.cashAmount);
+  const cashAmount = props.paymentDialog.cashAmount;
 
   const form = useAppForm<CashPaymentFormSchema>({
     defaultValues: {
-      amount: initialAmount
+      amount: parseNumeric(cashAmount)
     },
     resolver: zodResolver(schema),
     mode: 'onSubmit',
@@ -34,64 +28,46 @@ export function useCashPaymentStep(props: CashPaymentStepPropsHook) {
   });
 
   useLayoutEffect(() => {
-    const numericValue = parseCashAmount(props.paymentDialog.cashAmount);
-    form.setValue('amount', numericValue, { shouldValidate: false });
-  }, [props.paymentDialog.cashAmount, form]);
+    form.setValue('amount', parseNumeric(cashAmount), { shouldValidate: false });
+  }, [cashAmount, form]);
 
   const handleAmountChange = useCallback(
     (value: string) => {
-      const numericValue = parseCashAmount(value);
+      const numericValue = parseNumeric(value);
       form.setValue('amount', numericValue);
       props.paymentDialog.setCashAmount(value);
 
-      if (numericValue > 0 && hasError) {
-        setHasError(false);
+      if (numericValue > 0) {
         form.clearErrors('amount');
       }
     },
-    [form, props.paymentDialog, hasError]
+    [form, props.paymentDialog]
   );
 
   const validate = useCallback((): boolean => {
-    const amount = form.getValues('amount');
-    const result = schema.safeParse({ amount });
-    const isValid = result.success;
-    setHasError(!isValid);
-
-    if (isValid) {
+    const result = schema.safeParse({ amount: form.getValues('amount') });
+    if (result.success) {
       form.clearErrors('amount');
-    } else {
-      form.setError('amount', {
-        type: 'manual',
-        message: result.error.issues[0]?.message
-      });
+
+      return true;
     }
 
-    return isValid;
+    form.setError('amount', {
+      type: 'manual',
+      message: result.error.issues[0]?.message
+    });
+
+    return false;
   }, [form, schema]);
 
-  const handleSubmit = useCallback((): boolean => {
-    const isValid = validate();
-
-    if (!isValid) {
-      return false;
-    }
-
-    return props.paymentDialog.handlePayWithBackgroundSync();
-  }, [validate, props.paymentDialog]);
-
-  const errorMessage = form.formState.errors.amount?.message;
-
-  const isLoading = props.paymentDialog.isPaymentPending;
+  const amountError = form.formState.errors.amount;
 
   return {
     form,
-    hasError,
-    errorMessage,
+    hasError: Boolean(amountError),
     handleAmountChange,
     validate,
-    handleSubmit,
     maxAmount: CASH_PAYMENT_MAX_AMOUNT,
-    isLoading
+    isLoading: props.paymentDialog.isPaymentPending
   };
 }

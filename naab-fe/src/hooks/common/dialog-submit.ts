@@ -5,34 +5,28 @@ interface DialogSubmitPropsHook {
   open: boolean;
   onSubmit?: () => void;
   isDisabled?: () => boolean;
-  priority?: number;
 }
 
-let globalPriorityCounter = 0;
+let submitPriorityCounter = 0;
 
 export function useDialogSubmit(props: DialogSubmitPropsHook) {
   const id = useId();
-  const priorityRef = useRef<number | null>(null);
+  const priority = useRef(++submitPriorityCounter);
 
   useEffect(() => {
-    const { registerSubmit, unregisterSubmit } = useDialogsStore.getState();
-
     if (!props.open || !props.onSubmit) {
-      unregisterSubmit(id);
-      priorityRef.current = null;
-
       return;
     }
 
-    priorityRef.current ??= props.priority ?? ++globalPriorityCounter;
+    const { registerSubmit, unregisterSubmit } = useDialogsStore.getState();
 
     registerSubmit({
       id,
-      priority: priorityRef.current,
+      priority: priority.current,
       onSubmit: props.onSubmit,
       isDisabled: props.isDisabled
     });
 
     return () => unregisterSubmit(id);
-  }, [id, props.open, props.onSubmit, props.isDisabled, props.priority]);
+  }, [id, props.open, props.onSubmit, props.isDisabled]);
 }

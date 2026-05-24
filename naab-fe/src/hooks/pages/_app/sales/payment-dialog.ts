@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
-  AddInvoicePaymentRequest,
   AddInvoiceSplitPaymentRequest,
-  InvoiceListItem,
-  InvoicePersonSummary
+  InvoiceListItem
 } from '@/lib/convex/data/invoices';
 import { hooks as invoiceHooks } from '@/lib/convex/data/invoices';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
@@ -13,66 +11,29 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import type { VisitDetails } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
-import { parseNumeric } from '@/utils/common/currency';
+import {
+  buildSplitPaymentPayload,
+  computePaymentDialogAmounts,
+  derivePaymentDialogResult,
+  getPaymentDialogTotalDurationMinutes,
+  isInvoiceAtLeastAsFresh,
+  mapPaymentDialogTreatments,
+  mapPaymentDialogVisits,
+  resolvePaymentDialogBilling,
+  resolvePaymentDialogInvoice,
+  type PaymentDialogPaymentMethod,
+  type PaymentDialogResult
+} from '@/hooks/pages/_app/sales/payment-dialog.utils';
 import { resolvePaymentReceiptHint } from '@/utils/pages/_app/sales/invoice-payment-utils';
-import { previewPaymentReceipt } from '@/utils/pages/sales';
+import { previewPaymentReceiptOnDemand as previewPaymentReceipt } from '@/utils/pages/_app/sales/preview-payment-loader';
 
-interface Visit {
-  id: string;
-  title: string | null | undefined;
-  startTime: Date | string | null;
-  dentistName?: string | null;
-}
-
-export interface InvoiceTreatment {
-  id: string;
-  treatmentName: string;
-  toothNumber: number;
-  effectivePrice: number;
-  quantity: number;
-}
-
-type PaymentMethod = 'cash' | 'credit_card' | 'credit' | null;
-
-interface PaymentResult {
-  amountPaid: number;
-  amountReceived: number;
-  changeMoney: number;
-  paymentMethod: PaymentMethod;
-  paidAt: Date;
-}
+export type { InvoiceTreatment } from '@/hooks/pages/_app/sales/payment-dialog.utils';
+export {
+  mapPaymentDialogTreatments as mapInvoiceTreatmentsForTable,
+  normalizeInvoiceTreatmentQuantity
+} from '@/hooks/pages/_app/sales/payment-dialog.utils';
 
 export type UsePaymentDialogHook = ReturnType<typeof usePaymentDialog>;
-
-type InvoiceParty =
-  | InvoicePersonSummary
-  | NonNullable<InvoiceListItem['patient']>;
-
-function getInvoiceUpdatedAtTime(invoice: Pick<InvoiceListItem, 'updatedAt'>) {
-  const time = Date.parse(invoice.updatedAt);
-
-  return Number.isFinite(time) ? time : 0;
-}
-
-function isInvoiceAtLeastAsFresh(
-  candidate: InvoiceListItem,
-  current: InvoiceListItem
-) {
-  return getInvoiceUpdatedAtTime(candidate) >= getInvoiceUpdatedAtTime(current);
-}
-
-function isPrintablePayment(payment: {
-  sourceType?: string;
-  isReadOnly?: boolean;
-}) {
-  return !payment.isReadOnly && payment.sourceType !== 'patient_balance';
-}
-
-export function normalizeInvoiceTreatmentQuantity(
-  quantity: number | string | null | undefined
-) {
-  return Math.max(1, Math.floor(parseNumeric(quantity ?? 1)));
-}
 
 export function openPaymentDialogForSalesInvoice(
   invoiceData: InvoiceListItem
@@ -101,7 +62,8 @@ export function usePaymentDialog() {
   const [selectedPatientId, setSelectedPatientId] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
   const [showDetails, setShowDetails] = useState(false);
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>(null);
+  const [paymentMethod, setPaymentMethod] =
+    useState<PaymentDialogPaymentMethod>(null);
   const [isPatientBalanceEnabled, setIsPatientBalanceEnabled] = useState(false);
   const [cashAmount, setCashAmount] = useState<string>('');
   const [cashAmountReplaceSessionId, setCashAmountReplaceSessionId] =
@@ -111,7 +73,7 @@ export function usePaymentDialog() {
   const pendingPaymentPromiseRef = useRef<Promise<boolean> | null>(null);
   const pendingPaymentInvoiceIdRef = useRef<string | null>(null);
   const [isPaymentComplete, setIsPaymentComplete] = useState(false);
-  const [paymentResult, setPaymentResult] = useState<PaymentResult | null>(
+  const [paymentResult, setPaymentResult] = useState<PaymentDialogResult | null>(
     null
   );
   const [isPaymentMutationPending, setIsPaymentMutationPending] =
@@ -128,27 +90,28 @@ export function usePaymentDialog() {
       enabled: isOpen && !!paymentDataInvoice?.id
     }
   );
-  const detailedInvoice = invoiceDetailQuery.data;
-  const baseInvoice =
-    detailedInvoice &&
-    paymentDataInvoice &&
-    isInvoiceAtLeastAsFresh(
-      detailedInvoice as InvoiceListItem,
-      paymentDataInvoice
-    )
-      ? (detailedInvoice as InvoiceListItem)
-      : detailedInvoice
-        ? (detailedInvoice as InvoiceListItem)
-        : paymentDataInvoice;
-  const invoice =
-    baseInvoice &&
-    mutationInvoice?.id === baseInvoice.id &&
-    isInvoiceAtLeastAsFresh(mutationInvoice, baseInvoice)
-      ? mutationInvoice
-      : baseInvoice;
-  const invoiceSnapshot = invoice;
+  const invoice = resolvePaymentDialogInvoice({
+    detailedInvoice: invoiceDetailQuery.data as InvoiceListItem | undefined,
+    paymentDataInvoice,
+    mutationInvoice: mutationInvoice as InvoiceListItem | undefined
+  });
   const isInvoiceLoading =
     isOpen && !!paymentDataInvoice?.id && invoiceDetailQuery.isPending;
+
+  const billing = resolvePaymentDialogBilling({
+    invoice,
+    selectedPatientId
+  });
+  const amounts = computePaymentDialogAmounts({
+    invoice,
+    paymentResult,
+    cashAmount,
+    paymentMethod,
+    isPatientBalanceEnabled,
+    isInvoiceLoading,
+    isUpdatingBillingPatient: updateInvoiceBillingPatient.isPending,
+    payerAvailableBalance: billing.payerAvailableBalance
+  });
 
   const openDialog = useCallback((invoiceData: InvoiceListItem) => {
     openPaymentDialogForSalesInvoice(invoiceData);
@@ -221,96 +184,45 @@ export function usePaymentDialog() {
 
   useEffect(() => {
     if (!isOpen || !invoice) {
-      return;
-    }
-    setSelectedPatientId(invoice.patientId);
-    setIsPatientBalanceEnabled(false);
-  }, [isOpen, invoice?.patientId]);
-
-  useEffect(() => {
-    if (!isOpen || !invoice) {
       lastInvoiceIdRef.current = null;
 
       return;
     }
-    if (lastInvoiceIdRef.current === invoice.id) {
+
+    const isNewInvoice = lastInvoiceIdRef.current !== invoice.id;
+    if (isNewInvoice) {
+      lastInvoiceIdRef.current = invoice.id;
+      const shouldOpenOnSuccessStep = invoice.status === 'paid';
+      setSelectedPatientId(invoice.patientId);
+      setNotes('');
+      setShowDetails(false);
+      setPaymentMethod(null);
+      setIsPatientBalanceEnabled(false);
+      cashAmountRef.current = '';
+      setCashAmount('');
+      setCashAmountReplaceSessionId(0);
+      setIsPaymentComplete(shouldOpenOnSuccessStep);
+      setPaymentResult(null);
+
       return;
     }
-    lastInvoiceIdRef.current = invoice.id;
-    const shouldOpenOnSuccessStep = invoice.status === 'paid';
+
     setSelectedPatientId(invoice.patientId);
-    setNotes('');
-    setShowDetails(false);
-    setPaymentMethod(null);
     setIsPatientBalanceEnabled(false);
-    cashAmountRef.current = '';
-    setCashAmount('');
-    setCashAmountReplaceSessionId(0);
-    setIsPaymentComplete(shouldOpenOnSuccessStep);
-    setPaymentResult(null);
-  }, [invoice, isOpen]);
+  }, [isOpen, invoice?.id, invoice?.patientId]);
 
-  const buildPaymentPayload = (): null | {
-    invoiceId: string;
-    body: AddInvoiceSplitPaymentRequest;
-    result: PaymentResult;
-  } => {
-    if (isInvoiceLoading || !hasPayableAmount) {
+  const buildPaymentPayload = () => {
+    if (!invoice) {
       return null;
     }
 
-    if (!invoice) return null;
-
-    const now = new Date();
-    const receivedAt = now.toISOString();
-    const directPaymentMethod: NonNullable<
-      AddInvoicePaymentRequest['paymentMethod']
-    > = paymentMethod === 'credit_card' ? 'credit_card' : 'cash';
-    const amountPaid = paymentTargetAmount;
-    const entries: AddInvoiceSplitPaymentRequest['entries'] = [];
-    if (usedPatientBalanceAmount > 0) {
-      entries.push({
-        amount: usedPatientBalanceAmount.toFixed(2),
-        paymentMethod: 'credit',
-        notes: notes || undefined,
-        receivedAt
-      });
-    }
-    if (directPaymentAmountDue > 0) {
-      entries.push({
-        amount: directPaymentAmountDue.toFixed(2),
-        paymentMethod: directPaymentMethod,
-        notes: notes || undefined,
-        receivedAt
-      });
-    }
-    if (entries.length === 0) {
-      return null;
-    }
-    const resultPaymentMethod: PaymentMethod =
-      directPaymentAmountDue > 0
-        ? directPaymentMethod === 'credit_card'
-          ? 'credit_card'
-          : 'cash'
-        : 'credit';
-
-    const body: AddInvoiceSplitPaymentRequest = {
-      entries
-    };
-
-    const result: PaymentResult = {
-      amountPaid,
-      amountReceived: amountPaid + paymentChangeAmount,
-      changeMoney: paymentChangeAmount,
-      paymentMethod: resultPaymentMethod,
-      paidAt: now
-    };
-
-    return {
-      invoiceId: invoice.id,
-      body,
-      result
-    };
+    return buildSplitPaymentPayload({
+      invoice,
+      amounts,
+      paymentMethod,
+      notes,
+      isInvoiceLoading
+    });
   };
 
   const submitPaymentToServer = useCallback(
@@ -332,6 +244,11 @@ export function usePaymentDialog() {
     [addInvoiceSplitPayment, invoice, selectedPatientId]
   );
 
+  const finalizeSuccessfulPayment = (result: PaymentDialogResult) => {
+    setPaymentResult(result);
+    setIsPaymentComplete(true);
+  };
+
   const handlePayWithBackgroundSync = (): boolean => {
     const payload = buildPaymentPayload();
     if (!payload) return false;
@@ -343,12 +260,10 @@ export function usePaymentDialog() {
       return true;
     }
 
-    setPaymentResult(payload.result);
-    setIsPaymentComplete(true);
-
+    finalizeSuccessfulPayment(payload.result);
     pendingPaymentInvoiceIdRef.current = payload.invoiceId;
-
     setIsPaymentMutationPending(true);
+
     const paymentPromise = submitPaymentToServer(payload)
       .then(() => true)
       .catch((error) => {
@@ -387,8 +302,7 @@ export function usePaymentDialog() {
       setIsPaymentMutationPending(false);
     }
 
-    setPaymentResult(payload.result);
-    setIsPaymentComplete(true);
+    finalizeSuccessfulPayment(payload.result);
 
     return true;
   };
@@ -435,88 +349,17 @@ export function usePaymentDialog() {
     setShowDetails(!showDetails);
   };
 
-  const subtotal = invoiceSnapshot
-    ? parseNumeric(invoiceSnapshot.totalAmount)
-    : 0;
-  const discount = 0;
-  const total = Math.max(0, subtotal - discount);
-  const paidAmount = invoiceSnapshot
-    ? parseNumeric(invoiceSnapshot.paidAmount)
-    : 0;
-  const remainingAmount = invoiceSnapshot
-    ? Math.max(
-        0,
-        invoiceSnapshot.balance === null ||
-          invoiceSnapshot.balance === undefined
-          ? total - paidAmount
-          : parseNumeric(invoiceSnapshot.balance)
-      )
-    : 0;
-  const amountDue = invoiceSnapshot?.status === 'paid' ? 0 : remainingAmount;
-  const hasPayableAmount = amountDue > 0;
-  const totalPaidAmount = Math.min(
-    total,
-    paidAmount + (paymentResult?.amountPaid ?? 0)
-  );
-  const invoicePatient: InvoiceParty | null = invoice?.patient ?? null;
-  const familyHeadPatient: InvoiceParty | null =
-    invoiceSnapshot?.familyHeadPatient ?? null;
-  const billingPatient: InvoiceParty | null =
-    selectedPatientId === familyHeadPatient?.id
-      ? familyHeadPatient
-      : invoicePatient;
-  const payerAvailableBalance = Math.max(
-    0,
-    parseNumeric(billingPatient?.availableBalance)
-  );
-  const cashAmountValue = parseFloat(cashAmount);
-  const tenderedAmount =
-    cashAmount === '' || Number.isNaN(cashAmountValue)
-      ? amountDue
-      : cashAmountValue;
-  const paymentTargetAmount = Math.min(
-    tenderedAmount > 0 ? tenderedAmount : amountDue,
-    amountDue
-  );
-  const patientBalancePaymentAmount = Math.min(
-    paymentTargetAmount,
-    payerAvailableBalance
-  );
-  const usedPatientBalanceAmount = isPatientBalanceEnabled
-    ? patientBalancePaymentAmount
-    : 0;
-  const directPaymentAmountDue = Math.max(
-    paymentTargetAmount - usedPatientBalanceAmount,
-    0
-  );
-  const directPaymentAmountReceived = Math.max(
-    tenderedAmount - usedPatientBalanceAmount,
-    0
-  );
-  const paymentChangeAmount =
-    paymentMethod === 'credit_card'
-      ? 0
-      : Math.max(directPaymentAmountReceived - directPaymentAmountDue, 0);
-  const canUsePatientBalance =
-    !isInvoiceLoading &&
-    !updateInvoiceBillingPatient.isPending &&
-    hasPayableAmount &&
-    patientBalancePaymentAmount > 0;
-  const showUseCreditsControl =
-    canUsePatientBalance ||
-    (isPatientBalanceEnabled && patientBalancePaymentAmount > 0);
-
   const selectCashPayment = useCallback(() => {
-    const amount = amountDue.toFixed(2);
+    const amount = amounts.amountDue.toFixed(2);
     cashAmountRef.current = amount;
     setCashAmount(amount);
     setPaymentMethod('cash');
-    setCashAmountReplaceSessionId((s) => s + 1);
-  }, [amountDue]);
+    setCashAmountReplaceSessionId((sessionId) => sessionId + 1);
+  }, [amounts.amountDue]);
 
   const beginCashPaymentWithSeed = useCallback(
     (key: string) => {
-      if (!hasPayableAmount) {
+      if (!amounts.hasPayableAmount) {
         return false;
       }
 
@@ -537,7 +380,7 @@ export function usePaymentDialog() {
 
       return true;
     },
-    [hasPayableAmount]
+    [amounts.hasPayableAmount]
   );
 
   const selectCreditCardPayment = () => {
@@ -545,12 +388,11 @@ export function usePaymentDialog() {
   };
 
   const togglePatientBalanceUsage = () => {
-    if (!isPatientBalanceEnabled && !canUsePatientBalance) {
+    if (!isPatientBalanceEnabled && !amounts.canUsePatientBalance) {
       return;
     }
 
-    const nextEnabled = !isPatientBalanceEnabled;
-    setIsPatientBalanceEnabled(nextEnabled);
+    setIsPatientBalanceEnabled(!isPatientBalanceEnabled);
   };
 
   const clearPaymentMethod = () => {
@@ -566,124 +408,50 @@ export function usePaymentDialog() {
     setCashAmount(amountStr);
   };
 
-  const derivedPaymentResult = useMemo((): PaymentResult | null => {
-    if (paymentResult) {
-      return paymentResult;
-    }
+  const derivedPaymentResult = useMemo(
+    () =>
+      derivePaymentDialogResult({
+        invoice,
+        paidAmount: amounts.paidAmount,
+        paymentResult
+      }),
+    [amounts.paidAmount, invoice, paymentResult]
+  );
 
-    if (!invoiceSnapshot || invoiceSnapshot.status !== 'paid') {
-      return null;
-    }
-
-    const payments =
-      invoiceSnapshot?.payments?.filter(isPrintablePayment) ?? [];
-    const latestPayment = payments.reduce<null | { receivedAt: string }>(
-      (latest, current) => {
-        if (!latest) return current;
-
-        return new Date(current.receivedAt).getTime() >
-          new Date(latest.receivedAt).getTime()
-          ? current
-          : latest;
-      },
-      null
-    );
-
-    const paidAt = latestPayment
-      ? new Date(latestPayment.receivedAt)
-      : new Date(invoiceSnapshot.updatedAt);
-
-    return {
-      amountPaid: paidAmount,
-      amountReceived: paidAmount,
-      changeMoney: 0,
-      paymentMethod: null,
-      paidAt
-    };
-  }, [invoiceSnapshot, paidAmount, paymentResult]);
+  const visits = useMemo(() => mapPaymentDialogVisits(invoice), [invoice]);
+  const treatments = useMemo(
+    () => mapPaymentDialogTreatments(invoice),
+    [invoice]
+  );
+  const totalDurationMinutes = getPaymentDialogTotalDurationMinutes(invoice);
 
   const setCashAmountWithRef = (value: string) => {
     cashAmountRef.current = value;
     setCashAmount(value);
   };
 
-  const visits: Visit[] = useMemo(() => {
-    interface RawVisit {
-      id: string;
-      title?: string | null;
-      startTime: string;
-      dentistName?: string | null;
-    }
-
-    const invoiceRecord = invoice as Record<string, unknown> | null;
-    const passedVisits = (invoiceRecord?.visits ?? []) as RawVisit[];
-
-    return passedVisits.map((visit) => ({
-      id: visit.id,
-      title: visit.title,
-      startTime: visit.startTime,
-      dentistName: visit.dentistName
-    }));
-  }, [invoice]);
-
-  const treatments: InvoiceTreatment[] = useMemo(() => {
-    interface RawTreatment {
-      id: string;
-      treatmentName: string;
-      toothNumber: number;
-      effectivePrice: number | string | null | undefined;
-      quantity?: number | string | null;
-    }
-    const invoiceRecord = invoice as Record<string, unknown> | null;
-    const passedTreatments = (invoiceRecord?.treatments ??
-      []) as RawTreatment[];
-
-    return passedTreatments.map((t) => ({
-      id: t.id,
-      treatmentName: t.treatmentName,
-      toothNumber: t.toothNumber,
-      effectivePrice: parseNumeric(t.effectivePrice),
-      quantity: normalizeInvoiceTreatmentQuantity(t.quantity)
-    }));
-  }, [invoice]);
-
-  const invoiceWithDuration = invoice as
-    | (InvoiceListItem & { totalDurationMinutes?: number | null })
-    | null;
-  const totalDurationMinutes = invoiceWithDuration?.totalDurationMinutes ?? 0;
-
-  const canToggleBillingPatient = !!(
-    invoiceSnapshot?.id &&
-    invoicePatient?.id &&
-    familyHeadPatient?.id &&
-    familyHeadPatient.id !== invoicePatient.id
-  );
-  const isBillingToFamilyHead = !!(
-    canToggleBillingPatient && billingPatient?.id === familyHeadPatient?.id
-  );
-
   const handleToggleBillingPatient = useCallback(async () => {
     if (
-      !invoiceSnapshot ||
-      !invoicePatient ||
-      !familyHeadPatient ||
-      !canToggleBillingPatient ||
+      !invoice ||
+      !billing.invoicePatient ||
+      !billing.familyHeadPatient ||
+      !billing.canToggleBillingPatient ||
       updateInvoiceBillingPatient.isPending
     ) {
       return;
     }
 
-    const nextBillingPatient = isBillingToFamilyHead
-      ? invoicePatient
-      : familyHeadPatient;
+    const nextBillingPatient = billing.isBillingToFamilyHead
+      ? billing.invoicePatient
+      : billing.familyHeadPatient;
 
     try {
       const updatedInvoice = await updateInvoiceBillingPatient.mutateAsync({
-        invoiceId: invoiceSnapshot.id,
+        invoiceId: invoice.id,
         body: {
-          billingPatientId: isBillingToFamilyHead
-            ? invoicePatient.id
-            : familyHeadPatient.id
+          billingPatientId: billing.isBillingToFamilyHead
+            ? billing.invoicePatient.id
+            : billing.familyHeadPatient.id
         }
       });
       setSelectedPatientId(nextBillingPatient.id);
@@ -692,28 +460,25 @@ export function usePaymentDialog() {
       toast.error(getErrorMessage(error));
     }
   }, [
-    canToggleBillingPatient,
-    familyHeadPatient,
-    invoicePatient,
-    invoiceSnapshot,
-    isBillingToFamilyHead,
-    defaultStep,
-    source,
+    billing.canToggleBillingPatient,
+    billing.familyHeadPatient,
+    billing.invoicePatient,
+    billing.isBillingToFamilyHead,
+    invoice,
     syncCurrentPaymentInvoice,
-    updateInvoiceBillingPatient,
-    visitDetails
+    updateInvoiceBillingPatient
   ]);
 
   return {
     isOpen,
     invoice,
-    invoicePatient,
-    billingPatient,
-    familyHeadPatient,
-    billToName: billingPatient?.fullName ?? '-',
-    invoicePatientName: invoicePatient?.fullName ?? '-',
-    canToggleBillingPatient,
-    isBillingToFamilyHead,
+    invoicePatient: billing.invoicePatient,
+    billingPatient: billing.billingPatient,
+    familyHeadPatient: billing.familyHeadPatient,
+    billToName: billing.billingPatient?.fullName ?? '-',
+    invoicePatientName: billing.invoicePatient?.fullName ?? '-',
+    canToggleBillingPatient: billing.canToggleBillingPatient,
+    isBillingToFamilyHead: billing.isBillingToFamilyHead,
     source,
     visitDetails,
     selectedPatientId,
@@ -724,20 +489,20 @@ export function usePaymentDialog() {
     notes,
     setNotes,
     showDetails,
-    subtotal,
-    discount,
-    total,
-    paidAmount,
-    totalPaidAmount,
-    amountDue,
-    directPaymentAmountDue,
-    usedPatientBalanceAmount,
-    paymentChangeAmount,
-    hasPayableAmount,
-    payerAvailableBalance,
-    patientBalancePaymentAmount,
-    canUsePatientBalance,
-    showUseCreditsControl,
+    subtotal: amounts.subtotal,
+    discount: amounts.discount,
+    total: amounts.total,
+    paidAmount: amounts.paidAmount,
+    totalPaidAmount: amounts.totalPaidAmount,
+    amountDue: amounts.amountDue,
+    directPaymentAmountDue: amounts.directPaymentAmountDue,
+    usedPatientBalanceAmount: amounts.usedPatientBalanceAmount,
+    paymentChangeAmount: amounts.paymentChangeAmount,
+    hasPayableAmount: amounts.hasPayableAmount,
+    payerAvailableBalance: billing.payerAvailableBalance,
+    patientBalancePaymentAmount: amounts.patientBalancePaymentAmount,
+    canUsePatientBalance: amounts.canUsePatientBalance,
+    showUseCreditsControl: amounts.showUseCreditsControl,
     isPatientBalanceEnabled,
     paymentMethod,
     cashAmount,

@@ -1,16 +1,14 @@
-import { useTranslation } from 'react-i18next';
-import { AppearanceSection } from '@/components/pages/_app/settings/tab-appearance/appearance-section';
-import {
-  type Format,
-  NumberFlow,
-  useCanAnimate
-} from '@/components/ui/number-flow';
+import { SettingsDescriptionRow } from '@/components/pages/_app/settings/settings-row';
+import { NumberFlow } from '@/components/ui/number-flow';
 import { Slider } from '@/components/ui/slider';
+import {
+  CALENDAR_ZOOM_NUMBER_FORMAT,
+  useCalendarZoomSection
+} from '@/hooks/pages/_app/settings/tab-appearance/calendar-zoom-section';
 import {
   CALENDAR_ZOOM_MAX,
   CALENDAR_ZOOM_MIN,
-  CALENDAR_ZOOM_STEP,
-  snapCalendarZoom
+  CALENDAR_ZOOM_STEP
 } from '@/utils/common/calendar-zoom';
 
 interface CalendarZoomSectionProps {
@@ -18,51 +16,40 @@ interface CalendarZoomSectionProps {
   onChange: (zoom: number) => void;
 }
 
-const CALENDAR_ZOOM_NUMBER_FORMAT: Format = {
-  minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
-  useGrouping: false
-};
-
 export function CalendarZoomSection(props: CalendarZoomSectionProps) {
-  const { t } = useTranslation();
-  const canAnimate = useCanAnimate();
-
-  const handleValueChange = (values: number[]) => {
-    const raw = values[0];
-    if (raw === undefined) return;
-    const snapped = snapCalendarZoom(raw);
-    props.onChange(snapped);
-  };
+  const calendarZoomSection = useCalendarZoomSection(props);
 
   return (
-    <AppearanceSection
-      title={t('settings.appearance.calendarZoom.title')}
-      description={t('settings.appearance.calendarZoom.description')}
-      descriptionMobile={t(
+    <SettingsDescriptionRow
+      title={calendarZoomSection.t('settings.appearance.calendarZoom.title')}
+      description={calendarZoomSection.t(
+        'settings.appearance.calendarZoom.description'
+      )}
+      descriptionMobile={calendarZoomSection.t(
         'settings.appearance.calendarZoom.descriptionMobile'
       )}
     >
-      <div className="flex items-center gap-3 min-w-[180px]">
+      <div className="flex min-w-44 items-center gap-3">
         <NumberFlow
-          value={props.value}
+          value={calendarZoomSection.displayValue}
           format={CALENDAR_ZOOM_NUMBER_FORMAT}
           suffix="x"
-          animated={canAnimate}
+          animated={calendarZoomSection.canAnimate}
           transformTiming={{ duration: 140, easing: 'ease-out' }}
           opacityTiming={{ duration: 90, easing: 'ease-out' }}
-          className="min-w-[2.75rem] shrink-0 text-start text-sm font-medium text-text-primary tabular-nums"
+          className="min-w-11 shrink-0 text-start text-sm font-medium text-text-primary tabular-nums"
         />
         <Slider
-          value={[props.value]}
+          value={[calendarZoomSection.displayValue]}
           min={CALENDAR_ZOOM_MIN}
           max={CALENDAR_ZOOM_MAX}
           step={CALENDAR_ZOOM_STEP}
-          onValueChange={handleValueChange}
+          onValueChange={calendarZoomSection.handleValueChange}
+          onValueCommit={calendarZoomSection.handleValueCommit}
           disablePositionTransition
           className="flex-1 cursor-pointer"
         />
       </div>
-    </AppearanceSection>
+    </SettingsDescriptionRow>
   );
 }

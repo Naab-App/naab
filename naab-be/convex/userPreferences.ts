@@ -1,132 +1,28 @@
 import { v } from "convex/values";
-import type { Doc, Id } from "./_generated/dataModel";
-import {
-  authedMutation,
-  authedQuery,
-  type AuthedMutationCtx,
-  type AuthedQueryCtx,
-} from "./functions";
+import { authedMutation, authedQuery } from "./functions";
 import {
   calendarRangeDaysValidator,
   calendarTimeZoneModeValidator,
   calendarViewValidator,
   fontSizeValidator,
   foregroundOverrideValidator,
+  getStoredUserPreferences,
   languagePreferenceValidator,
   sidebarPreferenceValidator,
   tablePreferencesValidator,
   themeModeValidator,
-  normalizeThemeMode,
+  toPreferenceResponse,
   unsavedChangesBehaviourValidator,
-  USER_PREFERENCE_DEFAULTS,
-  tablePreferencesWithoutColumnVisibility,
+  updateMyUserPreferences,
 } from "./model/userPreferences";
-
-type UserPreferenceDoc = Doc<"userPreferences">;
-type UserPreferenceCtx =
-  | Pick<AuthedQueryCtx, "db">
-  | Pick<AuthedMutationCtx, "db">;
-
-function toPreferenceResponse(
-  userId: Id<"users">,
-  preferences: UserPreferenceDoc | null,
-) {
-  return {
-    id: preferences?._id ?? null,
-    userId,
-    appearance: {
-      language:
-        preferences?.language ?? USER_PREFERENCE_DEFAULTS.appearance.language,
-      primaryColor:
-        preferences?.primaryColor ??
-        USER_PREFERENCE_DEFAULTS.appearance.primaryColor,
-      foregroundOverride:
-        preferences?.foregroundOverride ??
-        USER_PREFERENCE_DEFAULTS.appearance.foregroundOverride,
-      fontSize:
-        preferences?.fontSize ?? USER_PREFERENCE_DEFAULTS.appearance.fontSize,
-      theme: normalizeThemeMode(
-        preferences?.theme ?? USER_PREFERENCE_DEFAULTS.appearance.theme,
-      ),
-      starredColors:
-        preferences?.starredColors ??
-        USER_PREFERENCE_DEFAULTS.appearance.starredColors,
-      sidebar:
-        preferences?.sidebar ?? USER_PREFERENCE_DEFAULTS.appearance.sidebar,
-      sidebarLastOpen:
-        preferences?.sidebarLastOpen ??
-        USER_PREFERENCE_DEFAULTS.appearance.sidebarLastOpen,
-      hideNumbers:
-        preferences?.hideNumbers ??
-        USER_PREFERENCE_DEFAULTS.appearance.hideNumbers,
-      openCommandPaletteOnType:
-        preferences?.openCommandPaletteOnType ??
-        USER_PREFERENCE_DEFAULTS.appearance.openCommandPaletteOnType,
-      reduceMotion:
-        preferences?.reduceMotion ??
-        USER_PREFERENCE_DEFAULTS.appearance.reduceMotion,
-      unsavedChangesBehaviour:
-        preferences?.unsavedChangesBehaviour ??
-        USER_PREFERENCE_DEFAULTS.appearance.unsavedChangesBehaviour,
-      calendarZoom:
-        preferences?.calendarZoom ??
-        USER_PREFERENCE_DEFAULTS.appearance.calendarZoom,
-      useVisits:
-        preferences?.useVisits ?? USER_PREFERENCE_DEFAULTS.appearance.useVisits,
-      alwaysShowNumpad:
-        preferences?.alwaysShowNumpad ??
-        USER_PREFERENCE_DEFAULTS.appearance.alwaysShowNumpad,
-    },
-    calendar: {
-      view: preferences?.calendarView ?? USER_PREFERENCE_DEFAULTS.calendar.view,
-      rangeDays:
-        preferences?.calendarRangeDays ??
-        USER_PREFERENCE_DEFAULTS.calendar.rangeDays,
-      timeZone:
-        preferences?.calendarTimeZone ??
-        USER_PREFERENCE_DEFAULTS.calendar.timeZone,
-      timeZoneMode:
-        preferences?.calendarTimeZoneMode ??
-        USER_PREFERENCE_DEFAULTS.calendar.timeZoneMode,
-    },
-    tablePreferences: preferences?.tablePreferences
-      ? tablePreferencesWithoutColumnVisibility(preferences.tablePreferences)
-      : USER_PREFERENCE_DEFAULTS.tablePreferences,
-    createdAt: preferences?.createdAt ?? null,
-    updatedAt: preferences?.updatedAt ?? null,
-  };
-}
-
-async function getStoredUserPreferences(
-  ctx: UserPreferenceCtx,
-  userId: Id<"users">,
-): Promise<UserPreferenceDoc | null> {
-  const preferences = await ctx.db
-    .query("userPreferences")
-    .withIndex("by_user", (q) => q.eq("userId", userId))
-    .collect();
-
-  return (
-    [...preferences].sort((left, right) => {
-      const leftUpdatedAt = left.updatedAt ?? left._creationTime;
-      const rightUpdatedAt = right.updatedAt ?? right._creationTime;
-
-      if (leftUpdatedAt !== rightUpdatedAt) {
-        return rightUpdatedAt - leftUpdatedAt;
-      }
-
-      return right._creationTime - left._creationTime;
-    })[0] ?? null
-  );
-}
 
 export const getMy = authedQuery({
   args: {},
-  handler: async (ctx) => {
-    const preferences = await getStoredUserPreferences(ctx, ctx.userId);
-
-    return toPreferenceResponse(ctx.userId, preferences);
-  },
+  handler: async (ctx) =>
+    toPreferenceResponse(
+      ctx.userId,
+      await getStoredUserPreferences(ctx, ctx.userId),
+    ),
 });
 
 export const updateMy = authedMutation({
@@ -152,72 +48,5 @@ export const updateMy = authedMutation({
     calendarTimeZoneMode: v.optional(calendarTimeZoneModeValidator),
     tablePreferences: v.optional(tablePreferencesValidator),
   },
-  handler: async (ctx, args) => {
-    const argsForWrite =
-      args.tablePreferences === undefined
-        ? args
-        : {
-            ...args,
-            tablePreferences: tablePreferencesWithoutColumnVisibility(
-              args.tablePreferences,
-            ),
-          };
-
-    const existingPreferences = await getStoredUserPreferences(ctx, ctx.userId);
-    const hasUpdates = Object.values(argsForWrite).some(
-      (value) => value !== undefined,
-    );
-
-    if (!existingPreferences) {
-      if (!hasUpdates) {
-        return toPreferenceResponse(ctx.userId, null);
-      }
-
-      const now = Date.now();
-      const preferenceId = await ctx.db.insert("userPreferences", {
-        userId: ctx.userId,
-        language: USER_PREFERENCE_DEFAULTS.appearance.language,
-        primaryColor: USER_PREFERENCE_DEFAULTS.appearance.primaryColor,
-        foregroundOverride:
-          USER_PREFERENCE_DEFAULTS.appearance.foregroundOverride,
-        fontSize: USER_PREFERENCE_DEFAULTS.appearance.fontSize,
-        theme: USER_PREFERENCE_DEFAULTS.appearance.theme,
-        starredColors: [...USER_PREFERENCE_DEFAULTS.appearance.starredColors],
-        sidebar: USER_PREFERENCE_DEFAULTS.appearance.sidebar,
-        sidebarLastOpen: USER_PREFERENCE_DEFAULTS.appearance.sidebarLastOpen,
-        hideNumbers: USER_PREFERENCE_DEFAULTS.appearance.hideNumbers,
-        openCommandPaletteOnType:
-          USER_PREFERENCE_DEFAULTS.appearance.openCommandPaletteOnType,
-        reduceMotion: USER_PREFERENCE_DEFAULTS.appearance.reduceMotion,
-        unsavedChangesBehaviour:
-          USER_PREFERENCE_DEFAULTS.appearance.unsavedChangesBehaviour,
-        calendarZoom: USER_PREFERENCE_DEFAULTS.appearance.calendarZoom,
-        useVisits: USER_PREFERENCE_DEFAULTS.appearance.useVisits,
-        alwaysShowNumpad: USER_PREFERENCE_DEFAULTS.appearance.alwaysShowNumpad,
-        calendarView: USER_PREFERENCE_DEFAULTS.calendar.view,
-        calendarRangeDays: USER_PREFERENCE_DEFAULTS.calendar.rangeDays,
-        calendarTimeZone: USER_PREFERENCE_DEFAULTS.calendar.timeZone,
-        calendarTimeZoneMode: USER_PREFERENCE_DEFAULTS.calendar.timeZoneMode,
-        tablePreferences: { ...USER_PREFERENCE_DEFAULTS.tablePreferences },
-        ...argsForWrite,
-        createdAt: now,
-        updatedAt: now,
-      });
-      const createdPreferences = await ctx.db.get(preferenceId);
-
-      return toPreferenceResponse(ctx.userId, createdPreferences);
-    }
-
-    if (!hasUpdates) {
-      return toPreferenceResponse(ctx.userId, existingPreferences);
-    }
-
-    await ctx.db.patch(existingPreferences._id, {
-      ...argsForWrite,
-      updatedAt: Date.now(),
-    });
-    const updatedPreferences = await ctx.db.get(existingPreferences._id);
-
-    return toPreferenceResponse(ctx.userId, updatedPreferences);
-  },
+  handler: (ctx, args) => updateMyUserPreferences(ctx, args),
 });

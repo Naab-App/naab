@@ -1,46 +1,39 @@
 import { useState } from 'react';
 import { EyeIcon, EyeSlashIcon } from '@phosphor-icons/react';
 import { Input } from '@/components/ui/input';
+import { useDirection } from '@/hooks/common/direction';
+import { normalizeTextFieldValue } from '@/utils/common/resolve-text-field-direction';
 
-type InputProps = React.ComponentProps<typeof Input>;
-
-interface PasswordInputProps extends Omit<
-  InputProps,
+type PasswordInputProps = Omit<
+  React.ComponentProps<typeof Input>,
   'type' | 'prefixIcon' | 'suffixIcon'
-> {}
+>;
 
 export function PasswordInput(props: PasswordInputProps) {
-  const [showPassword, setShowPassword] = useState(false);
-  const hasValue = !!props.value;
-  const isRtl = document.documentElement.dir === 'rtl';
-
-  const toggleVisibility = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setShowPassword((prev) => !prev);
-  };
-
-  const eyeIcon = hasValue ? (
+  const [visible, setVisible] = useState(false);
+  const direction = useDirection();
+  const hasValue = normalizeTextFieldValue(props.value).length > 0;
+  const visibilityToggle = hasValue ? (
     <button
       type="button"
-      onClick={toggleVisibility}
-      className="flex items-center justify-center text-text-tertiary hover:text-text-primary transition-colors cursor-pointer"
       tabIndex={-1}
+      className="flex cursor-pointer items-center justify-center text-text-tertiary transition-colors hover:text-text-primary"
+      onClick={() => setVisible((value) => !value)}
     >
-      {showPassword ? (
+      {visible ? (
         <EyeSlashIcon className="size-4.5" weight="regular" />
       ) : (
         <EyeIcon className="size-4.5" weight="regular" />
       )}
     </button>
-  ) : undefined;
+  ) : null;
 
   return (
     <Input
       {...props}
-      type={showPassword ? 'text' : 'password'}
-      prefixIcon={isRtl ? eyeIcon : undefined}
-      suffixIcon={isRtl ? undefined : eyeIcon}
+      type={visible ? 'text' : 'password'}
+      prefixIcon={direction === 'rtl' ? visibilityToggle : undefined}
+      suffixIcon={direction === 'rtl' ? undefined : visibilityToggle}
     />
   );
 }

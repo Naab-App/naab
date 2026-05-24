@@ -29,8 +29,6 @@ const CONTENT_ANIMATION = {
   transition: { duration: 0.15, ease: 'easeInOut' as const }
 };
 
-const COMMAND_PALETTE_DIALOG_ID = 'command-palette';
-
 interface CommandPaletteLayoutProps extends PropsWithChildren {
   isDefaultRootView: boolean;
 }
@@ -41,8 +39,6 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   const isOpen = useDialogsStore((state) => state.isOpen('commandPalette'));
   const closeFn = useDialogsStore((state) => state.close);
   const contentRef = useRef<HTMLDivElement | null>(null);
-  const allowBackdropCloseRef = useRef(true);
-  const prevIsOpenForBackdropRef = useRef(false);
   const wasOpenRef = useRef(false);
   const baselineHeightRef = useRef<number | null>(null);
   const hasBaselineForSessionRef = useRef(false);
@@ -53,26 +49,32 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
   const close = useCallback(() => closeFn('commandPalette'), [closeFn]);
 
   useLayoutEffect(() => {
-    const wasOpen = wasOpenRef.current;
-    wasOpenRef.current = isOpen;
+    if (isMobile) {
+      return;
+    }
 
-    if (isOpen && !wasOpen) {
+    if (!isOpen) {
+      wasOpenRef.current = false;
+
+      return;
+    }
+
+    const justOpened = !wasOpenRef.current;
+    wasOpenRef.current = true;
+
+    if (justOpened) {
       hasBaselineForSessionRef.current = false;
       setLockedHeight(baselineHeightRef.current);
     }
-  }, [isOpen]);
 
-  useLayoutEffect(() => {
-    if (!isOpen || !props.isDefaultRootView || !contentRef.current) {
+    if (!props.isDefaultRootView || !contentRef.current) {
       return;
     }
 
     if (hasBaselineForSessionRef.current) {
       const baseline = baselineHeightRef.current;
-      if (baseline) {
-        setLockedHeight((current) =>
-          current === baseline ? current : baseline
-        );
+      if (baseline !== null) {
+        setLockedHeight(baseline);
       }
 
       return;
@@ -87,13 +89,15 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
     if (naturalHeight > 0) {
       hasBaselineForSessionRef.current = true;
       baselineHeightRef.current = naturalHeight;
-      setLockedHeight((current) =>
-        current === naturalHeight ? current : naturalHeight
-      );
+      setLockedHeight(naturalHeight);
     }
-  }, [isOpen, props.isDefaultRootView]);
+  }, [isOpen, isMobile, props.isDefaultRootView]);
 
-  useDialogToastLayerRegistration(isOpen, COMMAND_PALETTE_DIALOG_ID, close);
+  useDialogToastLayerRegistration(
+    isOpen,
+    'command-palette',
+    close
+  );
 
   useEffect(() => {
     if (!isOpen) {
@@ -140,16 +144,6 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
     focusAutoFocusTarget(input, { preventScroll: true });
   }, [isOpen]);
 
-  if (!isOpen) {
-    allowBackdropCloseRef.current = true;
-  } else if (isOpen && !prevIsOpenForBackdropRef.current) {
-    allowBackdropCloseRef.current = false;
-    queueMicrotask(() => {
-      allowBackdropCloseRef.current = true;
-    });
-  }
-  prevIsOpenForBackdropRef.current = isOpen;
-
   if (isMobile) {
     return (
       <Drawer
@@ -187,12 +181,6 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
           />
           <motion.div
             className="fixed inset-0 bg-black/40 backdrop-blur-[2px] pointer-events-auto"
-            onClick={() => {
-              if (!allowBackdropCloseRef.current) {
-                return;
-              }
-              close();
-            }}
             initial={OVERLAY_ANIMATION.initial}
             animate={OVERLAY_ANIMATION.animate}
             exit={OVERLAY_ANIMATION.exit}
@@ -211,7 +199,6 @@ export function CommandPaletteLayout(props: CommandPaletteLayoutProps) {
                   ? { height: lockedHeight, maxHeight: '600px' }
                   : { maxHeight: '600px' }
               }
-              role="dialog"
               ref={contentRef}
             >
               <div className="flex min-h-0 w-full flex-1 flex-col">

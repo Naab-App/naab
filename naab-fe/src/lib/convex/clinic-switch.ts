@@ -28,6 +28,12 @@ export async function executeConvexClinicSwitch(
     throw new Error('Failed to activate clinic');
   }
 
+  await clearClinicQueryCacheAndInvalidateRoutes(deps.router);
+}
+
+export async function clearClinicQueryCacheAndInvalidateRoutes(
+  router: AnyRouter
+): Promise<void> {
   await clearPersistedQueryCache();
-  await invalidateClinicSwitchRoutes(deps.router);
+  await invalidateClinicSwitchRoutes(router);
 }

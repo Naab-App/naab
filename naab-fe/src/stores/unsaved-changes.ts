@@ -1,30 +1,19 @@
 import { create } from 'zustand';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 
-interface FormEntry {
-  id: string;
-  name?: string;
-  onDiscard?: () => void;
-}
+type RegisteredForm = { onDiscard?: () => void };
 
 interface UnsavedChangesState {
-  forms: Map<string, FormEntry>;
+  forms: Map<string, RegisteredForm>;
   pendingAction: (() => void) | null;
   isConfirmDialogOpen: boolean;
 
   registerForm: (id: string, name?: string, onDiscard?: () => void) => void;
   unregisterForm: (id: string) => void;
-  updateFormDiscard: (id: string, onDiscard: () => void) => void;
 
   requestAction: (action: () => void) => boolean;
   confirmDiscard: () => void;
   cancelDiscard: () => void;
-}
-
-function runDiscardHandlers(forms: Map<string, FormEntry>): void {
-  for (const form of forms.values()) {
-    form.onDiscard?.();
-  }
 }
 
 export const useUnsavedChangesStore = create<UnsavedChangesState>()(
@@ -33,47 +22,20 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
     pendingAction: null,
     isConfirmDialogOpen: false,
 
-    registerForm: (id, name, onDiscard) => {
+    registerForm: (id, _name, onDiscard) => {
       set((state) => {
-        const existing = state.forms.get(id);
-        if (
-          existing &&
-          existing.name === name &&
-          existing.onDiscard === onDiscard
-        ) {
-          return state;
-        }
-
+        if (state.forms.get(id)?.onDiscard === onDiscard) return state;
         const forms = new Map(state.forms);
-        forms.set(id, { id, name, onDiscard });
-
+        forms.set(id, { onDiscard });
         return { forms };
       });
     },
 
     unregisterForm: (id) => {
       set((state) => {
-        if (!state.forms.has(id)) {
-          return state;
-        }
-
+        if (!state.forms.has(id)) return state;
         const forms = new Map(state.forms);
         forms.delete(id);
-
-        return { forms };
-      });
-    },
-
-    updateFormDiscard: (id, onDiscard) => {
-      set((state) => {
-        const existing = state.forms.get(id);
-        if (!existing || existing.onDiscard === onDiscard) {
-          return state;
-        }
-
-        const forms = new Map(state.forms);
-        forms.set(id, { ...existing, onDiscard });
-
         return { forms };
       });
     },
@@ -82,28 +44,24 @@ export const useUnsavedChangesStore = create<UnsavedChangesState>()(
       const { forms } = get();
       if (forms.size === 0) {
         action();
-
         return true;
       }
-
-      const { unsavedChangesBehaviour } =
-        useUserPreferencesStore.getState().appearance;
-      if (unsavedChangesBehaviour === 'discard') {
-        runDiscardHandlers(forms);
+      if (
+        useUserPreferencesStore.getState().appearance.unsavedChangesBehaviour ===
+        'discard'
+      ) {
+        forms.forEach((form) => form.onDiscard?.());
         set({ forms: new Map(), pendingAction: null });
         action();
-
         return true;
       }
-
       set({ pendingAction: action, isConfirmDialogOpen: true });
-
       return false;
     },
 
     confirmDiscard: () => {
       const { pendingAction, forms } = get();
-      runDiscardHandlers(forms);
+      forms.forEach((form) => form.onDiscard?.());
       pendingAction?.();
       set({
         forms: new Map(),

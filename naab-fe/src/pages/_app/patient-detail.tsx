@@ -8,7 +8,7 @@ import { GlobalDropOverlay } from '@/components/pages/_app/patient-detail/tab-pa
 import { usePatientDetail } from '@/hooks/pages/_app/patient-detail';
 import { usePatientAttachmentDropLayer } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import { usePatientHeader } from '@/hooks/pages/_app/patient-detail/patient-header';
-import { usePatientInvoicesPage } from '@/hooks/pages/_app/patient-detail/patient-invoices-page';
+import { usePatientInvoicesTable } from '@/hooks/pages/_app/patient-detail/invoices-table';
 import { usePrescriptionsTable } from '@/hooks/pages/_app/patient-detail/prescriptions-table';
 import { useStandaloneTreatmentDialog } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
 import { useTabPatientInformationPage } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
@@ -29,7 +29,7 @@ export function PatientDetailPage() {
     patientDetail.patientId,
     patientDetail.patient?.fullName
   );
-  const patientInvoicesPage = usePatientInvoicesPage({ patientDetail });
+  const patientInvoicesTable = usePatientInvoicesTable({ patientDetail });
   const prescriptionsTable = usePrescriptionsTable({
     patientDetail
   });
@@ -113,7 +113,7 @@ export function PatientDetailPage() {
           patientInformationPage={patientInformationPage}
           tabTeethDiagram={tabTeethDiagram}
           tabVisitHistory={tabVisitHistory}
-          patientInvoicesPage={patientInvoicesPage}
+          patientInvoicesTable={patientInvoicesTable}
           prescriptionsTable={prescriptionsTable}
           standaloneTreatmentDialog={standaloneTreatmentDialog}
           onOpenStockDialog={openStockItemsDialog}
@@ -127,7 +127,7 @@ export function PatientDetailPage() {
         patientInformationPage={patientInformationPage}
         tabTeethDiagram={tabTeethDiagram}
         tabVisitHistory={tabVisitHistory}
-        patientInvoicesPage={patientInvoicesPage}
+        patientInvoicesTable={patientInvoicesTable}
         prescriptionsTable={prescriptionsTable}
         standaloneTreatmentDialog={standaloneTreatmentDialog}
         stockItemsDialogOpen={stockItemsDialogOpen}

@@ -11,11 +11,6 @@ export interface VisitTimingState {
   timeLabel: string;
 }
 
-export interface VisitDisplayLabels {
-  patientLabel: string;
-  dentistLabel: string;
-}
-
 export interface VisitActionState {
   canShowDetails: boolean;
   canViewPatient: boolean;
@@ -31,12 +26,6 @@ export interface GetVisitTimingStateParams {
   now: Date;
   locale: Locale;
   happeningNowLabel: string;
-}
-
-export interface GetVisitDisplayLabelsParams {
-  visit: TodayVisit;
-  unknownPatientLabel: string;
-  unknownDentistLabel: string;
 }
 
 export interface GetVisitActionStateParams {

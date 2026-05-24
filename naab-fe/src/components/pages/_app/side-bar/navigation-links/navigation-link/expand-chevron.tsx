@@ -8,10 +8,10 @@ interface ExpandChevronProps {
   isVisible: boolean;
   rotation: number;
   canCollapse: boolean;
-  isExpanded: boolean;
   rotationTransition: ChevronMotionTransition;
   presenceTransition: ChevronMotionTransition;
-  onToggle: () => void;
+  onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
+  onMouseDown: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
 function ExpandChevronComponent(props: ExpandChevronProps) {
@@ -31,15 +31,8 @@ function ExpandChevronComponent(props: ExpandChevronProps) {
             'shrink-0 p-0.5 -m-0.5 rounded cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2',
             !props.canCollapse && 'pointer-events-none'
           )}
-          onClick={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            props.onToggle();
-          }}
-          onMouseDown={(e) => {
-            e.preventDefault();
-            e.stopPropagation();
-          }}
+          onClick={props.onClick}
+          onMouseDown={props.onMouseDown}
         >
           <CaretRightIcon className="size-4" weight="bold" />
         </motion.button>

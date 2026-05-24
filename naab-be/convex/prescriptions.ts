@@ -4,7 +4,6 @@ import {
   clinicMutation,
   clinicQuery,
   type ClinicMutationCtx,
-  type ClinicQueryCtx,
 } from "./functions";
 import { AppError, ERROR_CODES } from "./lib/errors";
 import {
@@ -19,11 +18,12 @@ import {
   requireDentistScopedAccess,
 } from "./model/authz/owned";
 import {
+  type DentistScopedAccess,
   prescriptionScopeFor,
   requireDentistForClinic,
 } from "./model/authz/dentist";
 import { requireAccessiblePatient } from "./model/authz/patients";
-import { now } from "./model/clinical/common";
+import { now } from "./lib/time";
 import { requirePrescription } from "./model/clinical/records";
 import { buildPrescriptionReadModel } from "./model/readModels";
 import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
@@ -31,6 +31,17 @@ import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
 type PrescriptionReadModel = Awaited<
   ReturnType<typeof buildPrescriptionReadModel>
 >;
+
+type PrescriptionMedicationInput = {
+  drugName?: string;
+  name?: string;
+  dosage?: string | null;
+  route?: string | null;
+  frequency?: string | null;
+  duration?: string | null;
+  specialInstructions?: string | null;
+  sortOrder?: number;
+};
 
 const prescriptionStatusFilterValidator = v.union(
   v.literal("active"),
@@ -49,6 +60,21 @@ function resolveMedicationDrugName(medication: {
   return drugName;
 }
 
+function isPrescriptionVisible(
+  scope: DentistScopedAccess,
+  dentistId: Id<"dentists"> | null,
+  prescription: { deletedAt?: number; dentistId: Id<"dentists"> },
+) {
+  if (prescription.deletedAt !== undefined) {
+    return false;
+  }
+  if (scope === "all") {
+    return true;
+  }
+
+  return dentistId !== null && prescription.dentistId === dentistId;
+}
+
 async function buildPrescriptionMutationResponse(
   ctx: ClinicMutationCtx,
   prescriptionId: Id<"prescriptions">,
@@ -65,29 +91,40 @@ async function buildPrescriptionMutationResponse(
   };
 }
 
-async function listVisiblePrescriptions(ctx: ClinicQueryCtx) {
-  const scope = prescriptionScopeFor(ctx);
-  if (scope === "none") {
-    return [];
-  }
-
-  const prescriptions = await ctx.db
-    .query("prescriptions")
-    .withIndex("by_clinic", (q) => q.eq("clinicId", ctx.clinicId))
+async function replacePrescriptionMedications(
+  ctx: ClinicMutationCtx,
+  prescriptionId: Id<"prescriptions">,
+  medications: PrescriptionMedicationInput[],
+) {
+  const existing = await ctx.db
+    .query("prescriptionMedications")
+    .withIndex("by_prescription", (q) => q.eq("prescriptionId", prescriptionId))
     .collect();
 
-  return prescriptions
-    .filter((prescription) => {
-      if (prescription.deletedAt !== undefined) {
-        return false;
-      }
-      if (scope === "all") {
-        return true;
-      }
+  await Promise.all(existing.map((medication) => ctx.db.delete(medication._id)));
 
-      return ctx.dentistId !== null && prescription.dentistId === ctx.dentistId;
-    })
-    .sort((left, right) => right.createdAt - left.createdAt);
+  const createdAt = now();
+  await Promise.all(
+    medications.map((medication) => {
+      const drugName = resolveMedicationDrugName(medication);
+
+      return ctx.db.insert("prescriptionMedications", {
+        clinicId: ctx.clinicId,
+        prescriptionId,
+        name: drugName,
+        drugName,
+        dosage: medication.dosage ?? undefined,
+        instructions: medication.specialInstructions ?? undefined,
+        route: medication.route ?? undefined,
+        frequency: medication.frequency ?? undefined,
+        duration: medication.duration ?? undefined,
+        specialInstructions: medication.specialInstructions ?? undefined,
+        sortOrder: medication.sortOrder,
+        createdAt,
+        updatedAt: createdAt,
+      });
+    }),
+  );
 }
 
 function matchesPrescriptionSearch(
@@ -157,16 +194,9 @@ export const listDetailedForPatient = clinicQuery({
       .withIndex("by_patient", (q) => q.eq("patientId", args.patientId))
       .collect();
 
-    const visible = rows.filter((prescription) => {
-      if (prescription.deletedAt !== undefined) {
-        return false;
-      }
-      if (scope === "all") {
-        return true;
-      }
-
-      return ctx.dentistId !== null && prescription.dentistId === ctx.dentistId;
-    });
+    const visible = rows.filter((prescription) =>
+      isPrescriptionVisible(scope, ctx.dentistId, prescription),
+    );
 
     const filterNode = parseFilterNode(args.filter);
     const detailedRows = await Promise.all(
@@ -247,27 +277,7 @@ export const create = clinicMutation({
       createdAt,
       updatedAt: createdAt,
     });
-    await Promise.all(
-      args.medications.map((medication) => {
-        const drugName = resolveMedicationDrugName(medication);
-
-        return ctx.db.insert("prescriptionMedications", {
-          clinicId: ctx.clinicId,
-          prescriptionId,
-          name: drugName,
-          drugName,
-          dosage: medication.dosage,
-          instructions: medication.specialInstructions,
-          route: medication.route,
-          frequency: medication.frequency,
-          duration: medication.duration,
-          specialInstructions: medication.specialInstructions,
-          sortOrder: medication.sortOrder,
-          createdAt,
-          updatedAt: createdAt,
-        });
-      }),
-    );
+    await replacePrescriptionMedications(ctx, prescriptionId, args.medications);
 
     return await buildPrescriptionMutationResponse(ctx, prescriptionId);
   },
@@ -326,38 +336,10 @@ export const update = clinicMutation({
     });
 
     if (args.medications) {
-      const existing = await ctx.db
-        .query("prescriptionMedications")
-        .withIndex("by_prescription", (q) =>
-          q.eq("prescriptionId", prescription._id),
-        )
-        .collect();
-
-      await Promise.all(
-        existing.map((medication) => ctx.db.delete(medication._id)),
-      );
-
-      const createdAt = now();
-      await Promise.all(
-        args.medications.map((medication) => {
-          const drugName = resolveMedicationDrugName(medication);
-
-          return ctx.db.insert("prescriptionMedications", {
-            clinicId: ctx.clinicId,
-            prescriptionId: prescription._id,
-            name: drugName,
-            drugName,
-            dosage: medication.dosage ?? undefined,
-            instructions: medication.specialInstructions ?? undefined,
-            route: medication.route ?? undefined,
-            frequency: medication.frequency ?? undefined,
-            duration: medication.duration ?? undefined,
-            specialInstructions: medication.specialInstructions ?? undefined,
-            sortOrder: medication.sortOrder,
-            createdAt,
-            updatedAt: createdAt,
-          });
-        }),
+      await replacePrescriptionMedications(
+        ctx,
+        prescription._id,
+        args.medications,
       );
     }
 

@@ -1,4 +1,4 @@
-import { EDITABLE_STAFF_ROLES } from '@/schemas/pages/_app/staff/edit-staff-dialog';
+import { EDITABLE_STAFF_ROLES } from '@/constants/pages/_app/staff';
 import {
   PencilSimpleIcon,
   TrashIcon,

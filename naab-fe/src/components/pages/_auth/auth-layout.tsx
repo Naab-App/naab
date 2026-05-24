@@ -1,22 +1,13 @@
 import { appEnv } from '@/config/env';
-import { isSignInSubmitInProgressActive } from '@/lib/convex/auth-session';
 import { GoogleOAuthProvider } from '@react-oauth/google';
-import { useRouterState } from '@tanstack/react-router';
 import { AuthLayoutShell } from '@/components/pages/_auth/auth-layout-shell';
 import { SetupAuthLayout } from '@/components/pages/_auth/setup-auth-layout';
-import { getRouteType } from '@/constants/core/route-config';
-import { normalizePathname } from '@/utils/core/pathname';
+import { useAuthLayoutInner } from '@/hooks/pages/_auth/auth-layout';
 
 function AuthLayoutInner() {
-  const pathname = useRouterState({
-    select: (state) => state.location.pathname
-  });
-  const normalizedPathname = normalizePathname(pathname);
-  const useGuestShell =
-    isSignInSubmitInProgressActive() ||
-    getRouteType(normalizedPathname) === 'guest';
+  const authLayoutInner = useAuthLayoutInner();
 
-  if (useGuestShell) {
+  if (authLayoutInner.useGuestShell) {
     return <AuthLayoutShell quickActionsMode="guest" />;
   }
 

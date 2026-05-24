@@ -4,13 +4,13 @@ import {
   optionalStringSearchParam as optionalString
 } from '@/schemas/common/search-params';
 
+const TREATMENT_TAB_FILTER_VALUES = ['all', 'active', 'inactive'] as const;
+
+export type TreatmentTabFilter = (typeof TREATMENT_TAB_FILTER_VALUES)[number];
+
 export const treatmentsSearchSchema = createSearchValidator({
-  tab: optionalEnumSearchParam(['all', 'active', 'inactive']),
+  tab: optionalEnumSearchParam(TREATMENT_TAB_FILTER_VALUES),
   filters: optionalString,
   editId: optionalString,
   highlightId: optionalString
 });
-
-export type TreatmentTabFilter = NonNullable<
-  ReturnType<typeof treatmentsSearchSchema>['tab']
->;

@@ -1,6 +1,6 @@
 import type { FileRouteTypes } from '@/routeTree.gen';
 import { Link } from '@tanstack/react-router';
-import { useTranslation } from 'react-i18next';
+import { useAuthTranslatedLinkFooter } from '@/hooks/pages/_auth/auth-link-footer';
 import { cn } from '@/utils/common/cn';
 
 interface AuthLinkFooterProps {
@@ -38,16 +38,15 @@ interface AuthTranslatedLinkFooterProps extends Pick<
 }
 
 export function AuthTranslatedLinkFooter(props: AuthTranslatedLinkFooterProps) {
-  const { t } = useTranslation();
-  const { translationPrefix, promptKey, linkLabelKey, ...footerProps } = props;
-  const prefixed = (key?: string) =>
-    key ? t(`${translationPrefix}.${key}`) : undefined;
+  const authLinkFooter = useAuthTranslatedLinkFooter(props);
 
   return (
     <AuthLinkFooter
-      {...footerProps}
-      prompt={prefixed(promptKey)}
-      linkLabel={t(`${translationPrefix}.${linkLabelKey}`)}
+      to={authLinkFooter.to}
+      search={authLinkFooter.search}
+      className={props.className}
+      prompt={authLinkFooter.prompt}
+      linkLabel={authLinkFooter.linkLabel}
     />
   );
 }

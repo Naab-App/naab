@@ -1,59 +1,52 @@
-import { DEFAULT_CURRENCY } from '@naab/shared/currency';
+import { DEFAULT_CURRENCY, type DefaultCurrency } from '@naab/shared/currency';
 import { parseNumeric } from '@naab/shared/numbers';
 
 export { parseNumeric };
-const DEFAULT_CURRENCY_SYMBOL = '\u20AA';
-const DEFAULT_CURRENCY_LOCALE = 'en-IL';
 
+const CURRENCY_SYMBOL = '\u20AA';
+const CURRENCY_LOCALE = 'en-IL';
+const AMOUNT_FORMAT: Intl.NumberFormatOptions = {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+};
 const COMPACT_NUMBER_FORMATTER = new Intl.NumberFormat('en', {
   notation: 'compact',
   maximumFractionDigits: 1
 });
 
 export function getCurrencySymbol(): string {
-  return DEFAULT_CURRENCY_SYMBOL;
+  return CURRENCY_SYMBOL;
 }
 
-export function getCurrencyCode(): typeof DEFAULT_CURRENCY {
+export function getCurrencyCode(): DefaultCurrency {
   return DEFAULT_CURRENCY;
 }
 
 export function getCurrencyLocale(): string {
-  return DEFAULT_CURRENCY_LOCALE;
-}
-
-export function formatCurrency(amount: number | string): string {
-  return `${getCurrencySymbol()}${formatCurrencyAmountOnly(amount)}`;
-}
-
-function formatConvertedCurrencyAmount(
-  amount: number | string,
-  locale = getCurrencyLocale()
-): string {
-  return parseNumeric(amount).toLocaleString(locale, {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
+  return CURRENCY_LOCALE;
 }
 
 export function formatCurrencyAmountOnly(amount: number | string): string {
-  return formatConvertedCurrencyAmount(amount);
+  return parseNumeric(amount).toLocaleString(CURRENCY_LOCALE, AMOUNT_FORMAT);
+}
+
+export function formatCurrency(amount: number | string): string {
+  return `${CURRENCY_SYMBOL}${formatCurrencyAmountOnly(amount)}`;
 }
 
 export function formatCompactCurrency(amount: number): string {
-  const symbol = getCurrencySymbol();
-
   if (amount === 0) {
-    return `${symbol}0`;
+    return `${CURRENCY_SYMBOL}0`;
   }
-
   const parts = COMPACT_NUMBER_FORMATTER.formatToParts(amount);
-  const numberPart = parts
-    .filter((part) => part.type !== 'compact')
-    .map((part) => part.value)
-    .join('');
-  const compactPart =
-    parts.find((part) => part.type === 'compact')?.value.toLowerCase() ?? '';
-
-  return `${symbol}${numberPart}${compactPart}`;
+  let digits = '';
+  let suffix = '';
+  for (const part of parts) {
+    if (part.type === 'compact') {
+      suffix = part.value.toLowerCase();
+    } else {
+      digits += part.value;
+    }
+  }
+  return `${CURRENCY_SYMBOL}${digits}${suffix}`;
 }

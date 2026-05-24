@@ -11,61 +11,77 @@ import { AppError, ERROR_CODES } from "./errors";
 const PRESIGNED_PUT_TTL_SECONDS = 60 * 15;
 const PRESIGNED_GET_TTL_SECONDS = 60 * 15;
 const TEST_S3_PUBLIC_BASE_URL = "https://s3.test";
+
 export const IMMUTABLE_PUBLIC_ASSET_CACHE_CONTROL =
   "public, max-age=31536000, immutable";
 
-let cachedClient: S3Client | null = null;
+const TEST_EXT_CONTENT_TYPES: ReadonlyArray<readonly [string, string]> = [
+  [".jpg", "image/jpeg"],
+  [".jpeg", "image/jpeg"],
+  [".png", "image/png"],
+  [".webp", "image/webp"],
+  [".gif", "image/gif"],
+  [".pdf", "application/pdf"],
+  [".gz", "application/gzip"],
+  [".json", "application/json"],
+];
 
-function isTestRuntime(): boolean {
-  return process.env.NODE_ENV === "test" || process.env.VITEST === "true";
-}
+const trimTrailingSlash = (value: string) => value.replace(/\/$/, "");
+
+let cachedS3Client: S3Client | null = null;
+
+const isTestRuntime = () =>
+  process.env.NODE_ENV === "test" || process.env.VITEST === "true";
 
 function inferTestContentType(key: string): string {
   const lower = key.toLowerCase();
-  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) {
-    return "image/jpeg";
-  }
-  if (lower.endsWith(".png")) {
-    return "image/png";
-  }
-  if (lower.endsWith(".webp")) {
-    return "image/webp";
-  }
-  if (lower.endsWith(".gif")) {
-    return "image/gif";
-  }
-  if (lower.endsWith(".pdf")) {
-    return "application/pdf";
-  }
-  if (lower.endsWith(".gz")) {
-    return "application/gzip";
-  }
-  if (lower.endsWith(".json")) {
-    return "application/json";
+  for (const [ext, contentType] of TEST_EXT_CONTENT_TYPES) {
+    if (lower.endsWith(ext)) {
+      return contentType;
+    }
   }
   return "application/octet-stream";
 }
 
-export interface AwsS3Config {
-  region: string;
-  bucket: string;
-  accessKeyId: string;
-  secretAccessKey: string;
+function resolveAwsS3BucketName(): string | undefined {
+  return (
+    process.env.AWS_S3_BUCKET?.trim() ||
+    process.env.BOOTSTRAP_BUCKET?.trim() ||
+    undefined
+  );
+}
+
+function resolveAwsS3Config() {
+  const region = process.env.AWS_REGION?.trim();
+  const bucket = resolveAwsS3BucketName();
+  const accessKeyId = process.env.AWS_ACCESS_KEY_ID?.trim();
+  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY?.trim();
+  if (!region || !bucket || !accessKeyId || !secretAccessKey) {
+    throw new AppError(ERROR_CODES.INTERNAL);
+  }
+  return { region, bucket, accessKeyId, secretAccessKey };
+}
+
+function getAwsS3() {
+  const config = resolveAwsS3Config();
+  cachedS3Client ??= new S3Client({
+    region: config.region,
+    credentials: {
+      accessKeyId: config.accessKeyId,
+      secretAccessKey: config.secretAccessKey,
+    },
+  });
+  return { client: cachedS3Client, bucket: config.bucket };
 }
 
 export function buildPresignedPutObjectHeaders(args: {
   contentType: string;
   cacheControl?: string;
 }): Record<string, string> {
-  const headers: Record<string, string> = {
+  return {
     "Content-Type": args.contentType || "application/octet-stream",
+    ...(args.cacheControl ? { "Cache-Control": args.cacheControl } : {}),
   };
-
-  if (args.cacheControl) {
-    headers["Cache-Control"] = args.cacheControl;
-  }
-
-  return headers;
 }
 
 export function buildDefaultS3PublicBaseUrl(args: {
@@ -73,18 +89,6 @@ export function buildDefaultS3PublicBaseUrl(args: {
   bucket: string;
 }): string {
   return `https://${args.bucket}.s3.${args.region}.amazonaws.com`;
-}
-
-function resolveAwsS3BucketName(): string | undefined {
-  const primary = process.env.AWS_S3_BUCKET?.trim();
-  if (primary) {
-    return primary;
-  }
-  const bootstrap = process.env.BOOTSTRAP_BUCKET?.trim();
-  if (bootstrap) {
-    return bootstrap;
-  }
-  return undefined;
 }
 
 export function resolveS3PublicBaseUrl(args: {
@@ -95,23 +99,20 @@ export function resolveS3PublicBaseUrl(args: {
 }): string | null {
   const configuredBaseUrl = args.configuredBaseUrl?.trim();
   if (configuredBaseUrl) {
-    return configuredBaseUrl.replace(/\/$/, "");
+    return trimTrailingSlash(configuredBaseUrl);
   }
-
   if (args.testRuntime) {
     return TEST_S3_PUBLIC_BASE_URL;
   }
-
   const region = args.region?.trim();
   const bucket = args.bucket?.trim();
   if (region && bucket) {
     return buildDefaultS3PublicBaseUrl({ region, bucket });
   }
-
   return null;
 }
 
-export function getS3PublicBaseUrl(): string | null {
+function getS3PublicBaseUrl(): string | null {
   return resolveS3PublicBaseUrl({
     configuredBaseUrl: process.env.S3_PUBLIC_URL_BASE,
     region: process.env.AWS_REGION,
@@ -132,15 +133,11 @@ export function publicUrlForS3ObjectKey(key: string): string | null {
   return `${base}/${encodedKey}`;
 }
 
-function stripTrailingSlash(value: string): string {
-  return value.replace(/\/$/, "");
-}
-
 export function assertAssetUrlMatchesS3PublicBase(
   urlString: string,
   baseUrl: string,
 ): void {
-  const base = stripTrailingSlash(baseUrl.trim());
+  const base = trimTrailingSlash(baseUrl.trim());
   if (!base) {
     throw new AppError(ERROR_CODES.INTERNAL);
   }
@@ -154,24 +151,18 @@ export function assertAssetUrlMatchesS3PublicBase(
     throw new AppError(ERROR_CODES.INTERNAL);
   }
 
-  if (parsedUrl.username || parsedUrl.password) {
-    throw new AppError(ERROR_CODES.INTERNAL);
-  }
-  if (parsedUrl.search || parsedUrl.hash) {
-    throw new AppError(ERROR_CODES.INTERNAL);
-  }
-
-  const basePrefix = stripTrailingSlash(
-    parsedBase.origin + parsedBase.pathname,
-  );
-  const assetPrefix = stripTrailingSlash(
-    parsedUrl.origin + parsedUrl.pathname,
-  );
-
   if (
-    assetPrefix !== basePrefix &&
-    !assetPrefix.startsWith(`${basePrefix}/`)
+    parsedUrl.username ||
+    parsedUrl.password ||
+    parsedUrl.search ||
+    parsedUrl.hash
   ) {
+    throw new AppError(ERROR_CODES.INTERNAL);
+  }
+
+  const basePrefix = trimTrailingSlash(parsedBase.origin + parsedBase.pathname);
+  const assetPrefix = trimTrailingSlash(parsedUrl.origin + parsedUrl.pathname);
+  if (assetPrefix !== basePrefix && !assetPrefix.startsWith(`${basePrefix}/`)) {
     throw new AppError(ERROR_CODES.INTERNAL);
   }
 }
@@ -184,30 +175,21 @@ export function assertConfiguredPublicAssetUrl(urlString: string): void {
   assertAssetUrlMatchesS3PublicBase(urlString, base);
 }
 
-export function requireAwsS3Config(): AwsS3Config {
-  const region = process.env.AWS_REGION?.trim();
-  const bucket = resolveAwsS3BucketName();
-  const accessKeyId = process.env.AWS_ACCESS_KEY_ID?.trim();
-  const secretAccessKey = process.env.AWS_SECRET_ACCESS_KEY?.trim();
-  if (!region || !bucket || !accessKeyId || !secretAccessKey) {
-    throw new AppError(ERROR_CODES.INTERNAL);
+export function normalizeOptionalPublicAssetUrl(
+  value: string | null | undefined
+): string | undefined {
+  if (value === null || value === undefined) {
+    return undefined;
   }
-  return { region, bucket, accessKeyId, secretAccessKey };
-}
 
-export function getS3Client(): S3Client {
-  const { region, accessKeyId, secretAccessKey } = requireAwsS3Config();
-  if (!cachedClient) {
-    cachedClient = new S3Client({
-      region,
-      credentials: { accessKeyId, secretAccessKey },
-    });
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return undefined;
   }
-  return cachedClient;
-}
 
-export function getS3BucketName(): string {
-  return requireAwsS3Config().bucket;
+  assertConfiguredPublicAssetUrl(trimmed);
+
+  return trimmed;
 }
 
 export async function presignPutObject(args: {
@@ -219,8 +201,7 @@ export async function presignPutObject(args: {
     return `${TEST_S3_PUBLIC_BASE_URL}/upload/${encodeURIComponent(args.key)}`;
   }
 
-  const bucket = getS3BucketName();
-  const client = getS3Client();
+  const { client, bucket } = getAwsS3();
   const headers = buildPresignedPutObjectHeaders(args);
   const command = new PutObjectCommand({
     Bucket: bucket,
@@ -230,7 +211,7 @@ export async function presignPutObject(args: {
       ? { CacheControl: headers["Cache-Control"] }
       : {}),
   });
-  return await getSignedUrl(client, command, {
+  return getSignedUrl(client, command, {
     expiresIn: PRESIGNED_PUT_TTL_SECONDS,
   });
 }
@@ -243,13 +224,12 @@ export async function presignGetObject(
     return `${TEST_S3_PUBLIC_BASE_URL}/signed/${encodeURIComponent(key)}`;
   }
 
-  const bucket = getS3BucketName();
-  const client = getS3Client();
-  const command = new GetObjectCommand({
-    Bucket: bucket,
-    Key: key,
-  });
-  return await getSignedUrl(client, command, { expiresIn: expiresInSeconds });
+  const { client, bucket } = getAwsS3();
+  return getSignedUrl(
+    client,
+    new GetObjectCommand({ Bucket: bucket, Key: key }),
+    { expiresIn: expiresInSeconds },
+  );
 }
 
 export async function headObject(key: string): Promise<{
@@ -263,27 +243,22 @@ export async function headObject(key: string): Promise<{
     };
   }
 
-  const bucket = getS3BucketName();
-  const client = getS3Client();
+  const { client, bucket } = getAwsS3();
   const result = await client.send(
     new HeadObjectCommand({ Bucket: bucket, Key: key }),
   );
   return {
     contentType: result.ContentType,
-    contentLength:
-      result.ContentLength !== undefined
-        ? Number(result.ContentLength)
-        : undefined,
+    contentLength: result.ContentLength,
   };
 }
 
-export async function deleteObject(key: string): Promise<void> {
+async function deleteObject(key: string): Promise<void> {
   if (isTestRuntime()) {
     return;
   }
 
-  const bucket = getS3BucketName();
-  const client = getS3Client();
+  const { client, bucket } = getAwsS3();
   await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
 }
 
@@ -297,8 +272,7 @@ export async function putObjectBytes(args: {
     return;
   }
 
-  const bucket = getS3BucketName();
-  const client = getS3Client();
+  const { client, bucket } = getAwsS3();
   await client.send(
     new PutObjectCommand({
       Bucket: bucket,
@@ -317,6 +291,6 @@ export async function safeDeleteObject(key: string | undefined | null) {
   try {
     await deleteObject(key);
   } catch {
-    void 0;
+    // best-effort cleanup
   }
 }

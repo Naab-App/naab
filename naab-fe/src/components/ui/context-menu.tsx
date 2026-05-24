@@ -1,5 +1,18 @@
-import * as React from 'react';
-import { useCallback, useId, useMemo, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentProps,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject
+} from 'react';
 import { flushSync } from 'react-dom';
 import { ContextMenu as ContextMenuPrimitive } from 'radix-ui';
 import {
@@ -13,14 +26,11 @@ import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 import { hapticFromPointerEvent } from '@/utils/common/haptics';
 
-interface ContextMenuHighlightContextValue {
+const ContextMenuHighlightContext = createContext<{
   slab: FloatingSlabState | null;
   setSlab: (state: FloatingSlabState | null) => void;
-  containerRef: React.RefObject<HTMLDivElement | null>;
-}
-
-const ContextMenuHighlightContext =
-  React.createContext<ContextMenuHighlightContextValue | null>(null);
+  containerRef: RefObject<HTMLDivElement | null>;
+} | null>(null);
 
 const IMMEDIATE_CONTEXT_MENU_EVENT_KEY =
   '__naabImmediateContextMenuEvent' as const;
@@ -30,16 +40,11 @@ type ImmediateContextMenuEvent = MouseEvent & {
   [IMMEDIATE_CONTEXT_MENU_EVENT_KEY]?: true;
 };
 
-function useContextMenuHighlight() {
-  return React.useContext(ContextMenuHighlightContext);
-}
-
-function useContextMenuItemHighlight(
-  itemKey: string,
-  variant: FloatingSlabVariant = 'default'
-) {
-  const highlightContext = useContextMenuHighlight();
+function useContextMenuItemHighlight(destructive?: boolean) {
+  const itemKey = useId();
+  const highlightContext = useContext(ContextMenuHighlightContext);
   const itemRef = useRef<HTMLDivElement>(null);
+  const isUnderSlab = isSlabOverItem(highlightContext?.slab, itemKey);
 
   const onMouseEnter = useCallback(() => {
     if (!highlightContext || !itemRef.current) return;
@@ -49,39 +54,28 @@ function useContextMenuItemHighlight(
 
     highlightContext.setSlab({
       layout: getFloatingSlabLayout(itemRef.current, container),
-      itemKey: String(itemKey),
-      variant
+      itemKey,
+      variant: destructive ? 'destructive' : 'default'
     });
-  }, [highlightContext, itemKey, variant]);
+  }, [destructive, highlightContext, itemKey]);
 
-  return { itemRef, onMouseEnter };
+  return { itemRef, onMouseEnter, isUnderSlab };
 }
 
 function ContextMenu(
-  props: React.ComponentProps<typeof ContextMenuPrimitive.Root>
+  props: ComponentProps<typeof ContextMenuPrimitive.Root>
 ) {
-  const { children, onOpenChange, ...rootProps } = props;
-  const handleOpenChange = useCallback(
-    (nextOpen: boolean) => {
-      onOpenChange?.(nextOpen);
-    },
-    [onOpenChange]
-  );
-
   return (
     <ContextMenuPrimitive.Root
       data-slot="context-menu"
       dir={(document.documentElement.dir as 'ltr' | 'rtl') || undefined}
-      onOpenChange={handleOpenChange}
-      {...rootProps}
-    >
-      {children}
-    </ContextMenuPrimitive.Root>
+      {...props}
+    />
   );
 }
 
 function ContextMenuTrigger(
-  props: React.ComponentProps<typeof ContextMenuPrimitive.Trigger>
+  props: ComponentProps<typeof ContextMenuPrimitive.Trigger>
 ) {
   const {
     disabled,
@@ -122,9 +116,9 @@ function ContextMenuTrigger(
 
     if (!nativeContextMenuSuppressorRef.current) {
       nativeContextMenuSuppressorRef.current = (event: MouseEvent) => {
-        const immediateEvent = event as ImmediateContextMenuEvent;
-
-        if (immediateEvent[IMMEDIATE_CONTEXT_MENU_EVENT_KEY]) {
+        if (
+          (event as ImmediateContextMenuEvent)[IMMEDIATE_CONTEXT_MENU_EVENT_KEY]
+        ) {
           return;
         }
 
@@ -140,22 +134,25 @@ function ContextMenuTrigger(
       );
     }
 
-    clearSuppressionTimerRef.current = window.setTimeout(() => {
-      clearNativeContextMenuSuppression();
-    }, NATIVE_CONTEXT_MENU_SUPPRESS_MS);
+    clearSuppressionTimerRef.current = window.setTimeout(
+      clearNativeContextMenuSuppression,
+      NATIVE_CONTEXT_MENU_SUPPRESS_MS
+    );
   }, [clearNativeContextMenuSuppression]);
 
   const handleContextMenuCapture = useCallback(
-    (event: React.MouseEvent<HTMLSpanElement>) => {
+    (event: MouseEvent<HTMLSpanElement>) => {
       const nativeEvent = event.nativeEvent as ImmediateContextMenuEvent;
-      if (!nativeEvent[IMMEDIATE_CONTEXT_MENU_EVENT_KEY]) {
-        if (shouldSuppressNativeContextMenu.current) {
-          clearNativeContextMenuSuppression();
-          event.preventDefault();
-          event.stopPropagation();
 
-          return;
-        }
+      if (
+        !nativeEvent[IMMEDIATE_CONTEXT_MENU_EVENT_KEY] &&
+        shouldSuppressNativeContextMenu.current
+      ) {
+        clearNativeContextMenuSuppression();
+        event.preventDefault();
+        event.stopPropagation();
+
+        return;
       }
 
       onContextMenuCapture?.(event);
@@ -164,7 +161,7 @@ function ContextMenuTrigger(
   );
 
   const handlePointerDownCapture = useCallback(
-    (event: React.PointerEvent<HTMLSpanElement>) => {
+    (event: PointerEvent<HTMLSpanElement>) => {
       onPointerDownCapture?.(event);
 
       if (
@@ -196,9 +193,7 @@ function ContextMenuTrigger(
       Object.defineProperty(
         immediateContextMenuEvent,
         IMMEDIATE_CONTEXT_MENU_EVENT_KEY,
-        {
-          value: true
-        }
+        { value: true }
       );
 
       const trigger = event.currentTarget;
@@ -212,7 +207,7 @@ function ContextMenuTrigger(
     [disabled, onPointerDownCapture, suppressNextNativeContextMenu]
   );
 
-  React.useEffect(
+  useEffect(
     () => () => {
       clearNativeContextMenuSuppression();
     },
@@ -231,13 +226,7 @@ function ContextMenuTrigger(
 }
 
 function ContextMenuContent(
-  props: React.ComponentProps<typeof ContextMenuPrimitive.Content>
-) {
-  return <MountedContextMenuContent {...props} />;
-}
-
-function MountedContextMenuContent(
-  props: React.ComponentProps<typeof ContextMenuPrimitive.Content>
+  props: ComponentProps<typeof ContextMenuPrimitive.Content>
 ) {
   const {
     className,
@@ -288,9 +277,9 @@ function MountedContextMenuContent(
 }
 
 function ContextMenuItem(
-  props: React.ComponentProps<typeof ContextMenuPrimitive.Item> & {
+  props: ComponentProps<typeof ContextMenuPrimitive.Item> & {
     destructive?: boolean;
-    icon: React.ReactNode;
+    icon: ReactNode;
   }
 ) {
   const {
@@ -303,18 +292,8 @@ function ContextMenuItem(
     onPointerDown: onPointerDownProp,
     ...itemProps
   } = props;
-  const itemKey = useId();
-  const ctx = useContextMenuHighlight();
-  const { itemRef, onMouseEnter } = useContextMenuItemHighlight(
-    itemKey,
-    destructive ? 'destructive' : 'default'
-  );
-  const isUnderSlab = isSlabOverItem(ctx?.slab, itemKey);
-
-  const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
-    onMouseEnter();
-    onMouseEnterProp?.(e);
-  };
+  const { itemRef, onMouseEnter, isUnderSlab } =
+    useContextMenuItemHighlight(destructive);
 
   return (
     <ContextMenuPrimitive.Item
@@ -326,12 +305,15 @@ function ContextMenuItem(
         destructive
           ? 'text-destructive data-[highlighted]:text-destructive focus:text-destructive'
           : 'text-text-primary data-[highlighted]:text-secondary-foreground focus:text-secondary-foreground',
-        isUnderSlab && destructive && 'text-destructive',
-        isUnderSlab && !destructive && 'text-secondary-foreground',
+        isUnderSlab &&
+          (destructive ? 'text-destructive' : 'text-secondary-foreground'),
         className
       )}
       disabled={disabled}
-      onMouseEnter={handleMouseEnter}
+      onMouseEnter={(e) => {
+        onMouseEnter();
+        onMouseEnterProp?.(e);
+      }}
       onPointerDown={(e) => {
         onPointerDownProp?.(e);
         if (e.defaultPrevented || disabled) {
@@ -350,7 +332,7 @@ function ContextMenuItem(
 }
 
 function ContextMenuSeparator(
-  props: React.ComponentProps<typeof ContextMenuPrimitive.Separator>
+  props: ComponentProps<typeof ContextMenuPrimitive.Separator>
 ) {
   const { className, ...separatorProps } = props;
 

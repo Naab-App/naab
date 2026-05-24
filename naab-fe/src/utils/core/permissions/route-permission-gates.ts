@@ -12,33 +12,19 @@ import {
   canAccess
 } from '@/utils/core/permissions/permission-evaluator';
 
-function canAccessRoutePath(
-  data: PermissionData | null | undefined,
-  pathname: string
-): boolean {
-  return canAccess(data, getRoutePermission(pathname));
-}
-
 export function resolveDeniedRouteRedirectPath(
   data: PermissionData | null | undefined,
   pathname: string
 ): Route {
   const fallbackPath = getRoutePermissionRedirectPath(pathname);
-  if (fallbackPath && canAccessRoutePath(data, fallbackPath)) {
+  if (
+    fallbackPath &&
+    canAccess(data, getRoutePermission(fallbackPath))
+  ) {
     return fallbackPath;
   }
 
   return '/';
-}
-
-async function fetchRoutePermissionData(
-  queryClient: QueryClient
-): Promise<PermissionData | undefined> {
-  return await queryClient.fetchQuery({
-    ...staffQueries.context(undefined, true),
-    staleTime: 0,
-    gcTime: GC_TIME.SHORT
-  });
 }
 
 export async function assertRoutePermission(
@@ -50,9 +36,14 @@ export async function assertRoutePermission(
     return;
   }
 
-  const permissionData = await fetchRoutePermissionData(queryClient).catch(
-    () => undefined
-  );
+  const permissionData = await queryClient
+    .fetchQuery({
+      ...staffQueries.context(undefined, true),
+      staleTime: 0,
+      gcTime: GC_TIME.SHORT
+    })
+    .catch(() => undefined);
+
   if (canAccess(permissionData, routePermission)) {
     return;
   }

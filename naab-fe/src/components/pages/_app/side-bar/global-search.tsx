@@ -1,29 +1,16 @@
-import type { MouseEvent } from 'react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 import { DynamicTooltipTrigger } from '@/components/common/dynamic-tooltip-stable';
 import { Button } from '@/components/ui/button';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
-import { useTouchScreen } from '@/hooks/common/touch-screen';
+import { useGlobalSearch } from '@/hooks/pages/_app/side-bar/global-search';
 import type { SidebarHook } from '@/hooks/pages/_app/sidebar';
-import { requestOpenCommandPalette } from '@/utils/core/command-palette/open';
 
 interface GlobalSearchProps {
   sidebar: SidebarHook;
 }
 
 export function GlobalSearch(props: GlobalSearchProps) {
-  const { t } = useTranslation();
-  const touchScreen = useTouchScreen();
-  const { sidebar } = props;
-
-  const handleOpen = (event: MouseEvent<HTMLButtonElement>) => {
-    if (event.button !== 0) {
-      return;
-    }
-    event.preventDefault();
-    requestOpenCommandPalette();
-  };
+  const globalSearch = useGlobalSearch();
 
   const searchTrigger = (
     <Button
@@ -31,7 +18,7 @@ export function GlobalSearch(props: GlobalSearchProps) {
       variant="input"
       layout="full"
       className="overflow-hidden"
-      inputSidebarExpanded={sidebar.isOpen}
+      inputSidebarExpanded={props.sidebar.isOpen}
       prefixIcon={MagnifyingGlassIcon}
       prefixIconProps={{ weight: 'regular', className: 'size-4' }}
       suffixIcon={
@@ -40,18 +27,22 @@ export function GlobalSearch(props: GlobalSearchProps) {
           <Kbd keyId="k" />
         </KbdGroup>
       }
-      onMouseDown={touchScreen.isPrimaryTouch ? undefined : handleOpen}
-      onClick={handleOpen}
+      onMouseDown={
+        globalSearch.touchScreen.isPrimaryTouch
+          ? undefined
+          : globalSearch.handleOpen
+      }
+      onClick={globalSearch.handleOpen}
     >
-      {t('sidebar.globalSearch.placeholder')}
+      {globalSearch.placeholder}
     </Button>
   );
 
   return (
     <DynamicTooltipTrigger
       className="w-full"
-      disabled={sidebar.isOpen}
-      label={t('sidebar.globalSearch.ariaLabel')}
+      disabled={props.sidebar.isOpen}
+      label={globalSearch.tooltipLabel}
       render={searchTrigger}
     />
   );

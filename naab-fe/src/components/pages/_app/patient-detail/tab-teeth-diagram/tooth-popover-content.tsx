@@ -10,7 +10,6 @@ import {
 interface ToothPopoverContentProps {
   toothNumber: number;
   diagram: TeethDiagramHook;
-  t: (key: string) => string;
   onEmpty?: () => void;
 }
 
@@ -30,30 +29,28 @@ export function ToothPopoverContent(props: ToothPopoverContentProps) {
     <ToothPopoverHighlightContext.Provider
       value={toothPopoverContent.highlightContextValue}
     >
-      <div className="flex min-h-0 w-full max-h-[min(400px,calc(100vh-300px))] flex-1 flex-col overflow-hidden">
-        <div
-          ref={toothPopoverContent.containerRef}
-          onWheel={(e) => e.stopPropagation()}
-          onMouseLeave={toothPopoverContent.clearHighlight}
-          className="relative flex-1 min-h-0 overflow-auto overscroll-contain hide-scrollbar py-1.5 px-1.5"
-        >
-          <FloatingListSlabLayer
-            motionKey="popover-highlight"
-            roundedClassName="rounded-lg"
-            show={
-              !toothPopoverContent.isLocked && !touchScreen.hasTouchCapability
-            }
-            slab={toothPopoverContent.slab}
+      <div
+        ref={toothPopoverContent.containerRef}
+        onWheel={toothPopoverContent.stopWheelPropagation}
+        onMouseLeave={toothPopoverContent.clearHighlight}
+        className="relative flex min-h-0 w-full flex-1 flex-col overflow-auto overscroll-contain hide-scrollbar py-1.5 px-1.5"
+      >
+        <FloatingListSlabLayer
+          motionKey="popover-highlight"
+          roundedClassName="rounded-lg"
+          show={
+            !toothPopoverContent.isLocked && !touchScreen.hasTouchCapability
+          }
+          slab={toothPopoverContent.slab}
+        />
+        {toothPopoverContent.addedTreatments.map((treatment) => (
+          <ToothPopoverTreatmentRow
+            key={treatment.toothTreatmentId}
+            treatment={treatment}
+            onRemove={toothPopoverContent.handleRemoveTreatment}
+            isLocked={toothPopoverContent.isLocked}
           />
-          {toothPopoverContent.addedTreatments.map((treatment) => (
-            <ToothPopoverTreatmentRow
-              key={treatment.toothTreatmentId}
-              treatment={treatment}
-              onRemove={toothPopoverContent.handleRemoveTreatment}
-              isLocked={toothPopoverContent.isLocked}
-            />
-          ))}
-        </div>
+        ))}
       </div>
     </ToothPopoverHighlightContext.Provider>
   );

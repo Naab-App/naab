@@ -13,7 +13,6 @@ import {
   Drawer,
   DrawerClose,
   DrawerContent,
-  DrawerDescription,
   DrawerHeader,
   DrawerTitle,
   DrawerTrigger
@@ -39,146 +38,179 @@ interface SidebarVisitsProps {
   ) => void;
 }
 
+function getDrawerSide(direction: SidebarVisitsHook['direction']) {
+  return direction === 'rtl' ? 'right' : 'left';
+}
+
 function CreateVisitButton(props: {
-  useVisits: boolean;
-  onClick: () => void;
-  disabled: boolean;
-  t: SidebarVisitsHook['t'];
+  sidebarVisits: SidebarVisitsHook;
 }) {
+  const label = props.sidebarVisits.useVisits
+    ? props.sidebarVisits.t('teethDiagram.newVisit')
+    : props.sidebarVisits.t('teethDiagram.newInvoice');
+  const isDisabled =
+    props.sidebarVisits.diagram.isCreatingVisit ||
+    props.sidebarVisits.isCreatingVisit;
+
   return (
     <Button
       variant="primary"
       size="lgTall"
       className="w-full justify-center gap-1.5"
-      onClick={props.onClick}
-      disabled={props.disabled}
+      onClick={props.sidebarVisits.createVisit}
+      disabled={isDisabled}
     >
       <PlusIcon className="size-4" weight="bold" />
-      {props.useVisits
-        ? props.t('teethDiagram.newVisit')
-        : props.t('teethDiagram.newInvoice')}
+      {label}
     </Button>
   );
 }
 
-export function SidebarVisits(props: SidebarVisitsProps) {
-  const {
-    t,
-    diagram,
-    useDrawerMode,
-    direction,
-    isMobileSidebarOpen,
-    setIsMobileSidebarOpen,
-    isFilterChanging,
-    createVisit,
-    isCreatingVisit,
-    useVisits,
-    pendingDeleteVisit,
-    setPendingDeleteVisit,
-    handleConfirmDelete,
-    pendingDeleteTreatmentPlan,
-    setPendingDeleteTreatmentPlan,
-    handleConfirmDeleteTreatmentPlan,
-    canCreateVisit
-  } = props.sidebarVisits;
+function SidebarVisitsDeleteDialogs(props: {
+  sidebarVisits: SidebarVisitsHook;
+}) {
+  const patientName = props.sidebarVisits.diagram.patient?.fullName ?? '';
 
-  const deleteDialog = (
-    <DeleteConfirmationDialog
-      open={!!pendingDeleteVisit}
-      onOpenChange={(open) => {
-        if (!open) setPendingDeleteVisit(null);
-      }}
-      title={
-        useVisits
-          ? t('bigCalendar.deleteVisitDialog.title')
-          : t('teethDiagram.deleteInvoiceDialog.title')
-      }
-      description={
-        useVisits
-          ? t('bigCalendar.deleteVisitDialog.description', {
-              name: diagram.patient?.fullName ?? ''
-            })
-          : t('teethDiagram.deleteInvoiceDialog.description', {
-              name: diagram.patient?.fullName ?? ''
-            })
-      }
-      confirmLabel={
-        useVisits
-          ? t('bigCalendar.deleteVisitDialog.confirmButton')
-          : t('teethDiagram.deleteInvoiceDialog.confirmButton')
-      }
-      onConfirm={handleConfirmDelete}
-    />
+  return (
+    <>
+      <DeleteConfirmationDialog
+        open={!!props.sidebarVisits.pendingDeleteVisit}
+        onOpenChange={(open) => {
+          if (!open) props.sidebarVisits.setPendingDeleteVisit(null);
+        }}
+        title={
+          props.sidebarVisits.useVisits
+            ? props.sidebarVisits.t('bigCalendar.deleteVisitDialog.title')
+            : props.sidebarVisits.t('teethDiagram.deleteInvoiceDialog.title')
+        }
+        description={
+          props.sidebarVisits.useVisits
+            ? props.sidebarVisits.t('bigCalendar.deleteVisitDialog.description', {
+                name: patientName
+              })
+            : props.sidebarVisits.t('teethDiagram.deleteInvoiceDialog.description', {
+                name: patientName
+              })
+        }
+        confirmLabel={
+          props.sidebarVisits.useVisits
+            ? props.sidebarVisits.t('bigCalendar.deleteVisitDialog.confirmButton')
+            : props.sidebarVisits.t('teethDiagram.deleteInvoiceDialog.confirmButton')
+        }
+        onConfirm={props.sidebarVisits.handleConfirmDelete}
+      />
+      <DeleteConfirmationDialog
+        open={!!props.sidebarVisits.pendingDeleteTreatmentPlan}
+        onOpenChange={(open) => {
+          if (!open) {
+            props.sidebarVisits.setPendingDeleteTreatmentPlan(null);
+          }
+        }}
+        title={props.sidebarVisits.t('teethDiagram.deleteTreatmentPlanDialog.title')}
+        description={
+          props.sidebarVisits.pendingDeleteTreatmentPlan
+            ? props.sidebarVisits.t(
+                'teethDiagram.deleteTreatmentPlanDialog.description',
+                {
+                  title: props.sidebarVisits.pendingDeleteTreatmentPlan.title
+                }
+              )
+            : undefined
+        }
+        confirmLabel={props.sidebarVisits.t(
+          'teethDiagram.deleteTreatmentPlanDialog.confirmButton'
+        )}
+        onConfirm={props.sidebarVisits.handleConfirmDeleteTreatmentPlan}
+      >
+        {props.sidebarVisits.pendingDeleteTreatmentPlan &&
+        props.sidebarVisits.pendingDeleteTreatmentPlan.invoicePaidAmount > 0 ? (
+          <div className="px-6 min-w-0 overflow-hidden">
+            <p className="text-sm text-text-secondary wrap-break-word">
+              {props.sidebarVisits.t(
+                'teethDiagram.deleteTreatmentPlanDialog.descriptionPaidBalance',
+                {
+                  amount: formatCurrency(
+                    props.sidebarVisits.pendingDeleteTreatmentPlan
+                      .invoicePaidAmount
+                  )
+                }
+              )}
+            </p>
+          </div>
+        ) : null}
+      </DeleteConfirmationDialog>
+    </>
   );
+}
 
-  const treatmentPlanDeleteDialog = (
-    <DeleteConfirmationDialog
-      open={!!pendingDeleteTreatmentPlan}
-      onOpenChange={(open) => {
-        if (!open) setPendingDeleteTreatmentPlan(null);
-      }}
-      title={t('teethDiagram.deleteTreatmentPlanDialog.title')}
-      description={
-        pendingDeleteTreatmentPlan
-          ? t('teethDiagram.deleteTreatmentPlanDialog.description', {
-              title: pendingDeleteTreatmentPlan.title
-            })
-          : undefined
-      }
-      confirmLabel={t('teethDiagram.deleteTreatmentPlanDialog.confirmButton')}
-      onConfirm={handleConfirmDeleteTreatmentPlan}
+function SidebarVisitsListSection(props: SidebarVisitsProps & {
+  listClassName?: string;
+}) {
+  return (
+    <div className="relative flex-1 min-h-0">
+      <SidebarLoadingOverlay
+        visible={props.sidebarVisits.isFilterChanging}
+      />
+      <div className={cn('h-full', props.listClassName)}>
+        <VisitsListContent {...props} />
+      </div>
+    </div>
+  );
+}
+
+function SidebarVisitsCreateFooter(props: {
+  sidebarVisits: SidebarVisitsHook;
+  className?: string;
+}) {
+  if (!props.sidebarVisits.canCreateVisit) {
+    return null;
+  }
+
+  return (
+    <div
+      className={cn(
+        'border-t border-border-default',
+        props.className ?? 'p-2'
+      )}
     >
-      {pendingDeleteTreatmentPlan &&
-      pendingDeleteTreatmentPlan.invoicePaidAmount > 0 ? (
-        <div className="px-6 min-w-0 overflow-hidden">
-          <p className="text-sm text-text-secondary wrap-break-word">
-            {t(
-              'teethDiagram.deleteTreatmentPlanDialog.descriptionPaidBalance',
-              {
-                amount: formatCurrency(
-                  pendingDeleteTreatmentPlan.invoicePaidAmount
-                )
-              }
-            )}
-          </p>
-        </div>
-      ) : null}
-    </DeleteConfirmationDialog>
+      <CreateVisitButton sidebarVisits={props.sidebarVisits} />
+    </div>
   );
+}
 
-  if (!useDrawerMode) {
+export function SidebarVisits(props: SidebarVisitsProps) {
+  const deleteDialogs = (
+    <SidebarVisitsDeleteDialogs sidebarVisits={props.sidebarVisits} />
+  );
+  const listTitle = props.sidebarVisits.useVisits
+    ? props.sidebarVisits.t('teethDiagram.visits')
+    : props.sidebarVisits.t('teethDiagram.invoices');
+  const fabLabel = props.sidebarVisits.useVisits
+    ? props.sidebarVisits.t('patientDetail.tabs.visitHistory')
+    : props.sidebarVisits.t('patientDetail.tabs.invoices');
+
+  if (!props.sidebarVisits.useDrawerMode) {
     return (
       <>
         <div className="flex flex-col w-90 shrink-0 m-2.5 border border-border-default rounded-lg bg-background-base overflow-hidden">
           <div className="relative flex-1 min-h-0 h-full">
-            <SidebarLoadingOverlay visible={isFilterChanging} />
-            <div className="h-full">
-              <VisitsListContent {...props} />
-            </div>
+            <SidebarVisitsListSection {...props} />
           </div>
-          {canCreateVisit && (
-            <div className="p-2 border-t border-border-default">
-              <CreateVisitButton
-                useVisits={useVisits}
-                onClick={createVisit}
-                disabled={diagram.isCreatingVisit || isCreatingVisit}
-                t={t}
-              />
-            </div>
-          )}
+          <SidebarVisitsCreateFooter sidebarVisits={props.sidebarVisits} />
         </div>
-        {deleteDialog}
-        {treatmentPlanDeleteDialog}
+        {deleteDialogs}
       </>
     );
   }
 
+  const drawerSide = getDrawerSide(props.sidebarVisits.direction);
+
   return (
     <>
       <Drawer
-        open={isMobileSidebarOpen}
-        onOpenChange={setIsMobileSidebarOpen}
-        direction={direction === 'rtl' ? 'right' : 'left'}
+        open={props.sidebarVisits.isMobileSidebarOpen}
+        onOpenChange={props.sidebarVisits.setIsMobileSidebarOpen}
+        direction={drawerSide}
       >
         <DrawerTrigger asChild>
           <Button
@@ -191,35 +223,22 @@ export function SidebarVisits(props: SidebarVisitsProps) {
               'bottom-4 ltr:end-3 rtl:start-3'
             )}
           >
-            {useVisits ? (
+            {props.sidebarVisits.useVisits ? (
               <CalendarBlankIcon className="size-6.5" weight="duotone" />
             ) : (
               <ReceiptIcon className="size-6.5" weight="duotone" />
             )}
-            <span className="sr-only">
-              {useVisits
-                ? t('patientDetail.tabs.visitHistory')
-                : t('patientDetail.tabs.invoices')}
-            </span>
+            <span className="sr-only">{fabLabel}</span>
           </Button>
         </DrawerTrigger>
         <DrawerContent
-          side={direction === 'rtl' ? 'right' : 'left'}
+          side={drawerSide}
           showCloseButton={false}
           className="p-0 w-fit max-w-fit sm:w-90 sm:max-w-90 border-0"
         >
           <div className="flex h-full min-h-0 flex-col bg-background-base safe-top safe-bottom">
             <DrawerHeader className="flex w-full flex-row items-center justify-between gap-0 px-4 py-3 border-b border-border-default">
-              <DrawerTitle className="text-base">
-                {useVisits
-                  ? t('teethDiagram.visits')
-                  : t('teethDiagram.invoices')}
-              </DrawerTitle>
-              <DrawerDescription className="sr-only">
-                {useVisits
-                  ? t('teethDiagram.visits')
-                  : t('teethDiagram.invoices')}
-              </DrawerDescription>
+              <DrawerTitle className="text-base">{listTitle}</DrawerTitle>
               <DrawerClose
                 type="button"
                 className="rounded-sm p-2 hover:bg-muted focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
@@ -227,33 +246,18 @@ export function SidebarVisits(props: SidebarVisitsProps) {
                 <XIcon className="size-5" />
               </DrawerClose>
             </DrawerHeader>
-            <div className="relative flex-1 min-h-0">
-              <SidebarLoadingOverlay visible={isFilterChanging} />
-              <div className="h-full overflow-y-auto hide-scrollbar">
-                <VisitsListContent {...props} />
-              </div>
-            </div>
-            {canCreateVisit && (
-              <div
-                className="shrink-0 px-2 pt-2 border-t border-border-default"
-                style={{
-                  paddingBottom:
-                    'calc(1.5rem + env(safe-area-inset-bottom, 0px))'
-                }}
-              >
-                <CreateVisitButton
-                  useVisits={useVisits}
-                  onClick={createVisit}
-                  disabled={diagram.isCreatingVisit || isCreatingVisit}
-                  t={t}
-                />
-              </div>
-            )}
+            <SidebarVisitsListSection
+              {...props}
+              listClassName="overflow-y-auto hide-scrollbar"
+            />
+            <SidebarVisitsCreateFooter
+              sidebarVisits={props.sidebarVisits}
+              className="shrink-0 px-2 pt-2 pb-6 safe-bottom"
+            />
           </div>
         </DrawerContent>
       </Drawer>
-      {deleteDialog}
-      {treatmentPlanDeleteDialog}
+      {deleteDialogs}
     </>
   );
 }

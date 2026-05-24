@@ -10,9 +10,8 @@ import { cn } from '@/utils/common/cn';
 
 const Slot = SlotPrimitive.Root;
 
-interface FloatingListHighlightContextValue {
-  slab: FloatingSlabState | null;
-}
+const FloatingListHighlightContext =
+  React.createContext<FloatingSlabState | null>(null);
 
 interface FloatingListHighlightItemContext {
   isHighlighted: boolean;
@@ -36,48 +35,27 @@ interface FloatingListHighlightItemProps {
     | ((context: FloatingListHighlightItemContext) => React.ReactNode);
 }
 
-const FloatingListHighlightContext =
-  React.createContext<FloatingListHighlightContextValue | null>(null);
-
 function FloatingListHighlightLayer(props: FloatingListHighlightLayerProps) {
-  const {
-    slab,
-    show = true,
-    motionKey,
-    roundedClassName = 'rounded-sm',
-    children
-  } = props;
-
-  const value = React.useMemo(() => ({ slab }), [slab]);
-
   return (
-    <FloatingListHighlightContext.Provider value={value}>
+    <FloatingListHighlightContext.Provider value={props.slab}>
       <FloatingListSlabLayer
-        motionKey={motionKey}
-        roundedClassName={roundedClassName}
-        show={show}
-        slab={slab}
+        motionKey={props.motionKey}
+        roundedClassName={props.roundedClassName}
+        show={props.show ?? true}
+        slab={props.slab}
       />
-      {children}
+      {props.children}
     </FloatingListHighlightContext.Provider>
   );
 }
 
 function FloatingListHighlightItem(props: FloatingListHighlightItemProps) {
-  const { itemKey, onRequestHighlight, asChild = false, className } = props;
-  const highlightContext = React.useContext(FloatingListHighlightContext);
-  const keyStr = String(itemKey);
-  const isHighlighted = isSlabOverItem(highlightContext?.slab, keyStr);
-
-  const handlePointerEnter = React.useCallback(() => {
-    onRequestHighlight();
-  }, [onRequestHighlight]);
-
-  const handlePointerMove = React.useCallback(() => {
-    onRequestHighlight();
-  }, [onRequestHighlight]);
-
-  const Comp = asChild ? Slot : 'div';
+  const keyStr = String(props.itemKey);
+  const isHighlighted = isSlabOverItem(
+    React.useContext(FloatingListHighlightContext),
+    keyStr
+  );
+  const Comp = props.asChild ? Slot : 'div';
   const children =
     typeof props.children === 'function'
       ? props.children({ isHighlighted })
@@ -86,11 +64,10 @@ function FloatingListHighlightItem(props: FloatingListHighlightItemProps) {
   return (
     <Comp
       {...{ [FLOATING_LIST_HIGHLIGHT_ITEM_ATTR]: keyStr }}
-      onPointerEnter={handlePointerEnter}
-      onPointerMove={handlePointerMove}
+      onPointerEnter={props.onRequestHighlight}
       className={cn(
-        !asChild && 'relative z-10 w-full rounded-sm transition-none',
-        className
+        !props.asChild && 'relative z-10 w-full rounded-sm transition-none',
+        props.className
       )}
     >
       {children}

@@ -190,57 +190,80 @@ function resolveDialogExtras(
     };
   }
 
-  return existingExtras ?? getDefaultExtras(id as keyof DialogExtras);
+  return existingExtras;
 }
 
-function openLayerToastPatch(
+type ToastLayerFields = Pick<
+  DialogsState,
+  'activeToastLayerId' | 'toastLayerSequence'
+>;
+
+function toastLayerTransition(
   state: DialogsState,
-  previousOpenLayerCount: number,
-  nextOpenLayerCount: number
-) {
-  const isFirstOpenDialog =
-    previousOpenLayerCount === 0 && nextOpenLayerCount > 0;
-  const nextToastLayerSequence = isFirstOpenDialog
-    ? state.toastLayerSequence + 1
-    : state.toastLayerSequence;
+  previousCount: number,
+  nextCount: number
+): Partial<ToastLayerFields> {
+  if (previousCount === 0 && nextCount > 0) {
+    const toastLayerSequence = state.toastLayerSequence + 1;
 
-  return {
-    toastLayerSequence: nextToastLayerSequence,
-    activeToastLayerId: isFirstOpenDialog
-      ? `dialog-layer-${nextToastLayerSequence}`
-      : state.activeToastLayerId
-  };
-}
-
-function clearToastLayerIfAllClosed(
-  state: DialogsState,
-  previousOpenLayerCount: number,
-  nextOpenLayerCount: number
-) {
-  return {
-    activeToastLayerId:
-      previousOpenLayerCount > 0 && nextOpenLayerCount === 0
-        ? null
-        : state.activeToastLayerId
-  };
-}
-
-const getDefaultExtras = <T extends keyof DialogExtras>(
-  id: T
-): DialogExtras[T] | undefined => {
-  switch (id) {
-    case 'createVisit':
-      return { isEditMode: false } as DialogExtras[T];
-    case 'payment':
-      return {
-        defaultStep: 0,
-        source: 'sales',
-        visitDetails: null
-      } as DialogExtras[T];
-    default:
-      return undefined;
+    return {
+      toastLayerSequence,
+      activeToastLayerId: `dialog-layer-${toastLayerSequence}`
+    };
   }
-};
+
+  if (previousCount > 0 && nextCount === 0) {
+    return { activeToastLayerId: null };
+  }
+
+  return {};
+}
+
+function patchOpenDialogs(
+  state: DialogsState,
+  mutate: (map: Map<DialogId, DialogEntry>) => void
+) {
+  const previousCount = getOpenLayerCount(state);
+  const openDialogs = new Map(state.openDialogs);
+  mutate(openDialogs);
+
+  return {
+    openDialogs,
+    ...toastLayerTransition(
+      state,
+      previousCount,
+      openDialogs.size + state.registeredDialogs.size
+    )
+  };
+}
+
+function patchRegisteredDialogs(
+  state: DialogsState,
+  mutate: (map: Map<string, () => void>) => void
+) {
+  const previousCount = getOpenLayerCount(state);
+  const registeredDialogs = new Map(state.registeredDialogs);
+  mutate(registeredDialogs);
+
+  return {
+    registeredDialogs,
+    ...toastLayerTransition(
+      state,
+      previousCount,
+      state.openDialogs.size + registeredDialogs.size
+    )
+  };
+}
+
+function patchSubmitHandlers(
+  state: DialogsState,
+  mutate: (map: Map<string, DialogSubmitHandler>) => void
+) {
+  const submitHandlers = new Map(state.submitHandlers);
+  mutate(submitHandlers);
+
+  return { submitHandlers };
+}
 
 export const useDialogsStore = create<DialogsState>()((set, get) => ({
   openDialogs: new Map(),
@@ -251,43 +274,23 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
   toastLayerSequence: 0,
 
   open: <T extends DialogId>(id: T, payload?: DialogPayloads[T]) => {
-    set((state) => {
-      const previousOpenLayerCount = getOpenLayerCount(state);
-      const next = new Map(state.openDialogs);
-      next.set(id, {
-        payload: payload as DialogPayloads[DialogId],
-        extras: resolveDialogExtras(id, payload, next.get(id)?.extras)
-      });
-
-      const nextOpenLayerCount = next.size + state.registeredDialogs.size;
-
-      return {
-        openDialogs: next,
-        ...openLayerToastPatch(
-          state,
-          previousOpenLayerCount,
-          nextOpenLayerCount
-        )
-      };
-    });
+    set((state) =>
+      patchOpenDialogs(state, (openDialogs) => {
+        openDialogs.set(id, {
+          payload: payload as DialogPayloads[DialogId],
+          extras: resolveDialogExtras(id, payload, openDialogs.get(id)?.extras)
+        });
+      })
+    );
   },
 
   close: (id: DialogId) => {
     set((state) => {
       if (!state.openDialogs.has(id)) return state;
-      const previousOpenLayerCount = getOpenLayerCount(state);
-      const next = new Map(state.openDialogs);
-      next.delete(id);
-      const nextOpenLayerCount = next.size + state.registeredDialogs.size;
 
-      return {
-        openDialogs: next,
-        ...clearToastLayerIfAllClosed(
-          state,
-          previousOpenLayerCount,
-          nextOpenLayerCount
-        )
-      };
+      return patchOpenDialogs(state, (openDialogs) => {
+        openDialogs.delete(id);
+      });
     });
   },
 
@@ -306,7 +309,7 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
       return;
     }
 
-    for (const closeCallback of Array.from(registeredDialogs.values())) {
+    for (const closeCallback of registeredDialogs.values()) {
       closeCallback();
     }
 
@@ -327,17 +330,11 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
 
   hasOpenDialogs: () => getOpenLayerCount(get()) > 0,
 
-  getData: <T extends DialogId>(id: T) => {
-    const entry = get().openDialogs.get(id);
+  getData: <T extends DialogId>(id: T) =>
+    get().openDialogs.get(id)?.payload as DialogPayloads[T] | undefined,
 
-    return entry?.payload as DialogPayloads[T] | undefined;
-  },
-
-  getExtras: <T extends keyof DialogExtras>(id: T) => {
-    const entry = get().openDialogs.get(id);
-
-    return entry?.extras as DialogExtras[T] | undefined;
-  },
+  getExtras: <T extends keyof DialogExtras>(id: T) =>
+    get().openDialogs.get(id)?.extras as DialogExtras[T] | undefined,
 
   setExtras: <T extends keyof DialogExtras>(
     id: T,
@@ -346,35 +343,26 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
     set((state) => {
       const entry = state.openDialogs.get(id);
       if (!entry) return state;
-      const next = new Map(state.openDialogs);
-      next.set(id, {
+
+      const openDialogs = new Map(state.openDialogs);
+      openDialogs.set(id, {
         ...entry,
         extras: { ...entry.extras, ...extras } as DialogExtras[T]
       });
 
-      return { openDialogs: next };
+      return { openDialogs };
     });
   },
 
   registerDialog: (id: string, closeCallback: () => void) => {
     set((state) => {
-      const currentCloseCallback = state.registeredDialogs.get(id);
-      if (currentCloseCallback === closeCallback) {
+      if (state.registeredDialogs.get(id) === closeCallback) {
         return state;
       }
-      const previousOpenLayerCount = getOpenLayerCount(state);
-      const next = new Map(state.registeredDialogs);
-      next.set(id, closeCallback);
-      const nextOpenLayerCount = state.openDialogs.size + next.size;
 
-      return {
-        registeredDialogs: next,
-        ...openLayerToastPatch(
-          state,
-          previousOpenLayerCount,
-          nextOpenLayerCount
-        )
-      };
+      return patchRegisteredDialogs(state, (registeredDialogs) => {
+        registeredDialogs.set(id, closeCallback);
+      });
     });
   },
 
@@ -384,56 +372,47 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
         return state;
       }
 
-      const previousOpenLayerCount = getOpenLayerCount(state);
-      const next = new Map(state.registeredDialogs);
-      next.delete(id);
-      const nextOpenLayerCount = state.openDialogs.size + next.size;
-
-      return {
-        registeredDialogs: next,
-        ...clearToastLayerIfAllClosed(
-          state,
-          previousOpenLayerCount,
-          nextOpenLayerCount
-        )
-      };
+      return patchRegisteredDialogs(state, (registeredDialogs) => {
+        registeredDialogs.delete(id);
+      });
     });
   },
 
   registerSubmit: (handler: DialogSubmitHandler) => {
-    set((state) => {
-      const next = new Map(state.submitHandlers);
-      next.set(handler.id, handler);
-
-      return { submitHandlers: next };
-    });
+    set((state) =>
+      patchSubmitHandlers(state, (submitHandlers) => {
+        submitHandlers.set(handler.id, handler);
+      })
+    );
   },
 
   unregisterSubmit: (id: string) => {
     set((state) => {
       if (!state.submitHandlers.has(id)) return state;
-      const next = new Map(state.submitHandlers);
-      next.delete(id);
 
-      return { submitHandlers: next };
+      return patchSubmitHandlers(state, (submitHandlers) => {
+        submitHandlers.delete(id);
+      });
     });
   },
 
-  getTopSubmitHandler: () =>
-    Array.from(get().submitHandlers.values()).reduce<
-      DialogSubmitHandler | undefined
-    >(
-      (topHandler, handler) =>
-        !topHandler || handler.priority > topHandler.priority
-          ? handler
-          : topHandler,
-      undefined
-    ),
+  getTopSubmitHandler: () => {
+    let topHandler: DialogSubmitHandler | undefined;
+
+    for (const handler of get().submitHandlers.values()) {
+      if (!topHandler || handler.priority > topHandler.priority) {
+        topHandler = handler;
+      }
+    }
+
+    return topHandler;
+  },
 
   triggerTopSubmit: () => {
     const topHandler = get().getTopSubmitHandler();
-    if (!topHandler) return false;
-    if (topHandler.isDisabled?.()) return false;
+    if (!topHandler || topHandler.isDisabled?.()) {
+      return false;
+    }
 
     topHandler.onSubmit();
 

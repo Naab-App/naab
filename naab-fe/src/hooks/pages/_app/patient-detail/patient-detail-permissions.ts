@@ -1,50 +1,37 @@
-import type { PermissionRequirement } from '@/@types/common/permissions';
-import { PERMISSIONS } from '@/constants/core/permissions';
-import type { PatientDetailTab } from '@/hooks/pages/_app/patient-detail';
+import type {
+  PatientDetailTab,
+  PatientDetailTabAccessFlags
+} from '@/@types/pages/_app/patient-detail/patient-detail-tab';
 
-export const DEFAULT_PATIENT_DETAIL_TAB: PatientDetailTab =
-  'patient-information';
+export type {
+  PatientDetailTab,
+  PatientDetailTabAccessFlags
+} from '@/@types/pages/_app/patient-detail/patient-detail-tab';
 
-export const PRESCRIPTIONS_VIEW_REQUIREMENT: PermissionRequirement = {
-  anyOf: [
-    PERMISSIONS.MY_PRESCRIPTIONS_READ,
-    PERMISSIONS.OTHER_PRESCRIPTIONS_READ
-  ]
+export const DEFAULT_PATIENT_DETAIL_TAB =
+  'patient-information' satisfies PatientDetailTab;
+
+const PATIENT_DETAIL_TAB_ACCESS: Record<
+  PatientDetailTab,
+  (flags: PatientDetailTabAccessFlags) => boolean
+> = {
+  'patient-information': () => true,
+  invoices: (flags) => flags.canViewInvoices,
+  prescriptions: (flags) => flags.canViewPrescriptions,
+  'teeth-diagram': (flags) => flags.canViewClinical,
+  'visit-history': (flags) => flags.canViewClinical
 };
 
 export function canAccessPatientDetailTab(
   tab: PatientDetailTab,
-  options: {
-    canViewInvoices: boolean;
-    canViewPrescriptions: boolean;
-    canViewClinical: boolean;
-  }
+  flags: PatientDetailTabAccessFlags
 ): boolean {
-  if (tab === 'invoices' && !options.canViewInvoices) {
-    return false;
-  }
-
-  if (
-    (tab === 'teeth-diagram' || tab === 'visit-history') &&
-    !options.canViewClinical
-  ) {
-    return false;
-  }
-
-  return tab !== 'prescriptions' || options.canViewPrescriptions;
+  return PATIENT_DETAIL_TAB_ACCESS[tab](flags);
 }
 
 export function resolvePatientDetailTabAfterPermissionChange(
   tab: PatientDetailTab,
-  options: {
-    canViewInvoices: boolean;
-    canViewPrescriptions: boolean;
-    canViewClinical: boolean;
-  }
+  flags: PatientDetailTabAccessFlags
 ): PatientDetailTab {
-  if (canAccessPatientDetailTab(tab, options)) {
-    return tab;
-  }
-
-  return DEFAULT_PATIENT_DETAIL_TAB;
+  return canAccessPatientDetailTab(tab, flags) ? tab : DEFAULT_PATIENT_DETAIL_TAB;
 }

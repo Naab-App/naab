@@ -1,35 +1,15 @@
-import { selectEndOfInputValue } from '@/utils/common/select-end-of-input-value';
 import { hasTouchScreenCapability } from '@/utils/common/touch-screen';
 
-interface AutoFocusTargetOptions extends FocusOptions {
-  selection?: 'all' | 'end';
-}
+type AutoFocusTargetOptions = FocusOptions & {
+  selection?: 'all';
+};
 
 export function canAutoFocus(): boolean {
-  if (typeof window === 'undefined') {
-    return true;
-  }
-
-  return !hasTouchScreenCapability();
+  return typeof window === 'undefined' || !hasTouchScreenCapability();
 }
 
 export function resolveAutoFocus(autoFocus: boolean): boolean {
   return autoFocus && canAutoFocus();
-}
-
-function selectAllTextValue(element: HTMLElement): void {
-  if (
-    !(element instanceof HTMLInputElement) &&
-    !(element instanceof HTMLTextAreaElement)
-  ) {
-    return;
-  }
-
-  try {
-    element.select();
-  } catch {
-    void 0;
-  }
 }
 
 export function focusAutoFocusTarget(
@@ -47,10 +27,16 @@ export function focusAutoFocusTarget(
     return false;
   }
 
-  if (selection === 'all') {
-    selectAllTextValue(element);
-  } else if (selection === 'end') {
-    selectEndOfInputValue(element);
+  if (
+    selection === 'all' &&
+    (element instanceof HTMLInputElement ||
+      element instanceof HTMLTextAreaElement)
+  ) {
+    try {
+      element.select();
+    } catch {
+      void 0;
+    }
   }
 
   return true;

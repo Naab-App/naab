@@ -8,8 +8,6 @@ import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import type { StaffContextResponse } from '@/lib/convex/data/staff/types';
 import { buildDashboardWarmupQuerySpecs } from '@/lib/convex/data/warmup/dashboard-warmup-specs';
 import {
-  type WarmupPrefetchResult,
-  type WarmupQuerySpec,
   areWarmupQuerySpecsCached,
   prefetchWarmupQuerySpecs
 } from '@/lib/convex/data/warmup/prefetch-query-specs';
@@ -19,10 +17,17 @@ import {
   ALL_BRANCH_STOCK_SCOPE_VALUE,
   useStockBranchScopeStore
 } from '@/stores/stock-branch-scope';
+import {
+  branchIdFromDashboardStockScopeKey,
+  resolveDashboardStockScopeKey
+} from '@/utils/pages/_app/dashboard/stock-overview-scope';
 import { hasPermission } from '@/utils/core/permissions/permission-evaluator';
 
 const HOUR_MS = 60 * 60 * 1000;
 const MINUTES_TO_MS = 60 * 1000;
+
+const activeClinicQuery = clinicQueries.active(undefined, true);
+const staffContextQuery = staffQueries.context(undefined, true);
 
 interface DashboardWarmupMarkerParts {
   userId: string;
@@ -48,10 +53,6 @@ function warnDashboardRouteData(message: string, error?: unknown): void {
   console.warn(`[dashboard-route-data] ${message}`);
 }
 
-function getLocalTimezoneOffsetMinutes(nowMs: number = Date.now()): number {
-  return new Date(nowMs).getTimezoneOffset();
-}
-
 function getLocalDayKey(nowMs: number, timezoneOffsetMinutes: number): string {
   const localNowMs = nowMs - timezoneOffsetMinutes * MINUTES_TO_MS;
   const localDate = new Date(localNowMs);
@@ -61,45 +62,6 @@ function getLocalDayKey(nowMs: number, timezoneOffsetMinutes: number): string {
     localDate.getUTCMonth(),
     localDate.getUTCDate()
   ].join('-');
-}
-
-function getHourBucketMs(nowMs: number = Date.now()): number {
-  return Math.floor(nowMs / HOUR_MS) * HOUR_MS;
-}
-
-function resolveStockBranchScope(
-  branches: readonly { id: string; isMain?: boolean | null }[],
-  stockBranchScopePreference: string
-): string | undefined {
-  if (branches.length === 1) {
-    return branches[0]?.id;
-  }
-
-  if (
-    stockBranchScopePreference !== ALL_BRANCH_STOCK_SCOPE_VALUE &&
-    branches.some((branch) => branch.id === stockBranchScopePreference)
-  ) {
-    return stockBranchScopePreference;
-  }
-
-  return undefined;
-}
-
-function resolveDashboardStockScopeKey(
-  branches: readonly { id: string; isMain?: boolean | null }[],
-  stockBranchScopePreference: string
-): string {
-  return (
-    resolveStockBranchScope(branches, stockBranchScopePreference) ??
-    ALL_BRANCH_STOCK_SCOPE_VALUE
-  );
-}
-
-function readStockBranchScopePreference(clinicId: string): string {
-  return (
-    useStockBranchScopeStore.getState().scopesByClinicId[clinicId] ??
-    ALL_BRANCH_STOCK_SCOPE_VALUE
-  );
 }
 
 function buildDashboardWarmupMarkerKey(
@@ -114,14 +76,6 @@ function buildDashboardWarmupMarkerKey(
   ].join(':');
 }
 
-function hasDashboardWarmupMarker(markerKey: string): boolean {
-  return activeDashboardWarmupMarkerKey === markerKey;
-}
-
-function setDashboardWarmupMarker(markerKey: string): void {
-  activeDashboardWarmupMarkerKey = markerKey;
-}
-
 export function resetDashboardRouteWarmup(): void {
   activeDashboardWarmupMarkerKey = null;
 }
@@ -131,14 +85,14 @@ async function fetchActiveClinic(
 ): Promise<ActiveClinicResponse | null> {
   try {
     return await queryClient.fetchQuery({
-      ...clinicQueries.active(undefined, true)
+      ...activeClinicQuery
     });
   } catch (error) {
     warnDashboardRouteData('active clinic fetch failed', error);
 
     return (
       queryClient.getQueryData<ActiveClinicResponse | null>(
-        clinicQueries.active(undefined, true).queryKey
+        activeClinicQuery.queryKey
       ) ?? null
     );
   }
@@ -149,13 +103,13 @@ async function fetchStaffContext(
 ): Promise<StaffContextResponse | undefined> {
   try {
     return await queryClient.fetchQuery({
-      ...staffQueries.context(undefined, true)
+      ...staffContextQuery
     });
   } catch (error) {
     warnDashboardRouteData('staff context fetch failed', error);
 
     return queryClient.getQueryData<StaffContextResponse>(
-      staffQueries.context(undefined, true).queryKey
+      staffContextQuery.queryKey
     );
   }
 }
@@ -164,9 +118,11 @@ async function fetchBranchCollection(
   queryClient: QueryClient,
   clinicId: string
 ): Promise<readonly BranchCollectionItem[]> {
+  const branchCollectionQuery = branchQueries.collection({ clinicId }, true);
+
   try {
     const branches = await queryClient.fetchQuery({
-      ...branchQueries.collection({ clinicId }, true)
+      ...branchCollectionQuery
     });
 
     return branches ?? [];
@@ -175,25 +131,10 @@ async function fetchBranchCollection(
 
     return (
       queryClient.getQueryData<BranchCollectionItem[]>(
-        branchQueries.collection({ clinicId }, true).queryKey
+        branchCollectionQuery.queryKey
       ) ?? []
     );
   }
-}
-
-async function prefetchDashboardQueries(
-  queryClient: QueryClient,
-  stockScopeKey: string,
-  timezoneOffsetMinutes: number
-): Promise<WarmupPrefetchResult> {
-  const branchId =
-    stockScopeKey === ALL_BRANCH_STOCK_SCOPE_VALUE ? undefined : stockScopeKey;
-  const specs = buildDashboardWarmupQuerySpecs({
-    timezoneOffsetMinutes,
-    branchId
-  }) as WarmupQuerySpec[];
-
-  return prefetchWarmupQuerySpecs(specs, queryClient);
 }
 
 export async function loadDashboardRouteData(
@@ -220,8 +161,10 @@ export async function loadDashboardRouteData(
   }
 
   const nowMs = Date.now();
-  const timezoneOffsetMinutes = getLocalTimezoneOffsetMinutes(nowMs);
-  const stockBranchScopePreference = readStockBranchScopePreference(clinicId);
+  const timezoneOffsetMinutes = new Date(nowMs).getTimezoneOffset();
+  const stockBranchScopePreference =
+    useStockBranchScopeStore.getState().scopesByClinicId[clinicId] ??
+    ALL_BRANCH_STOCK_SCOPE_VALUE;
 
   const staffContext = await fetchStaffContext(queryClient);
   const canReadBranches = hasPermission(
@@ -242,27 +185,21 @@ export async function loadDashboardRouteData(
     clinicId,
     stockScopeKey,
     localDayKey: getLocalDayKey(nowMs, timezoneOffsetMinutes),
-    hourBucketMs: getHourBucketMs(nowMs)
+    hourBucketMs: Math.floor(nowMs / HOUR_MS) * HOUR_MS
   });
 
-  const branchId =
-    stockScopeKey === ALL_BRANCH_STOCK_SCOPE_VALUE ? undefined : stockScopeKey;
   const dashboardSpecs = buildDashboardWarmupQuerySpecs({
     timezoneOffsetMinutes,
-    branchId
-  }) as WarmupQuerySpec[];
+    branchId: branchIdFromDashboardStockScopeKey(stockScopeKey)
+  });
 
   if (
-    hasDashboardWarmupMarker(markerKey) &&
+    activeDashboardWarmupMarkerKey === markerKey &&
     areWarmupQuerySpecsCached(dashboardSpecs, queryClient)
   ) {
     return;
   }
 
-  await prefetchDashboardQueries(
-    queryClient,
-    stockScopeKey,
-    timezoneOffsetMinutes
-  );
-  setDashboardWarmupMarker(markerKey);
+  await prefetchWarmupQuerySpecs(dashboardSpecs, queryClient);
+  activeDashboardWarmupMarkerKey = markerKey;
 }

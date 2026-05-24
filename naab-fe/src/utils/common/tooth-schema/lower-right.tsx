@@ -156,8 +156,5 @@ const TOOTH_SPECS = {
 } as const satisfies Record<number, ToothSvgSpec>;
 
 export function renderLowerRightToothSvg(params: RenderToothSvgParams) {
-  return renderToothSvgSpec(
-    params,
-    TOOTH_SPECS[params.tooth as keyof typeof TOOTH_SPECS]
-  );
+  return renderToothSvgSpec(params, TOOTH_SPECS[params.tooth]);
 }

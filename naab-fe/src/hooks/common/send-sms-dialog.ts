@@ -23,10 +23,9 @@ type SmsVisit = Pick<VisitListItem, 'id' | 'scheduledAt'>;
 
 const VARIABLE_TOKEN_REGEX = new RegExp(
   VARIABLE_TOKEN_PARSE_PATTERN.source,
-  VARIABLE_TOKEN_PARSE_PATTERN.flags
+  'g'
 );
 const MOCK_SMS_SEND_MS = 1600;
-const PREVIEW_END_EVENTS = ['blur', 'pointerup', 'pointercancel'] as const;
 
 function formatVisitDate(
   language: string,
@@ -49,14 +48,6 @@ function formatVisitDate(
   }
 }
 
-function getVisitTime(visit: SmsVisit): number | null {
-  if (!visit.scheduledAt) return null;
-
-  const time = new Date(visit.scheduledAt).getTime();
-
-  return Number.isNaN(time) ? null : time;
-}
-
 function getBoundaryVisit(
   visits: SmsVisit[],
   kind: 'upcoming' | 'last'
@@ -69,8 +60,10 @@ function getBoundaryVisit(
     : Number.NEGATIVE_INFINITY;
 
   for (const visit of visits) {
-    const time = getVisitTime(visit);
-    if (time === null) continue;
+    if (!visit.scheduledAt) continue;
+
+    const time = new Date(visit.scheduledAt).getTime();
+    if (Number.isNaN(time)) continue;
     if (upcoming ? time < now : time > now) continue;
     if (upcoming ? time < matchTime : time > matchTime) {
       match = visit;
@@ -85,7 +78,9 @@ function normalizeSmsPhone(phone: string): string {
   const trimmed = phone.trim();
   const digits = trimmed.replace(/\D/g, '');
 
-  return digits ? `${trimmed.startsWith('+') ? '+' : ''}${digits}` : '';
+  if (!digits) return '';
+
+  return trimmed.startsWith('+') ? `+${digits}` : digits;
 }
 
 function getSmsRecipients(
@@ -108,36 +103,23 @@ function resolveSmsMessage(
 ): string {
   const upcoming = getBoundaryVisit(options.visits, 'upcoming');
   const last = getBoundaryVisit(options.visits, 'last');
-  const fallbackVisit = upcoming ?? last;
 
-  return message.replace(
-    VARIABLE_TOKEN_REGEX,
-    (_token, variableId, metadata) => {
-      switch (variableId) {
-        case 'patient_name':
-          return options.patientName;
-        case 'clinic_name':
-          return options.clinicName;
-        case 'dentist_name':
-          return options.dentistName;
-        case 'current_date':
-          return formatVisitDate(options.language, new Date().toISOString());
-        case 'visit_date': {
-          const visit = metadata
-            ? options.visits.find((item) => item.id === metadata)
-            : fallbackVisit;
-
-          return formatVisitDate(options.language, visit?.scheduledAt);
-        }
-        case 'last_visit_date':
-          return formatVisitDate(options.language, last?.scheduledAt);
-        case 'next_visit_date':
-          return formatVisitDate(options.language, upcoming?.scheduledAt);
-        default:
-          return '';
-      }
+  return message.replace(VARIABLE_TOKEN_REGEX, (_token, variableId) => {
+    switch (variableId) {
+      case 'patient_name':
+        return options.patientName;
+      case 'clinic_name':
+        return options.clinicName;
+      case 'dentist_name':
+        return options.dentistName;
+      case 'last_visit_date':
+        return formatVisitDate(options.language, last?.scheduledAt);
+      case 'next_visit_date':
+        return formatVisitDate(options.language, upcoming?.scheduledAt);
+      default:
+        return '';
     }
-  );
+  });
 }
 
 function variableIcon(Icon: typeof UserIcon) {
@@ -151,29 +133,25 @@ export function useSendSmsDialog() {
   const [message, setMessage] = React.useState('');
   const [isSending, setIsSending] = React.useState(false);
   const [isPreviewing, setIsPreviewing] = React.useState(false);
-  const appliedDefaultRef = React.useRef<string | null>(null);
+  const wasOpenRef = React.useRef(false);
 
-  const defaultMessage = dialog.payload?.defaultMessage;
   const recipients = React.useMemo(
     () => getSmsRecipients(dialog.payload),
     [dialog.payload]
   );
   const isBulk = recipients.length > 1;
   const language = i18n.resolvedLanguage ?? i18n.language;
+  const defaultMessage = dialog.payload?.defaultMessage;
 
   React.useEffect(() => {
-    if (!dialog.isOpen) {
-      appliedDefaultRef.current = null;
+    const isOpen = dialog.isOpen;
 
-      return;
+    if (isOpen && !wasOpenRef.current) {
+      setMessage(defaultMessage ?? '');
     }
 
-    const messageToApply = defaultMessage ?? '';
-    if (appliedDefaultRef.current !== messageToApply) {
-      setMessage(messageToApply);
-      appliedDefaultRef.current = messageToApply;
-    }
-  }, [dialog.isOpen, defaultMessage]);
+    wasOpenRef.current = isOpen;
+  }, [defaultMessage, dialog.isOpen]);
 
   const patientId = isBulk ? '' : (recipients[0]?.patientId ?? '');
   const activeClinicQuery = clinicHooks.useGetActiveClinicSelection({
@@ -187,10 +165,7 @@ export function useSendSmsDialog() {
     { patientId, limit: 500 },
     { enabled: dialog.isOpen && !!patientId && !isBulk }
   );
-  const visits = React.useMemo(
-    () => visitsQuery.data?.data ?? [],
-    [visitsQuery.data?.data]
-  );
+  const visits = visitsQuery.data?.data ?? [];
   const previewMessage = React.useMemo(() => {
     const payload = dialog.payload;
     if (!payload) return '';
@@ -249,42 +224,37 @@ export function useSendSmsDialog() {
     setIsPreviewing(false);
   }, []);
 
-  const handleClose = React.useCallback(() => {
+  const closeDialog = React.useCallback(() => {
     dialog.close();
     resetUiState();
   }, [dialog, resetUiState]);
 
   const handleOpenChange = React.useCallback(
     (open: boolean) => {
-      if (!open) {
-        dialog.close();
-        resetUiState();
-      }
+      if (!open) closeDialog();
     },
-    [dialog, resetUiState]
+    [closeDialog]
   );
 
   const stopPreview = React.useCallback(() => setIsPreviewing(false), []);
-  const startPreview = React.useCallback(() => {
-    if (!isPreviewDisabled) setIsPreviewing(true);
-  }, [isPreviewDisabled]);
 
   const handlePreviewPointerDown = React.useCallback(
     (event: React.PointerEvent<HTMLButtonElement>) => {
       event.preventDefault();
-      startPreview();
+      event.currentTarget.setPointerCapture(event.pointerId);
+      if (!isPreviewDisabled) setIsPreviewing(true);
     },
-    [startPreview]
+    [isPreviewDisabled]
   );
 
   const handlePreviewKeyDown = React.useCallback(
     (event: React.KeyboardEvent<HTMLButtonElement>) => {
       if (!event.repeat && (event.key === 'Enter' || event.key === ' ')) {
         event.preventDefault();
-        startPreview();
+        if (!isPreviewDisabled) setIsPreviewing(true);
       }
     },
-    [startPreview]
+    [isPreviewDisabled]
   );
 
   const handlePreviewKeyUp = React.useCallback(
@@ -297,29 +267,10 @@ export function useSendSmsDialog() {
     [stopPreview]
   );
 
-  React.useEffect(() => {
-    if (!isPreviewing) return;
-
-    const handleEndPreview = () => setIsPreviewing(false);
-
-    for (const eventName of PREVIEW_END_EVENTS) {
-      window.addEventListener(eventName, handleEndPreview);
-    }
-
-    return () => {
-      for (const eventName of PREVIEW_END_EVENTS) {
-        window.removeEventListener(eventName, handleEndPreview);
-      }
-    };
-  }, [isPreviewing]);
-
   const handleSend = React.useCallback(() => {
-    if (isSending) return;
+    if (isSending || !dialog.payload) return;
 
-    const payload = dialog.payload;
-    if (!payload) return;
-
-    const phones = getSmsRecipients(payload)
+    const phones = recipients
       .map((recipient) =>
         normalizeSmsPhone(recipient.patientPhoneRaw ?? recipient.patientPhone)
       )
@@ -356,7 +307,7 @@ export function useSendSmsDialog() {
       );
       setIsSending(false);
     }, MOCK_SMS_SEND_MS);
-  }, [dialog, isBulk, isSending, previewMessage, t]);
+  }, [dialog, isBulk, isSending, previewMessage, recipients, t]);
 
   return {
     isOpen: dialog.isOpen,
@@ -370,7 +321,6 @@ export function useSendSmsDialog() {
     previewMessage,
     setMessage,
     variables,
-    handleClose,
     handleOpenChange,
     handlePreviewPointerDown,
     handlePreviewKeyDown,

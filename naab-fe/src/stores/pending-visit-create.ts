@@ -9,14 +9,13 @@ export interface PendingVisitCreateSelection {
 
 interface PendingVisitCreateState {
   selection: PendingVisitCreateSelection | null;
-  setSelection: (selection: PendingVisitCreateSelection) => void;
-  clearSelection: () => void;
+  setSelection: (selection: PendingVisitCreateSelection | null) => void;
 }
 
 export const usePendingVisitCreateStore = create<PendingVisitCreateState>()(
   (set) => ({
     selection: null,
-    setSelection: (selection) => set({ selection }),
-    clearSelection: () => setFieldIfChanged(set, 'selection', null)
+    setSelection: (selection) =>
+      setFieldIfChanged(set, 'selection', selection)
   })
 );

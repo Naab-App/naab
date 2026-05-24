@@ -1,6 +1,6 @@
-import { api } from "../../_generated/api";
+﻿import { api } from "../../_generated/api";
 import type { Id } from "../../_generated/dataModel";
-import type { FunctionReturnType } from "convex/server";
+import type { FunctionArgs, FunctionReference, FunctionReturnType } from "convex/server";
 import {
   getReservationsBranchesListParams,
   getReservationsPatientsListParams,
@@ -8,16 +8,14 @@ import {
   RESERVATIONS_WARMUP_DENTISTS_SUMMARY_LIMIT,
 } from "@naab/shared/warmup-reservations";
 import {
-  buildAllergyListParams,
   buildBranchListParams,
   buildFamilyListParams,
   buildInvoiceListParams,
-  buildMedicineListParams,
   buildPatientListParams,
   buildReportListParams,
-  buildStaffListParams,
   buildStockListParams,
   buildStockSourceListParams,
+  buildTablePageSourceParams,
   buildTreatmentListParams,
   getDashboardCashFlowParams,
   getDashboardTodayVisitsParams,
@@ -25,44 +23,48 @@ import {
   getVisitRangeForSearch,
   resolveStockBranchScope,
 } from "./defaults";
-import type { AppWarmupPath } from "./paths";
-import { WARMUP_PATH_SAVED_FILTER_FEATURE } from "./paths";
-import { WARMUP_QUERY_REF } from "./refs";
+import {
+  WARMUP_PATH_SAVED_FILTER_FEATURE,
+  type AppWarmupPath,
+} from "@naab/shared/warmup-paths";
+import type { WarmupQueryRef } from "./refs";
 import type { WarmupClientHints, WarmupEntry } from "./types";
 import { runWarmupQuery, type WarmupQueryRunner } from "./runner";
 
-async function warmSavedFiltersForFeature(
+type WarmupQuery = FunctionReference<"query", "public">;
+type WarmupRun = <Q extends WarmupQuery>(
+  ref: WarmupQueryRef,
+  query: Q,
+  args: FunctionArgs<Q>,
+) => Promise<void>;
+
+const ACTIVE_BRANCH_LIST_ARGS = { isActive: true } as const;
+
+function createWarmupRun(
   runner: WarmupQueryRunner,
   entries: WarmupEntry[],
-  feature: string,
-): Promise<void> {
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.savedFiltersList,
-    api.savedFilters.list,
-    { feature },
-  );
+): WarmupRun {
+  return (ref, query, args) =>
+    runWarmupQuery(runner, entries, ref, query, args);
 }
 
-async function collectDashboardStockOverviewArgs(
+async function loadActiveBranchPage(
   runner: WarmupQueryRunner,
-  hints?: WarmupClientHints,
-): Promise<{ branchId?: string }> {
-  try {
-    const branchList = (await runner.runQuery(api.branches.listPage, {
-      isActive: true,
-    })) as FunctionReturnType<typeof api.branches.listPage>;
-    const branches = branchList?.data ?? [];
-    const branchScope = resolveStockBranchScope(branches, hints);
-    if (branchScope) {
-      return { branchId: branchScope };
-    }
-  } catch {
-    return {};
-  }
+): Promise<FunctionReturnType<typeof api.branches.listPage>> {
+  return (await runner.runQuery(
+    api.branches.listPage,
+    ACTIVE_BRANCH_LIST_ARGS,
+  )) as FunctionReturnType<typeof api.branches.listPage>;
+}
 
-  return {};
+async function runListAndSource<Q extends WarmupQuery>(
+  run: WarmupRun,
+  ref: WarmupQueryRef,
+  query: Q,
+  listArgs: FunctionArgs<Q>,
+): Promise<void> {
+  await run(ref, query, listArgs);
+  await run(ref, query, buildTablePageSourceParams() as FunctionArgs<Q>);
 }
 
 async function collectDashboardEntries(
@@ -70,56 +72,41 @@ async function collectDashboardEntries(
   entries: WarmupEntry[],
   hints?: WarmupClientHints,
 ): Promise<void> {
+  const run = createWarmupRun(runner, entries);
   const nowMs = Date.now();
-  const timezoneOffsetMinutes =
-    hints?.timezoneOffsetMinutes ?? new Date(nowMs).getTimezoneOffset();
-  const stockOverviewArgs = await collectDashboardStockOverviewArgs(
-    runner,
-    hints,
-  );
+  let stockOverviewArgs: { branchId?: string } = {};
+  try {
+    const branchPage = await loadActiveBranchPage(runner);
+    const branchScope = resolveStockBranchScope(branchPage?.data ?? [], hints);
+    if (branchScope) {
+      stockOverviewArgs = { branchId: branchScope };
+    }
+  } catch {
+    // Stock overview can warm without branch scope.
+  }
 
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.dashboardKpiStats,
-    api.dashboard.getKpiStats,
-    {},
-  );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.dashboardCashFlow,
+  await run("dashboard:getKpiStats", api.dashboard.getKpiStats, {});
+  await run(
+    "dashboard:getCashFlow",
     api.dashboard.getCashFlow,
     getDashboardCashFlowParams(nowMs),
   );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.dashboardPopularTreatments,
+  await run(
+    "dashboard:getPopularTreatments",
     api.dashboard.getPopularTreatments,
     {},
   );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.dashboardStockOverview,
+  await run(
+    "dashboard:getStockOverviewForActiveClinic",
     api.dashboard.getStockOverviewForActiveClinic,
     stockOverviewArgs,
   );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.dashboardTodayVisits,
+  await run(
+    "dashboard:getTodayVisits",
     api.dashboard.getTodayVisits,
     getDashboardTodayVisitsParams(nowMs, hints),
   );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.dashboardPatients,
-    api.dashboard.listPatients,
-    {},
-  );
+  await run("dashboard:listPatients", api.dashboard.listPatients, {});
 }
 
 async function collectStockEntries(
@@ -127,34 +114,21 @@ async function collectStockEntries(
   entries: WarmupEntry[],
   hints?: WarmupClientHints,
 ): Promise<void> {
-  const branchListArgs = { isActive: true };
-  const branchList = (await runner.runQuery(
-    api.branches.listPage,
-    branchListArgs,
-  )) as FunctionReturnType<typeof api.branches.listPage>;
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.branchesListPage,
-    api.branches.listPage,
-    branchListArgs,
-  );
-
-  const branches = branchList?.data ?? [];
-  const branchScope = resolveStockBranchScope(branches, hints);
-  const stockListArgs = buildStockListParams(branchScope);
-
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.stockItemsListPageForActiveClinic,
+  const run = createWarmupRun(runner, entries);
+  const branchPage = await loadActiveBranchPage(runner);
+  entries.push({
+    ref: "branches:listPage",
+    args: ACTIVE_BRANCH_LIST_ARGS,
+    data: branchPage,
+  });
+  const branchScope = resolveStockBranchScope(branchPage?.data ?? [], hints);
+  await run(
+    "stockItems:listPageForActiveClinic",
     api.stockItems.listPageForActiveClinic,
-    stockListArgs,
+    buildStockListParams(branchScope),
   );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.stockItemsListPageForActiveClinic,
+  await run(
+    "stockItems:listPageForActiveClinic",
     api.stockItems.listPageForActiveClinic,
     buildStockSourceListParams(branchScope),
   );
@@ -164,92 +138,20 @@ async function collectSettingsEntries(
   runner: WarmupQueryRunner,
   entries: WarmupEntry[],
 ): Promise<void> {
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.settingsBackendVersion,
-    api.settings.getBackendVersion,
-    {},
-  );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.branchesList,
-    api.branches.list,
-    {},
-  );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.accountDeletionEligibleOwners,
+  const run = createWarmupRun(runner, entries);
+  await run("settings:getBackendVersion", api.settings.getBackendVersion, {});
+  await run("branches:list", api.branches.list, {});
+  await run(
+    "accountDeletion:getEligibleOwners",
     api.accountDeletion.getEligibleOwners,
     {},
   );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.subscriptionsForActiveClinic,
+  await run(
+    "subscriptions:getForActiveClinic",
     api.subscriptions.getForActiveClinic,
     {},
   );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.subscriptionsPlans,
-    api.subscriptions.getPlans,
-    {},
-  );
-}
-
-async function collectMedicineEntries(
-  runner: WarmupQueryRunner,
-  entries: WarmupEntry[],
-  clinicId: Id<"clinics">,
-): Promise<void> {
-  const listArgs = buildMedicineListParams(clinicId);
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.medicinesList,
-    api.medicines.list,
-    listArgs,
-  );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.medicinesList,
-    api.medicines.list,
-    { clinicId },
-  );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.medicinesListSuggestions,
-    api.medicines.listSuggestions,
-    { clinicId },
-  );
-}
-
-async function collectAllergyEntries(
-  runner: WarmupQueryRunner,
-  entries: WarmupEntry[],
-  clinicId: Id<"clinics">,
-): Promise<void> {
-  const listArgs = buildAllergyListParams(clinicId);
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.allergiesList,
-    api.allergies.list,
-    listArgs,
-  );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.allergiesList,
-    api.allergies.list,
-    { clinicId },
-  );
+  await run("subscriptions:getPlans", api.subscriptions.getPlans, {});
 }
 
 async function collectReservationsWarmupEntries(
@@ -258,45 +160,29 @@ async function collectReservationsWarmupEntries(
   nowMs: number,
   dentistId: Id<"dentists"> | null,
 ): Promise<void> {
-  const visitRange = getVisitRangeForSearch(nowMs);
-  const dentistsSummaryArgs = {
+  const run = createWarmupRun(runner, entries);
+  await run(
+    "visits:listDetailed",
+    api.visits.listDetailed,
+    getVisitRangeForSearch(nowMs),
+  );
+  await run("dentists:summary", api.dentists.summary, {
     page: 1,
     limit: RESERVATIONS_WARMUP_DENTISTS_SUMMARY_LIMIT,
     ...(dentistId ? { mustInclude: dentistId } : {}),
-  };
-
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.visitsListDetailed,
-    api.visits.listDetailed,
-    visitRange,
-  );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.dentistsSummary,
-    api.dentists.summary,
-    dentistsSummaryArgs,
-  );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.patientsList,
+  });
+  await run(
+    "patients:list",
     api.patients.list,
     getReservationsPatientsListParams(),
   );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.patientsGetSummary,
+  await run(
+    "patients:getSummary",
     api.patients.getSummary,
     getReservationsPatientsSummaryParams(),
   );
-  await runWarmupQuery(
-    runner,
-    entries,
-    WARMUP_QUERY_REF.branchesListPage,
+  await run(
+    "branches:listPage",
     api.branches.listPage,
     getReservationsBranchesListParams(),
   );
@@ -310,26 +196,21 @@ export async function collectAppWarmupEntriesForPath(
   dentistId: Id<"dentists"> | null = null,
 ): Promise<WarmupEntry[]> {
   const entries: WarmupEntry[] = [];
+  const run = createWarmupRun(runner, entries);
   const nowMs = Date.now();
-  const timezoneOffsetMinutes =
-    hints?.timezoneOffsetMinutes ?? new Date(nowMs).getTimezoneOffset();
 
   switch (path) {
     case "/":
     case "/dashboard":
       await collectDashboardEntries(runner, entries, hints);
       break;
-    case "/patients": {
-      const listArgs = buildPatientListParams(nowMs);
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.patientsList,
+    case "/patients":
+      await run(
+        "patients:list",
         api.patients.list,
-        listArgs,
+        buildPatientListParams(nowMs),
       );
       break;
-    }
     case "/reservations":
       await collectReservationsWarmupEntries(
         runner,
@@ -339,24 +220,16 @@ export async function collectAppWarmupEntriesForPath(
       );
       break;
     case "/sales": {
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.invoicesListDetailedPage,
+      const timezoneOffsetMinutes =
+        hints?.timezoneOffsetMinutes ?? new Date(nowMs).getTimezoneOffset();
+      await runListAndSource(
+        run,
+        "invoices:listDetailedPage",
         api.invoices.listDetailedPage,
         buildInvoiceListParams(),
       );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.invoicesListDetailedPage,
-        api.invoices.listDetailedPage,
-        { limit: 1 },
-      );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.dashboardSalesStats,
+      await run(
+        "dashboard:getSalesStats",
         api.dashboard.getSalesStats,
         getSalesStatsQueryParams(nowMs, timezoneOffsetMinutes),
       );
@@ -366,163 +239,93 @@ export async function collectAppWarmupEntriesForPath(
       await collectStockEntries(runner, entries, hints);
       break;
     case "/stock/new":
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.branchesListPage,
-        api.branches.listPage,
-        {},
-      );
+      await run("branches:listPage", api.branches.listPage, {});
       break;
-    case "/families": {
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.familiesList,
-        api.families.list,
-        buildFamilyListParams(),
-      );
+    case "/families":
+      await run("families:list", api.families.list, buildFamilyListParams());
       break;
-    }
-    case "/branches": {
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.branchesListPage,
+    case "/branches":
+      await run(
+        "branches:listPage",
         api.branches.listPage,
         buildBranchListParams(),
       );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.branchesList,
-        api.branches.list,
-        {},
-      );
+      await run("branches:list", api.branches.list, {});
       break;
-    }
     case "/schedule": {
       const visitRange = getVisitRangeForSearch(nowMs);
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.branchesListPage,
+      await run(
+        "branches:listPage",
         api.branches.listPage,
-        { isActive: true },
+        ACTIVE_BRANCH_LIST_ARGS,
       );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.visitsListDetailed,
-        api.visits.listDetailed,
-        visitRange,
-      );
+      await run("visits:listDetailed", api.visits.listDetailed, visitRange);
       break;
     }
-    case "/staff": {
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.clinicMembersList,
-        api.clinicMembers.list,
-        buildStaffListParams(),
-      );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.clinicMembersList,
-        api.clinicMembers.list,
-        {},
-      );
+    case "/staff":
+      await run("clinicMembers:list", api.clinicMembers.list, {});
       break;
-    }
-    case "/clinic": {
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.clinicOverviewDentistInformation,
+    case "/clinic":
+      await run(
+        "clinicOverview:getDentistInformation",
         api.clinicOverview.getDentistInformation,
         {},
       );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.clinicOverviewFinancialSummary,
+      await run(
+        "clinicOverview:getFinancialSummary",
         api.clinicOverview.getFinancialSummary,
         {},
       );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.clinicOverviewFinancialExpenses,
+      await run(
+        "clinicOverview:listFinancialExpenses",
         api.clinicOverview.listFinancialExpenses,
-        { limit: 1 },
+        buildTablePageSourceParams(),
       );
       break;
-    }
-    case "/treasury": {
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.treasurySummary,
-        api.treasury.getSummary,
-        {},
-      );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.treasurySummary,
-        api.treasury.getSummary,
-        {},
-      );
+    case "/treasury":
+      await run("treasury:getSummary", api.treasury.getSummary, {});
       break;
-    }
-    case "/reports": {
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.exportsList,
+    case "/reports":
+      await runListAndSource(
+        run,
+        "exports:list",
         api.exports.list,
         buildReportListParams(),
       );
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.exportsList,
-        api.exports.list,
-        { limit: 1 },
-      );
       break;
-    }
-    case "/treatments": {
-      await runWarmupQuery(
-        runner,
-        entries,
-        WARMUP_QUERY_REF.treatmentsListPage,
+    case "/treatments":
+      await run(
+        "treatments:listPage",
         api.treatments.listPage,
         buildTreatmentListParams(),
       );
       break;
-    }
-    case "/medicines":
-      await collectMedicineEntries(runner, entries, clinicId);
+    case "/medicines": {
+      const clinicArgs = { clinicId };
+      await run("medicines:list", api.medicines.list, clinicArgs);
+      await run(
+        "medicines:listSuggestions",
+        api.medicines.listSuggestions,
+        clinicArgs,
+      );
       break;
+    }
     case "/allergies":
-      await collectAllergyEntries(runner, entries, clinicId);
+      await run("allergies:list", api.allergies.list, { clinicId });
       break;
     case "/settings":
       await collectSettingsEntries(runner, entries);
       break;
     case "/profile":
       break;
-    default:
-      break;
   }
 
   const savedFilterFeature = WARMUP_PATH_SAVED_FILTER_FEATURE[path];
   if (savedFilterFeature) {
     try {
-      await warmSavedFiltersForFeature(runner, entries, savedFilterFeature);
+      await run("savedFilters:list", api.savedFilters.list, {
+        feature: savedFilterFeature,
+      });
     } catch {
       // Nested runQuery can fail in some contexts; table data warmup still applies.
     }

@@ -1,4 +1,4 @@
-import { type ReactNode, useMemo } from 'react';
+import { useMemo } from 'react';
 import type { DentistEarning } from '@/lib/convex/data/treasury';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
@@ -9,10 +9,11 @@ interface DentistEarningsColumnsPropsHook {
   translationPrefix: string;
   earningsAlign?: 'start' | 'end';
 }
-const centerMeta = { align: 'center' as const };
-const secondary = (value: ReactNode) => (
-  <span className="text-text-secondary">{value}</span>
-);
+
+const CENTER_COLUMNS = [
+  { key: 'commissionRate', column: 'rate', size: 100, suffix: '%' },
+  { key: 'procedureCount', column: 'procedures', size: 120, suffix: '' }
+] as const;
 
 export function useDentistEarningsColumns(
   props: DentistEarningsColumnsPropsHook
@@ -33,20 +34,18 @@ export function useDentistEarningsColumns(
           </TruncateText>
         )
       },
-      {
-        accessorKey: 'commissionRate',
-        header: t(`${prefix}.columns.rate`),
-        size: 100,
-        meta: { ...centerMeta, filterType: 'number' },
-        cell: (info) => secondary(`${info.getValue<number>()}%`)
-      },
-      {
-        accessorKey: 'procedureCount',
-        header: t(`${prefix}.columns.procedures`),
-        size: 120,
-        meta: { ...centerMeta, filterType: 'number' },
-        cell: (info) => secondary(info.getValue<number>())
-      },
+      ...CENTER_COLUMNS.map(({ key, column, size, suffix }) => ({
+        accessorKey: key,
+        header: t(`${prefix}.columns.${column}`),
+        size,
+        meta: { align: 'center' as const, filterType: 'number' as const },
+        cell: (info) => (
+          <span className="text-text-secondary">
+            {info.getValue<number>()}
+            {suffix}
+          </span>
+        )
+      })),
       {
         accessorKey: 'totalEarnings',
         header: t(`${prefix}.columns.earnings`),

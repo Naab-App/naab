@@ -8,19 +8,17 @@ const getSecondsRemaining = (resendAt: Date | null) =>
 export function useOtpResendCooldownSeconds(
   resendAvailableAt: Date | null
 ): number {
-  const [secondsRemaining, setSecondsRemaining] = useState(() =>
-    getSecondsRemaining(resendAvailableAt)
-  );
+  const [, setTick] = useState(0);
 
   useEffect(() => {
-    const sync = () =>
-      setSecondsRemaining(getSecondsRemaining(resendAvailableAt));
-    sync();
     if (!resendAvailableAt) return;
-    const intervalId = window.setInterval(sync, 1000);
+    const intervalId = window.setInterval(
+      () => setTick((tick) => tick + 1),
+      1000
+    );
 
     return () => window.clearInterval(intervalId);
   }, [resendAvailableAt]);
 
-  return secondsRemaining;
+  return getSecondsRemaining(resendAvailableAt);
 }

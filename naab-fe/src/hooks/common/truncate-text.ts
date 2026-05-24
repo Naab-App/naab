@@ -1,6 +1,5 @@
 import {
   type ReactNode,
-  type RefObject,
   useCallback,
   useEffect,
   useRef,
@@ -42,6 +41,9 @@ export function useTruncateText(options: UseTruncateTextOptions) {
     setTitle((previous) => (previous === nextTitle ? previous : nextTitle));
   }, [options.title]);
 
+  const syncRef = useRef(sync);
+  syncRef.current = sync;
+
   const schedule = useCallback(() => {
     if (rafId.current !== null) {
       return;
@@ -49,9 +51,9 @@ export function useTruncateText(options: UseTruncateTextOptions) {
 
     rafId.current = requestAnimationFrame(() => {
       rafId.current = null;
-      sync();
+      syncRef.current();
     });
-  }, [sync]);
+  }, []);
 
   useEffect(() => {
     sync();
@@ -63,11 +65,8 @@ export function useTruncateText(options: UseTruncateTextOptions) {
       return;
     }
 
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined'
-        ? new ResizeObserver(schedule)
-        : null;
-    resizeObserver?.observe(element);
+    const resizeObserver = new ResizeObserver(schedule);
+    resizeObserver.observe(element);
 
     const mutationObserver = new MutationObserver(schedule);
     mutationObserver.observe(element, {
@@ -77,16 +76,17 @@ export function useTruncateText(options: UseTruncateTextOptions) {
     });
 
     return () => {
-      resizeObserver?.disconnect();
+      resizeObserver.disconnect();
       mutationObserver.disconnect();
       if (rafId.current !== null) {
         cancelAnimationFrame(rafId.current);
+        rafId.current = null;
       }
     };
-  }, [options.children, schedule, sync]);
+  }, [schedule]);
 
   return {
-    elementRef: elementRef as RefObject<HTMLElement | null>,
+    elementRef,
     title
   };
 }

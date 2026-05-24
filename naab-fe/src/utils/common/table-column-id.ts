@@ -1,27 +1,25 @@
 import type { ColumnDef } from '@tanstack/react-table';
 
+function readStringColumnField<TData, TValue>(
+  column: ColumnDef<TData, TValue>,
+  field: 'accessorKey' | 'id'
+): string | undefined {
+  const value = column[field];
+  return typeof value === 'string' ? value : undefined;
+}
+
 export function getTableColumnAccessorKey<TData, TValue>(
   column: ColumnDef<TData, TValue>
 ): string | undefined {
-  if ('accessorKey' in column && typeof column.accessorKey === 'string') {
-    return column.accessorKey;
-  }
-
-  return undefined;
+  return readStringColumnField(column, 'accessorKey');
 }
 
 export function getTableColumnId<TData, TValue>(
   column: ColumnDef<TData, TValue>
 ): string | undefined {
-  const accessorKey = getTableColumnAccessorKey(column);
-  if (accessorKey) {
-    return accessorKey;
-  }
-  if ('id' in column && typeof column.id === 'string') {
-    return column.id;
-  }
-
-  return undefined;
+  return (
+    getTableColumnAccessorKey(column) ?? readStringColumnField(column, 'id')
+  );
 }
 
 export function getTableColumnIdOrEmpty<TData, TValue>(

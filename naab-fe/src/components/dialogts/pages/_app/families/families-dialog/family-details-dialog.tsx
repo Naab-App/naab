@@ -40,7 +40,11 @@ import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/debounce';
 import { usePermissions } from '@/hooks/common/permissions';
-import { FAMILY_ASSIGN_MEMBERS_PICKER_PAGE_SIZE } from '@/hooks/pages/_app/families/family-assign-members-dialog-prefetch';
+import {
+  familyAssignMembersEligiblePatientCountListParams,
+  familyAssignMembersPatientCountListParams,
+  familyAssignMembersPickerPageListParams
+} from '@/hooks/pages/_app/families/family-assign-members-dialog-queries';
 import { cn } from '@/utils/common/cn';
 
 interface FamilyDetailsDialogProps {
@@ -135,14 +139,11 @@ export function FamilyDetailsDialog(props: FamilyDetailsDialogProps) {
   const patientPageQueries = useQueries({
     queries: pageNumbers.map((page) =>
       patientQueries.list(
-        {
+        familyAssignMembersPickerPageListParams(
+          props.familyId,
           page,
-          limit: FAMILY_ASSIGN_MEMBERS_PICKER_PAGE_SIZE,
-          search: normalizedPatientSearch,
-          excludeFamilyId: props.familyId ?? undefined,
-          sortBy: 'fullName',
-          sortOrder: 'asc'
-        },
+          normalizedPatientSearch
+        ),
         isPatientListEnabled
       )
     )

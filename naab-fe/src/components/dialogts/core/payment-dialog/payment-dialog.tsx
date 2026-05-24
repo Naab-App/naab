@@ -6,7 +6,7 @@ import { CashPaymentStep } from '@/components/dialogts/core/payment-dialog/cash-
 import { InvoiceSummaryStep } from '@/components/dialogts/core/payment-dialog/invoice-summary-step';
 import { PaymentSuccessStep } from '@/components/dialogts/core/payment-dialog/payment-success-step';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
-import { invoiceNumberOrDash } from '@/utils/common/format-invoice-display';
+import { invoiceNumberOrDash } from '@naab/shared/invoice-display';
 
 interface PaymentDialogProps {
   paymentDialog: UsePaymentDialogHook;

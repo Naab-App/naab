@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { DataTableAction } from '@/@types/common/data-table';
 import type { Icon } from '@phosphor-icons/react';
 import { MagnifyingGlassIcon } from '@phosphor-icons/react';
@@ -68,52 +68,57 @@ type DataTableActionBarProps<TData> =
 function resolveDataTableActionBarProps<TData>(
   props: DataTableActionBarProps<TData>
 ) {
+  const hideSearch =
+    props.hideSearch ??
+    ('dataTablePage' in props ? props.dataTablePage.hideSearch : undefined) ??
+    false;
+
   if ('dataTablePage' in props) {
+    const page = props.dataTablePage;
+
     return {
       hideEntries: props.hideEntries,
       mobileSearchMode: props.mobileSearchMode,
       alwaysVisibleSearch: props.alwaysVisibleSearch,
-      hideSearch: props.hideSearch ?? props.dataTablePage.hideSearch ?? false,
-      dataTable: props.dataTablePage.dataTable,
-      action: props.dataTablePage.action,
-      entriesKey: props.dataTablePage.labels?.entriesKey,
-      entriesIcon: props.dataTablePage.labels?.entriesIcon,
-      searchPlaceholder: props.dataTablePage.labels?.searchPlaceholder,
-      onSearchChange: props.dataTablePage.onSearchChange,
-      customFilter: props.dataTablePage.customFilter,
-      columnSettings: props.dataTablePage.columnSettings,
-      advancedFilters: props.dataTablePage.advancedFilters,
-      selectionActions: props.dataTablePage.selectionActions,
-      isLoading: props.dataTablePage.showLoading,
-      isFetching: props.dataTablePage.isLoading
+      hideSearch,
+      dataTable: page.dataTable,
+      action: page.action,
+      entriesKey: page.labels?.entriesKey,
+      entriesIcon: page.labels?.entriesIcon,
+      searchPlaceholder: page.labels?.searchPlaceholder,
+      onSearchChange: page.onSearchChange,
+      customFilter: page.customFilter,
+      columnSettings: page.columnSettings,
+      advancedFilters: page.advancedFilters,
+      selectionActions: page.selectionActions,
+      isLoading: page.showLoading,
+      isFetching: page.isLoading
     };
   }
 
-  return {
-    ...props,
-    hideSearch: props.hideSearch ?? false
-  };
+  return { ...props, hideSearch };
 }
 
 export function DataTableActionBar<TData>(
   props: DataTableActionBarProps<TData>
 ) {
-  const p = resolveDataTableActionBarProps(props);
-  const hideSearch = p.hideSearch;
+  const resolved = resolveDataTableActionBarProps(props);
   const { t } = useTranslation();
   const { isMobile } = useBreakpoint();
   const permissions = usePermissions();
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isSearchDrawerOpen, setIsSearchDrawerOpen] = useState(false);
-  const [inputValue, setInputValue] = useState(p.dataTable.searchQuery);
-  const previousSearchQueryRef = useRef(p.dataTable.searchQuery);
+  const [inputValue, setInputValue] = useState(resolved.dataTable.searchQuery);
+  const previousSearchQueryRef = useRef(resolved.dataTable.searchQuery);
   const inputRef = useRef<HTMLInputElement>(null);
-  const mobileSearchMode = p.mobileSearchMode ?? 'drawer';
+  const mobileSearchMode = resolved.mobileSearchMode ?? 'drawer';
   const isMobileDrawerSearch = isMobile && mobileSearchMode === 'drawer';
+  const placeholder =
+    resolved.searchPlaceholder ?? t('common.dataTable.searchPlaceholder');
 
   const applySearch = (value: string) => {
-    p.dataTable.setSearchQuery(value);
-    p.onSearchChange?.(value);
+    resolved.dataTable.setSearchQuery(value);
+    resolved.onSearchChange?.(value);
   };
 
   const debouncer = useDebouncer(
@@ -124,21 +129,14 @@ export function DataTableActionBar<TData>(
     () => null
   );
 
-  const entriesKey = p.entriesKey ?? 'common.dataTable.entries';
-  const placeholder =
-    p.searchPlaceholder ?? t('common.dataTable.searchPlaceholder');
-
   useEffect(() => {
-    if (
-      p.dataTable.searchQuery === '' &&
-      previousSearchQueryRef.current !== p.dataTable.searchQuery
-    ) {
+    const query = resolved.dataTable.searchQuery;
+    if (query === '' && previousSearchQueryRef.current !== '') {
       debouncer.cancel();
     }
-
-    previousSearchQueryRef.current = p.dataTable.searchQuery;
-    setInputValue(p.dataTable.searchQuery);
-  }, [debouncer, p.dataTable.searchQuery]);
+    previousSearchQueryRef.current = query;
+    setInputValue(query);
+  }, [debouncer, resolved.dataTable.searchQuery]);
 
   const handleToggleSearch = () => {
     if (isSearchOpen) {
@@ -146,20 +144,24 @@ export function DataTableActionBar<TData>(
       setIsSearchOpen(false);
       setInputValue('');
       applySearch('');
-    } else {
-      setIsSearchOpen(true);
+      return;
     }
+    setIsSearchOpen(true);
   };
 
-  const handleOpenSearchDrawer = () => {
-    setInputValue(p.dataTable.searchQuery);
-    setIsSearchDrawerOpen(true);
+  const handleSearchButtonClick = () => {
+    if (isMobileDrawerSearch) {
+      setInputValue(resolved.dataTable.searchQuery);
+      setIsSearchDrawerOpen(true);
+      return;
+    }
+    handleToggleSearch();
   };
 
   const handleSearchDrawerOpenChange = (open: boolean) => {
     setIsSearchDrawerOpen(open);
     if (!open) {
-      setInputValue(p.dataTable.searchQuery);
+      setInputValue(resolved.dataTable.searchQuery);
     }
   };
 
@@ -173,38 +175,34 @@ export function DataTableActionBar<TData>(
   const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const value = event.target.value;
     setInputValue(value);
-    if (isMobileDrawerSearch) return;
-    debouncer.maybeExecute(value);
+    if (!isMobileDrawerSearch) {
+      debouncer.maybeExecute(value);
+    }
   };
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
     if (event.key !== 'Escape' || !isMobile) return;
-
     if (isMobileDrawerSearch && isSearchDrawerOpen) {
       setIsSearchDrawerOpen(false);
-
       return;
     }
-
     if (isSearchOpen) {
       handleToggleSearch();
     }
   };
 
-  const focusSearchRef = useRef<() => void>(() => void 0);
-  focusSearchRef.current = () => {
+  const focusSearch = useCallback(() => {
     if (isMobileDrawerSearch) {
-      handleOpenSearchDrawer();
-
+      setInputValue(resolved.dataTable.searchQuery);
+      setIsSearchDrawerOpen(true);
       return;
     }
-
     if (isMobile && !isSearchOpen) {
       setIsSearchOpen(true);
-    } else {
-      focusAutoFocusTarget(inputRef.current);
+      return;
     }
-  };
+    focusAutoFocusTarget(inputRef.current);
+  }, [isMobile, isMobileDrawerSearch, isSearchOpen, resolved.dataTable.searchQuery]);
 
   const setFocusSearch = usePageCapabilitiesStore(
     (state) => state.setDataTableFocusSearch
@@ -214,149 +212,144 @@ export function DataTableActionBar<TData>(
   );
 
   useEffect(() => {
-    if (hideSearch) {
+    if (resolved.hideSearch) {
       clearFocusSearch();
-
       return undefined;
     }
-
-    setFocusSearch(() => focusSearchRef.current());
-
+    setFocusSearch(focusSearch);
     return clearFocusSearch;
-  }, [hideSearch, setFocusSearch, clearFocusSearch]);
+  }, [resolved.hideSearch, focusSearch, setFocusSearch, clearFocusSearch]);
 
   useEffect(() => {
     if (!isMobile || (!isSearchOpen && !isSearchDrawerOpen)) return;
     if (isMobileDrawerSearch && isSearchDrawerOpen) return;
-
     const animationFrameId = window.requestAnimationFrame(() => {
       focusAutoFocusTarget(inputRef.current);
     });
-
     return () => {
       window.cancelAnimationFrame(animationFrameId);
     };
   }, [isMobile, isMobileDrawerSearch, isSearchDrawerOpen, isSearchOpen]);
 
   const shouldShowInlineSearchInput =
-    p.alwaysVisibleSearch ||
+    resolved.alwaysVisibleSearch ||
     !isMobile ||
-    (isMobile && mobileSearchMode === 'inline' && isSearchOpen);
-  const handleSearchButtonClick = isMobileDrawerSearch
-    ? handleOpenSearchDrawer
-    : handleToggleSearch;
+    (mobileSearchMode === 'inline' && isSearchOpen);
   const mouseImmediatePress = useMouseImmediatePress();
-  const searchOpenPress = mouseImmediatePress.bindPress((_event) =>
-    handleSearchButtonClick()
-  );
-  const shouldShowAction =
-    !p.action?.permission ||
-    (permissions.isPermissionsReady &&
-      permissions.canAccess(p.action.permission));
+  const searchOpenPress = mouseImmediatePress.bindPress(() => {
+    handleSearchButtonClick();
+  });
+  const canShowAction =
+    resolved.action &&
+    (!resolved.action.permission ||
+      (permissions.isPermissionsReady &&
+        permissions.canAccess(resolved.action.permission)));
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <div className="flex flex-row items-center justify-between gap-2 md:gap-3">
-          {!p.hideEntries && (
-            <EntriesCounter
-              totalRows={p.dataTable.totalRows}
-              entriesKey={entriesKey}
-              entriesIcon={p.entriesIcon}
-              isLoading={p.isLoading}
-              isFetching={p.isFetching}
-            />
-          )}
-          <DynamicPopover>
-            <div
-              className={cn(
-                'flex items-center gap-2 md:gap-3',
-                p.hideEntries && 'min-w-0 flex-1'
-              )}
-            >
-              {p.selectionActions}
-              {!hideSearch &&
-                (shouldShowInlineSearchInput ? (
-                  <Input
-                    ref={inputRef}
-                    value={inputValue}
-                    onChange={handleInputChange}
-                    onKeyDown={handleKeyDown}
-                    size="lg"
-                    prefixIcon={
-                      <MagnifyingGlassIcon
-                        className="size-4 text-text-secondary"
-                        weight="regular"
-                      />
-                    }
-                    placeholder={placeholder}
-                    className={cn(
-                      'min-w-0',
-                      !p.alwaysVisibleSearch && !isMobile && !p.hideEntries
-                        ? 'w-64 shrink-0'
-                        : 'flex-1'
-                    )}
+      <div className="flex flex-row items-center justify-between gap-2 md:gap-3">
+        {!resolved.hideEntries && (
+          <EntriesCounter
+            totalRows={resolved.dataTable.totalRows}
+            entriesKey={resolved.entriesKey ?? 'common.dataTable.entries'}
+            entriesIcon={resolved.entriesIcon}
+            isLoading={resolved.isLoading}
+            isFetching={resolved.isFetching}
+          />
+        )}
+        <DynamicPopover>
+          <div
+            className={cn(
+              'flex items-center gap-2 md:gap-3',
+              resolved.hideEntries && 'min-w-0 flex-1'
+            )}
+          >
+            {resolved.selectionActions}
+            {!resolved.hideSearch &&
+              (shouldShowInlineSearchInput ? (
+                <Input
+                  ref={inputRef}
+                  value={inputValue}
+                  onChange={handleInputChange}
+                  onKeyDown={handleKeyDown}
+                  size="lg"
+                  prefixIcon={
+                    <MagnifyingGlassIcon
+                      className="size-4 text-text-secondary"
+                      weight="regular"
+                    />
+                  }
+                  placeholder={placeholder}
+                  className={cn(
+                    'min-w-0',
+                    !resolved.alwaysVisibleSearch &&
+                      !isMobile &&
+                      !resolved.hideEntries
+                      ? 'w-64 shrink-0'
+                      : 'flex-1'
+                  )}
+                />
+              ) : (
+                <IconButton
+                  variant="outline"
+                  size="equal"
+                  className="relative max-md:px-3 transition-colors size-10"
+                  icon={MagnifyingGlassIcon}
+                  iconProps={{ weight: 'regular', className: 'size-4.5' }}
+                  tooltip={t('common.dataTable.search')}
+                  onPointerDown={searchOpenPress.onPointerDown}
+                  onPointerUp={searchOpenPress.onPointerUp}
+                  onPointerCancel={searchOpenPress.onPointerCancel}
+                  onClick={searchOpenPress.onClick}
+                />
+              ))}
+            {resolved.customFilter}
+            {(resolved.advancedFilters || resolved.columnSettings) && (
+              <IconButtonTooltipGroup
+                openDelay={HEADER_ACTION_TOOLTIP_DELAY_MS}
+                resetOpenDelayOnTriggerChange
+              >
+                {resolved.advancedFilters && (
+                  <AdvancedFilterTrigger
+                    advancedFilters={resolved.advancedFilters}
                   />
-                ) : (
-                  <IconButton
-                    variant="outline"
-                    size="equal"
-                    className="relative max-md:px-3 transition-colors size-10"
-                    icon={MagnifyingGlassIcon}
-                    iconProps={{ weight: 'regular', className: 'size-4.5' }}
-                    tooltip={t('common.dataTable.search')}
-                    onPointerDown={searchOpenPress.onPointerDown}
-                    onPointerUp={searchOpenPress.onPointerUp}
-                    onPointerCancel={searchOpenPress.onPointerCancel}
-                    onClick={searchOpenPress.onClick}
+                )}
+                {resolved.columnSettings && (
+                  <ColumnSettingsPopover
+                    columnSettings={resolved.columnSettings}
                   />
-                ))}
-              {p.customFilter}
-              {(p.advancedFilters || p.columnSettings) && (
-                <IconButtonTooltipGroup
-                  openDelay={HEADER_ACTION_TOOLTIP_DELAY_MS}
-                  resetOpenDelayOnTriggerChange
+                )}
+              </IconButtonTooltipGroup>
+            )}
+            {canShowAction && resolved.action && (
+              <LimitedActionButton action={resolved.action} />
+            )}
+            <DynamicPopoverContent align="end" sideOffset={8}>
+              {resolved.advancedFilters && (
+                <DynamicPopoverPanel
+                  panelId="filters"
+                  className="flex h-auto max-h-[50dvh] w-max max-w-[calc(100vw-2rem)] flex-col overflow-hidden sm:max-w-4xl"
                 >
-                  {p.advancedFilters && (
-                    <AdvancedFilterTrigger
-                      advancedFilters={p.advancedFilters}
-                    />
-                  )}
-                  {p.columnSettings && (
-                    <ColumnSettingsPopover columnSettings={p.columnSettings} />
-                  )}
-                </IconButtonTooltipGroup>
+                  <AdvancedFilterPanelContent
+                    advancedFilters={resolved.advancedFilters}
+                  />
+                </DynamicPopoverPanel>
               )}
-              {p.action && shouldShowAction && (
-                <LimitedActionButton action={p.action} />
+              {resolved.columnSettings && (
+                <DynamicPopoverPanel
+                  panelId="columns"
+                  className="w-[calc(100vw-2rem)] overflow-hidden md:w-70"
+                >
+                  <ColumnSettingsPopoverContent
+                    columnSettings={resolved.columnSettings}
+                  />
+                </DynamicPopoverPanel>
               )}
-              <DynamicPopoverContent align="end" sideOffset={8}>
-                {p.advancedFilters && (
-                  <DynamicPopoverPanel
-                    panelId="filters"
-                    className="flex h-auto max-h-[50dvh] w-max max-w-[calc(100vw-2rem)] flex-col overflow-hidden sm:max-w-4xl"
-                  >
-                    <AdvancedFilterPanelContent
-                      advancedFilters={p.advancedFilters}
-                    />
-                  </DynamicPopoverPanel>
-                )}
-                {p.columnSettings && (
-                  <DynamicPopoverPanel
-                    panelId="columns"
-                    className="w-[calc(100vw-2rem)] overflow-hidden md:w-70"
-                  >
-                    <ColumnSettingsPopoverContent
-                      columnSettings={p.columnSettings}
-                    />
-                  </DynamicPopoverPanel>
-                )}
-              </DynamicPopoverContent>
-            </div>
-          </DynamicPopover>
-        </div>
+            </DynamicPopoverContent>
+          </div>
+        </DynamicPopover>
       </div>
-      {isMobileDrawerSearch && !hideSearch && (
+      {isMobileDrawerSearch && !resolved.hideSearch && (
         <MobileSearchDrawer
           isOpen={isSearchDrawerOpen}
           onOpenChange={handleSearchDrawerOpenChange}

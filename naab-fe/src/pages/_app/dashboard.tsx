@@ -35,7 +35,7 @@ export function DashboardPage() {
     canReadDashboard &&
     !(
       isBelowMd &&
-      !stockAvailabilitySection.stockOverviewQuery.isLoading &&
+      !stockAvailabilitySection.isLoading &&
       stockAvailabilitySection.criticalItems.length === 0
     );
 

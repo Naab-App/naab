@@ -17,7 +17,7 @@ import {
   PopoverContent,
   PopoverTrigger
 } from '@/components/ui/popover';
-import { useDropdownListNavigation } from '@/hooks/common/dropdown-list-navigation';
+import { useFloatingListHighlight } from '@/hooks/common/floating-list-highlight';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { assignRef } from '@/utils/common/assign-ref';
 import {
@@ -30,21 +30,6 @@ import { hapticFromPointerEvent } from '@/utils/common/haptics';
 const Slot = SlotPrimitive.Root;
 
 type ComboboxMode = 'popover' | 'inline';
-
-type ComboboxContentProps = React.ComponentProps<typeof PopoverContent>;
-
-interface ComboboxSearchProps {
-  value: string;
-  onValueChange: (value: string) => void;
-  placeholder: string;
-  autoFocus?: boolean;
-  isLoading?: boolean;
-  showClearButton?: boolean;
-  clearLabel?: string;
-  inputRef?: React.Ref<HTMLInputElement>;
-  containerClassName?: string;
-  inputClassName?: string;
-}
 
 interface ComboboxRenderTriggerContext<T> {
   open: boolean;
@@ -83,16 +68,29 @@ interface ComboboxProps<T> {
   disabled?: boolean;
   placeholder?: string;
 
-  search?: ComboboxSearchProps;
+  search?: {
+    value: string;
+    onValueChange: (value: string) => void;
+    placeholder: string;
+    autoFocus?: boolean;
+    isLoading?: boolean;
+    showClearButton?: boolean;
+    clearLabel?: string;
+    inputRef?: React.Ref<HTMLInputElement>;
+    containerClassName?: string;
+    inputClassName?: string;
+  };
   filterItems?: boolean;
   isLoading?: boolean;
   loadingLabel?: React.ReactNode;
   emptyLabel?: React.ReactNode;
   noResultsLabel?: React.ReactNode;
 
-  align?: ComboboxContentProps['align'];
-  sideOffset?: ComboboxContentProps['sideOffset'];
-  collisionPadding?: ComboboxContentProps['collisionPadding'];
+  align?: React.ComponentProps<typeof PopoverContent>['align'];
+  sideOffset?: React.ComponentProps<typeof PopoverContent>['sideOffset'];
+  collisionPadding?: React.ComponentProps<
+    typeof PopoverContent
+  >['collisionPadding'];
   matchTriggerWidth?: boolean;
 
   className?: string;
@@ -106,7 +104,6 @@ interface ComboboxProps<T> {
   motionKey?: string;
   showHighlightSlab?: boolean;
   stopPropagation?: boolean;
-  triggerAriaLabel?: string;
 
   renderTrigger?: (
     context: ComboboxRenderTriggerContext<T>
@@ -160,6 +157,15 @@ function getDefaultItemLabel<T>(item: T): string {
   return '';
 }
 
+function stopPropagationIf(
+  event: { stopPropagation: () => void },
+  enabled: boolean
+) {
+  if (enabled) {
+    event.stopPropagation();
+  }
+}
+
 function useControllableOpen(props: {
   open?: boolean;
   defaultOpen?: boolean;
@@ -169,7 +175,7 @@ function useControllableOpen(props: {
     props.defaultOpen ?? false
   );
   const isControlled = props.open !== undefined;
-  const open = (isControlled ? props.open : internalOpen) ?? false;
+  const open = isControlled ? props.open : internalOpen;
 
   const setOpen = React.useCallback(
     (nextOpen: boolean) => {
@@ -178,10 +184,10 @@ function useControllableOpen(props: {
       }
       props.onOpenChange?.(nextOpen);
     },
-    [isControlled, props]
+    [isControlled, props.onOpenChange]
   );
 
-  return [open, setOpen] as const;
+  return [open ?? false, setOpen] as const;
 }
 
 function normalizeSelectedValues(
@@ -199,264 +205,10 @@ function normalizeSelectedValues(
   return new Set([String(value)]);
 }
 
-function Combobox<T>(props: ComboboxProps<T>) {
-  const {
-    items,
-    getItemValue,
-    getItemLabel = getDefaultItemLabel,
-    getItemSearchValue,
-    getItemDisabled,
-    value,
-    selectedValues,
-    onValueChange,
-    onItemSelect,
-    mode = 'popover',
-    closeOnSelect,
-    disabled = false,
-    placeholder,
-    search,
-    filterItems = true,
-    isLoading = false,
-    loadingLabel,
-    emptyLabel = null,
-    noResultsLabel = emptyLabel,
-    align = 'start',
-    sideOffset = 6,
-    collisionPadding = 16,
-    matchTriggerWidth = true,
-    className,
-    triggerClassName,
-    contentClassName,
-    panelClassName,
-    listClassName,
-    itemClassName,
-    emptyClassName,
-    motionKey = 'combobox-highlight',
-    showHighlightSlab = true,
-    stopPropagation = false,
-    triggerAriaLabel,
-    renderTrigger,
-    renderOption,
-    renderEmpty,
-    renderLoading
-  } = props;
-
-  const touchScreen = useTouchScreen();
-  const listId = React.useId();
-  const [popoverOpen, setPopoverOpen] = useControllableOpen({
-    open: props.open,
-    defaultOpen: props.defaultOpen,
-    onOpenChange: props.onOpenChange
-  });
-  const open = mode === 'inline' ? true : popoverOpen;
-  const [listContainerElement, setListContainerElement] =
-    React.useState<HTMLDivElement | null>(null);
-  const searchInputRef = React.useRef<HTMLInputElement>(null);
-  const selectedValueSet = React.useMemo(
-    () => normalizeSelectedValues(value, selectedValues),
-    [value, selectedValues]
-  );
-  const searchValue = search?.value ?? '';
-  const isSearchActive = searchValue.trim().length > 0;
-
-  const itemEntries = React.useMemo(
-    () =>
-      items.map((item) => {
-        const itemValue = getItemValue(item);
-        const label = getItemLabel(item);
-        const disabledValue = getItemDisabled?.(item) ?? false;
-        const searchableText =
-          getItemSearchValue?.(item) ?? `${label} ${itemValue}`;
-
-        return {
-          item,
-          value: itemValue,
-          label,
-          disabled: disabledValue,
-          searchableText
-        };
-      }),
-    [items, getItemValue, getItemLabel, getItemDisabled, getItemSearchValue]
-  );
-
-  const visibleEntries = React.useMemo(() => {
-    if (!search || !filterItems || !isSearchActive) {
-      return itemEntries;
-    }
-
-    const query = searchValue.trim().toLowerCase();
-
-    return itemEntries.filter((entry) =>
-      entry.searchableText.toLowerCase().includes(query)
-    );
-  }, [filterItems, isSearchActive, itemEntries, search, searchValue]);
-
-  const selectableEntries = React.useMemo(
-    () => visibleEntries.filter((entry) => !entry.disabled),
-    [visibleEntries]
-  );
-
-  const selectedItem = React.useMemo(
-    () =>
-      itemEntries.find((entry) => selectedValueSet.has(entry.value))?.item ??
-      undefined,
-    [itemEntries, selectedValueSet]
-  );
-  const selectedLabel = selectedItem ? getItemLabel(selectedItem) : undefined;
-  const selectedInitialIndex = React.useMemo(() => {
-    if (selectableEntries.length === 0) {
-      return -1;
-    }
-    if (isSearchActive) {
-      return 0;
-    }
-
-    const index = selectableEntries.findIndex((entry) =>
-      selectedValueSet.has(entry.value)
-    );
-
-    return index >= 0 ? index : 0;
-  }, [isSearchActive, selectableEntries, selectedValueSet]);
-
-  const handleOpenChange = React.useCallback(
-    (nextOpen: boolean) => {
-      if (mode === 'inline') {
-        return;
-      }
-      setPopoverOpen(nextOpen);
-    },
-    [mode, setPopoverOpen]
-  );
-
-  const handleClose = React.useCallback(() => {
-    handleOpenChange(false);
-  }, [handleOpenChange]);
-
-  const handleSelectEntry = React.useCallback(
-    (entry: (typeof itemEntries)[number]) => {
-      if (entry.disabled) {
-        return;
-      }
-
-      onValueChange?.(entry.value, entry.item);
-      onItemSelect?.(entry.item);
-
-      const shouldClose = closeOnSelect ?? !!onValueChange;
-      if (shouldClose) {
-        handleOpenChange(false);
-      }
-    },
-    [closeOnSelect, handleOpenChange, onItemSelect, onValueChange]
-  );
-
-  const listNavigation = useDropdownListNavigation({
-    isOpen: open,
-    items: selectableEntries,
-    getItemKey: (entry) => entry.value,
-    listContainerElement,
-    resetKey: searchValue,
-    initialIndex: selectedInitialIndex,
-    stopPropagationOnSelect: stopPropagation,
-    onSelect: handleSelectEntry,
-    onClose: handleClose
-  });
-
-  const handleSearchInputRef = React.useCallback(
-    (node: HTMLInputElement | null) => {
-      searchInputRef.current = node;
-      assignRef(search?.inputRef, node);
-    },
-    [search?.inputRef]
-  );
-
-  React.useEffect(() => {
-    if (!open || !search) {
-      return;
-    }
-
-    const shouldAutoFocus = search.autoFocus ?? mode === 'popover';
-    if (!resolveAutoFocus(shouldAutoFocus)) {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(() => {
-      focusAutoFocusTarget(searchInputRef.current);
-    }, 0);
-
-    return () => window.clearTimeout(timeoutId);
-  }, [mode, open, search]);
-
-  const handleKeyDown = React.useCallback(
-    (event: React.KeyboardEvent) => {
-      if (!open && mode === 'popover') {
-        if (
-          event.key === 'Enter' ||
-          event.key === ' ' ||
-          event.key === 'ArrowDown' ||
-          event.key === 'ArrowUp'
-        ) {
-          event.preventDefault();
-          handleOpenChange(true);
-        }
-
-        return;
-      }
-
-      listNavigation.handleKeyDown(event);
-    },
-    [handleOpenChange, listNavigation, mode, open]
-  );
-
-  const handleSearchKeyDown = React.useCallback(
-    (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (listNavigation.handleKeyDown(event)) {
-        event.stopPropagation();
-      }
-    },
-    [listNavigation]
-  );
-
-  const handleTriggerPointerDown = React.useCallback(
-    (event: React.PointerEvent) => {
-      if (stopPropagation) {
-        event.stopPropagation();
-      }
-      if (disabled) {
-        event.preventDefault();
-
-        return;
-      }
-      if (!event.defaultPrevented) {
-        hapticFromPointerEvent(event);
-      }
-    },
-    [disabled, stopPropagation]
-  );
-
-  const handleTriggerClick = React.useCallback(
-    (event: React.MouseEvent) => {
-      if (stopPropagation) {
-        event.stopPropagation();
-      }
-      if (disabled) {
-        event.preventDefault();
-      }
-    },
-    [disabled, stopPropagation]
-  );
-
-  const handleContentClick = React.useCallback(
-    (event: React.MouseEvent) => {
-      if (stopPropagation) {
-        event.stopPropagation();
-      }
-    },
-    [stopPropagation]
-  );
-
-  const renderDefaultTrigger = (
-    context: ComboboxRenderTriggerContext<T>
-  ): React.ReactElement => (
+function renderDefaultComboboxTrigger<T>(
+  context: ComboboxRenderTriggerContext<T>
+): React.ReactElement {
+  return (
     <button
       type="button"
       disabled={context.disabled}
@@ -474,205 +226,406 @@ function Combobox<T>(props: ComboboxProps<T>) {
       />
     </button>
   );
+}
+
+function Combobox<T>(props: ComboboxProps<T>) {
+  const mode = props.mode ?? 'popover';
+  const disabled = props.disabled ?? false;
+  const filterItems = props.filterItems ?? true;
+  const isLoading = props.isLoading ?? false;
+  const emptyLabel = props.emptyLabel ?? null;
+  const noResultsLabel = props.noResultsLabel ?? emptyLabel;
+  const align = props.align ?? 'start';
+  const sideOffset = props.sideOffset ?? 6;
+  const collisionPadding = props.collisionPadding ?? 16;
+  const matchTriggerWidth = props.matchTriggerWidth ?? true;
+  const motionKey = props.motionKey ?? 'combobox-highlight';
+  const showHighlightSlab = props.showHighlightSlab ?? true;
+  const stopPropagation = props.stopPropagation ?? false;
+  const getItemLabel = props.getItemLabel ?? getDefaultItemLabel;
+
+  const touchScreen = useTouchScreen();
+  const listId = React.useId();
+  const [popoverOpen, setPopoverOpen] = useControllableOpen({
+    open: props.open,
+    defaultOpen: props.defaultOpen,
+    onOpenChange: props.onOpenChange
+  });
+  const open = mode === 'inline' ? true : popoverOpen;
+  const [listContainerElement, setListContainerElement] =
+    React.useState<HTMLDivElement | null>(null);
+  const searchInputRef = React.useRef<HTMLInputElement>(null);
+  const searchValue = props.search?.value ?? '';
+  const isSearchActive = searchValue.trim().length > 0;
+
+  const selectedValueSet = React.useMemo(
+    () => normalizeSelectedValues(props.value, props.selectedValues),
+    [props.value, props.selectedValues]
+  );
+
+  const itemEntries = React.useMemo(
+    () =>
+      props.items.map((item) => {
+        const value = props.getItemValue(item);
+        const label = getItemLabel(item);
+        const searchableText =
+          props.getItemSearchValue?.(item) ?? `${label} ${value}`;
+
+        return {
+          item,
+          value,
+          label,
+          disabled: props.getItemDisabled?.(item) ?? false,
+          searchableText
+        };
+      }),
+    [
+      props.items,
+      props.getItemValue,
+      props.getItemDisabled,
+      props.getItemSearchValue,
+      getItemLabel
+    ]
+  );
+
+  const visibleEntries = React.useMemo(() => {
+    if (!props.search || !filterItems || !isSearchActive) {
+      return itemEntries;
+    }
+
+    const query = searchValue.trim().toLowerCase();
+
+    return itemEntries.filter((entry) =>
+      entry.searchableText.toLowerCase().includes(query)
+    );
+  }, [filterItems, isSearchActive, itemEntries, props.search, searchValue]);
+
+  const selectableEntries = React.useMemo(
+    () => visibleEntries.filter((entry) => !entry.disabled),
+    [visibleEntries]
+  );
+
+  const selectableIndexByValue = React.useMemo(() => {
+    const indexByValue = new Map<string, number>();
+    selectableEntries.forEach((entry, index) => {
+      indexByValue.set(entry.value, index);
+    });
+
+    return indexByValue;
+  }, [selectableEntries]);
+
+  const selectedItem = React.useMemo(
+    () =>
+      itemEntries.find((entry) => selectedValueSet.has(entry.value))?.item,
+    [itemEntries, selectedValueSet]
+  );
+  const selectedLabel = selectedItem ? getItemLabel(selectedItem) : undefined;
+
+  const selectedInitialIndex = React.useMemo(() => {
+    if (selectableEntries.length === 0) {
+      return -1;
+    }
+    if (isSearchActive) {
+      return 0;
+    }
+
+    const index = selectableEntries.findIndex((entry) =>
+      selectedValueSet.has(entry.value)
+    );
+
+    return index >= 0 ? index : 0;
+  }, [isSearchActive, selectableEntries, selectedValueSet]);
+
+  const setOpen = React.useCallback(
+    (nextOpen: boolean) => {
+      if (mode === 'inline') {
+        return;
+      }
+      setPopoverOpen(nextOpen);
+    },
+    [mode, setPopoverOpen]
+  );
+
+  const handleSelectEntry = React.useCallback(
+    (entry: (typeof visibleEntries)[number]) => {
+      if (entry.disabled) {
+        return;
+      }
+
+      props.onValueChange?.(entry.value, entry.item);
+      props.onItemSelect?.(entry.item);
+
+      if (props.closeOnSelect ?? !!props.onValueChange) {
+        setOpen(false);
+      }
+    },
+    [props.closeOnSelect, props.onItemSelect, props.onValueChange, setOpen]
+  );
+
+  const listNavigation = useFloatingListHighlight({
+    isOpen: open,
+    items: selectableEntries,
+    getItemKey: (entry) => entry.value,
+    listContainerElement,
+    resetKey: searchValue,
+    initialIndex: selectedInitialIndex,
+    stopPropagationOnSelect: stopPropagation,
+    onSelect: handleSelectEntry,
+    onClose: () => setOpen(false)
+  });
+
+  const handleSearchInputRef = React.useCallback(
+    (node: HTMLInputElement | null) => {
+      searchInputRef.current = node;
+      assignRef(props.search?.inputRef, node);
+    },
+    [props.search?.inputRef]
+  );
+
+  React.useEffect(() => {
+    if (!open || !props.search) {
+      return;
+    }
+
+    const shouldAutoFocus = props.search.autoFocus ?? mode === 'popover';
+    if (!resolveAutoFocus(shouldAutoFocus)) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      focusAutoFocusTarget(searchInputRef.current);
+    }, 0);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [mode, open, props.search]);
+
+  const handleKeyDown = React.useCallback(
+    (event: React.KeyboardEvent) => {
+      if (!open && mode === 'popover') {
+        if (
+          event.key === 'Enter' ||
+          event.key === ' ' ||
+          event.key === 'ArrowDown' ||
+          event.key === 'ArrowUp'
+        ) {
+          event.preventDefault();
+          setOpen(true);
+        }
+
+        return;
+      }
+
+      listNavigation.handleKeyDown(event);
+    },
+    [listNavigation, mode, open, setOpen]
+  );
 
   const triggerContext: ComboboxRenderTriggerContext<T> = {
     open,
     disabled,
     selectedItem,
     selectedLabel,
-    placeholder
+    placeholder: props.placeholder
   };
 
-  const trigger = (renderTrigger ?? renderDefaultTrigger)(triggerContext);
-
-  const searchNode = search ? (
-    <div className={cn(COMBOBOX_SEARCH_CLASS_NAME, search.containerClassName)}>
-      <MagnifyingGlassIcon
-        className="size-4 shrink-0 text-text-tertiary"
-        weight="regular"
-      />
-      <input
-        ref={handleSearchInputRef}
-        type="text"
-        autoComplete="off"
-        spellCheck={false}
-        value={search.value}
-        onChange={(event) => search.onValueChange(event.target.value)}
-        onKeyDown={handleSearchKeyDown}
-        placeholder={search.placeholder}
-        className={cn(COMBOBOX_SEARCH_INPUT_CLASS_NAME, search.inputClassName)}
-      />
-      {search.isLoading ? (
-        <LoadingSpinner removePadding className="size-4 shrink-0" />
-      ) : search.showClearButton && search.value ? (
-        <button
-          type="button"
-          aria-label={search.clearLabel}
-          className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-background-muted hover:text-text-primary"
-          onClick={() => {
-            search.onValueChange('');
-            focusAutoFocusTarget(searchInputRef.current);
-          }}
-        >
-          <XIcon className="size-3.5" weight="bold" />
-        </button>
-      ) : null}
-    </div>
-  ) : null;
-
-  const emptyNode = (() => {
-    if (isLoading && visibleEntries.length === 0) {
-      if (renderLoading) {
-        return renderLoading();
-      }
-
-      return (
-        <div className="flex items-center justify-center gap-2 px-3 py-6 text-sm text-text-secondary">
-          <LoadingSpinner removePadding className="size-4" />
-          {loadingLabel ? <span>{loadingLabel}</span> : null}
-        </div>
-      );
-    }
-
-    if (visibleEntries.length > 0) {
-      return null;
-    }
-
-    if (renderEmpty) {
-      return renderEmpty({ search: searchValue, isSearchActive });
-    }
-
-    return (
-      <div
-        className={cn(
-          'px-3 py-5 text-center text-sm text-text-secondary',
-          emptyClassName
-        )}
-      >
-        {isSearchActive ? noResultsLabel : emptyLabel}
-      </div>
-    );
-  })();
-
-  const listNode = (
-    <div
-      id={listId}
-      ref={setListContainerElement}
-      role="listbox"
-      onWheel={(event) => event.stopPropagation()}
-      className={cn(COMBOBOX_LIST_CLASS_NAME, listClassName)}
-    >
-      <FloatingListHighlightLayer
-        motionKey={motionKey}
-        roundedClassName="rounded-sm"
-        show={showHighlightSlab && !touchScreen.hasTouchCapability}
-        slab={listNavigation.slabHighlight}
-      >
-        {emptyNode ??
-          visibleEntries.map((entry) => {
-            const selected = selectedValueSet.has(entry.value);
-            const selectableIndex = selectableEntries.findIndex(
-              (selectableEntry) => selectableEntry.value === entry.value
-            );
-            const highlighted =
-              selectableIndex >= 0 &&
-              listNavigation.highlightedIndex === selectableIndex;
-
-            return (
-              <FloatingListHighlightItem
-                key={entry.value}
-                itemKey={entry.value}
-                onRequestHighlight={() => {
-                  if (selectableIndex >= 0) {
-                    listNavigation.requestHighlightForIndex(selectableIndex);
-                  }
-                }}
-              >
-                {({ isHighlighted }) => (
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={selected}
-                    disabled={entry.disabled}
-                    className={cn(
-                      COMBOBOX_ITEM_CLASS_NAME,
-                      touchScreen.hasTouchCapability &&
-                        highlighted &&
-                        'bg-secondary text-secondary-foreground',
-                      selected && 'font-medium text-text-primary',
-                      isHighlighted &&
-                        'text-secondary-foreground data-[selected=true]:text-secondary-foreground',
-                      selected && isHighlighted && 'text-secondary-foreground',
-                      itemClassName
-                    )}
-                    data-selected={selected ? 'true' : undefined}
-                    onPointerDown={(event) => {
-                      if (stopPropagation) {
-                        event.stopPropagation();
-                      }
-                      if (!event.defaultPrevented && !entry.disabled) {
-                        hapticFromPointerEvent(event);
-                      }
-                    }}
-                    onClick={(event) => {
-                      if (stopPropagation) {
-                        event.stopPropagation();
-                      }
-                      handleSelectEntry(entry);
-                    }}
-                  >
-                    {renderOption ? (
-                      renderOption(entry.item, {
-                        selected,
-                        highlighted: isHighlighted || highlighted,
-                        disabled: entry.disabled,
-                        value: entry.value,
-                        label: entry.label,
-                        search: searchValue
-                      })
-                    ) : (
-                      <>
-                        <TruncateText className="min-w-0 flex-1 text-start text-inherit">
-                          {entry.label}
-                        </TruncateText>
-                        {selected ? (
-                          <CheckIcon
-                            className="size-4 shrink-0 text-current"
-                            weight="bold"
-                          />
-                        ) : null}
-                      </>
-                    )}
-                  </button>
-                )}
-              </FloatingListHighlightItem>
-            );
-          })}
-      </FloatingListHighlightLayer>
-    </div>
+  const trigger = (props.renderTrigger ?? renderDefaultComboboxTrigger)(
+    triggerContext
   );
+
+  const listFallback = resolveListFallback({
+    isLoading,
+    visibleCount: visibleEntries.length,
+    searchValue,
+    isSearchActive,
+    loadingLabel: props.loadingLabel,
+    emptyLabel,
+    noResultsLabel,
+    emptyClassName: props.emptyClassName,
+    renderLoading: props.renderLoading,
+    renderEmpty: props.renderEmpty
+  });
 
   const panelNode = (
     <div
-      className={cn(COMBOBOX_PANEL_CLASS_NAME, panelClassName)}
-      onClick={handleContentClick}
+      className={cn(COMBOBOX_PANEL_CLASS_NAME, props.panelClassName)}
+      onClick={(event) => stopPropagationIf(event, stopPropagation)}
       onKeyDown={handleKeyDown}
     >
-      {searchNode}
-      {listNode}
+      {props.search ? (
+        <div
+          className={cn(
+            COMBOBOX_SEARCH_CLASS_NAME,
+            props.search.containerClassName
+          )}
+        >
+          <MagnifyingGlassIcon
+            className="size-4 shrink-0 text-text-tertiary"
+            weight="regular"
+          />
+          <input
+            ref={handleSearchInputRef}
+            type="text"
+            autoComplete="off"
+            spellCheck={false}
+            value={props.search.value}
+            onChange={(event) =>
+              props.search?.onValueChange(event.target.value)
+            }
+            onKeyDown={(event) => {
+              if (listNavigation.handleKeyDown(event)) {
+                event.stopPropagation();
+              }
+            }}
+            placeholder={props.search.placeholder}
+            className={cn(
+              COMBOBOX_SEARCH_INPUT_CLASS_NAME,
+              props.search.inputClassName
+            )}
+          />
+          {props.search.isLoading ? (
+            <LoadingSpinner removePadding className="size-4 shrink-0" />
+          ) : props.search.showClearButton && props.search.value ? (
+            <button
+              type="button"
+              aria-label={props.search.clearLabel}
+              className="flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-text-tertiary transition-colors hover:bg-background-muted hover:text-text-primary"
+              onClick={() => {
+                props.search?.onValueChange('');
+                focusAutoFocusTarget(searchInputRef.current);
+              }}
+            >
+              <XIcon className="size-3.5" weight="bold" />
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <div
+        id={listId}
+        ref={setListContainerElement}
+        role="listbox"
+        onWheel={(event) => event.stopPropagation()}
+        className={cn(COMBOBOX_LIST_CLASS_NAME, props.listClassName)}
+      >
+        <FloatingListHighlightLayer
+          motionKey={motionKey}
+          roundedClassName="rounded-sm"
+          show={showHighlightSlab && !touchScreen.hasTouchCapability}
+          slab={listNavigation.slabHighlight}
+        >
+          {isLoading && visibleEntries.length === 0
+            ? (props.renderLoading?.() ?? (
+                <div className="flex items-center justify-center gap-2 px-3 py-6 text-sm text-text-secondary">
+                  <LoadingSpinner removePadding className="size-4" />
+                  {props.loadingLabel ? (
+                    <span>{props.loadingLabel}</span>
+                  ) : null}
+                </div>
+              ))
+            : visibleEntries.length === 0
+              ? (props.renderEmpty?.({ search: searchValue, isSearchActive }) ?? (
+                  <div
+                    className={cn(
+                      'px-3 py-5 text-center text-sm text-text-secondary',
+                      props.emptyClassName
+                    )}
+                  >
+                    {isSearchActive ? noResultsLabel : emptyLabel}
+                  </div>
+                ))
+              : null}
+          {visibleEntries.length > 0
+            ? visibleEntries.map((entry) => {
+              const selected = selectedValueSet.has(entry.value);
+              const selectableIndex =
+                selectableIndexByValue.get(entry.value) ?? -1;
+              const keyboardHighlighted =
+                selectableIndex >= 0 &&
+                listNavigation.highlightedIndex === selectableIndex;
+
+              return (
+                <FloatingListHighlightItem
+                  key={entry.value}
+                  itemKey={entry.value}
+                  onRequestHighlight={() => {
+                    if (selectableIndex >= 0) {
+                      listNavigation.requestHighlightForIndex(selectableIndex);
+                    }
+                  }}
+                >
+                  {({ isHighlighted }) => (
+                    <button
+                      type="button"
+                      role="option"
+                      aria-selected={selected}
+                      disabled={entry.disabled}
+                      className={cn(
+                        COMBOBOX_ITEM_CLASS_NAME,
+                        touchScreen.hasTouchCapability &&
+                          keyboardHighlighted &&
+                          'bg-secondary text-secondary-foreground',
+                        selected && 'font-medium text-text-primary',
+                        isHighlighted &&
+                          'text-secondary-foreground data-[selected=true]:text-secondary-foreground',
+                        selected &&
+                          isHighlighted &&
+                          'text-secondary-foreground',
+                        props.itemClassName
+                      )}
+                      data-selected={selected ? 'true' : undefined}
+                      onPointerDown={(event) => {
+                        stopPropagationIf(event, stopPropagation);
+                        if (!event.defaultPrevented && !entry.disabled) {
+                          hapticFromPointerEvent(event);
+                        }
+                      }}
+                      onClick={(event) => {
+                        stopPropagationIf(event, stopPropagation);
+                        handleSelectEntry(entry);
+                      }}
+                    >
+                      {props.renderOption ? (
+                        props.renderOption(entry.item, {
+                          selected,
+                          highlighted: isHighlighted || keyboardHighlighted,
+                          disabled: entry.disabled,
+                          value: entry.value,
+                          label: entry.label,
+                          search: searchValue
+                        })
+                      ) : (
+                        <>
+                          <TruncateText className="min-w-0 flex-1 text-start text-inherit">
+                            {entry.label}
+                          </TruncateText>
+                          {selected ? (
+                            <CheckIcon
+                              className="size-4 shrink-0 text-current"
+                              weight="bold"
+                            />
+                          ) : null}
+                        </>
+                      )}
+                    </button>
+                  )}
+                </FloatingListHighlightItem>
+              );
+            })
+            : null}
+        </FloatingListHighlightLayer>
+      </div>
     </div>
   );
 
   if (mode === 'inline') {
     return (
-      <div className={cn('flex min-h-0 min-w-0 flex-col', className)}>
+      <div className={cn('flex min-h-0 min-w-0 flex-col', props.className)}>
         {panelNode}
       </div>
     );
   }
 
   return (
-    <Popover open={open} onOpenChange={handleOpenChange}>
+    <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Slot
           data-slot="combobox-trigger"
@@ -680,12 +633,26 @@ function Combobox<T>(props: ComboboxProps<T>) {
           aria-expanded={open}
           aria-haspopup="listbox"
           aria-controls={listId}
-          aria-label={triggerAriaLabel}
           aria-disabled={disabled}
           data-disabled={disabled ? '' : undefined}
-          className={triggerClassName}
-          onPointerDown={handleTriggerPointerDown}
-          onClick={handleTriggerClick}
+          className={props.triggerClassName}
+          onPointerDown={(event) => {
+            stopPropagationIf(event, stopPropagation);
+            if (disabled) {
+              event.preventDefault();
+
+              return;
+            }
+            if (!event.defaultPrevented) {
+              hapticFromPointerEvent(event);
+            }
+          }}
+          onClick={(event) => {
+            stopPropagationIf(event, stopPropagation);
+            if (disabled) {
+              event.preventDefault();
+            }
+          }}
           onKeyDown={handleKeyDown}
         >
           {trigger}
@@ -699,14 +666,14 @@ function Combobox<T>(props: ComboboxProps<T>) {
           COMBOBOX_CONTENT_CLASS_NAME,
           matchTriggerWidth &&
             'w-(--radix-popover-trigger-width) max-w-(--radix-popover-trigger-width) min-w-0',
-          contentClassName
+          props.contentClassName
         )}
         onOpenAutoFocus={(event) => {
-          if (search) {
+          if (props.search) {
             event.preventDefault();
           }
         }}
-        onClick={handleContentClick}
+        onClick={(event) => stopPropagationIf(event, stopPropagation)}
       >
         {panelNode}
       </PopoverContent>

@@ -18,16 +18,12 @@ export function getSingleBranchModeBranch<T extends DefaultBranchOption>(
   return branches.length === 1 ? branches[0] : undefined;
 }
 
-function resolveFallbackBranchId(
-  branches: readonly DefaultBranchOption[]
-): string | undefined {
-  return (branches.find((branch) => branch.isMain) ?? branches[0])?.id;
-}
-
-function resolveStoredBranchId(
+function pickBranchFromScopePreference(
   branches: readonly DefaultBranchOption[],
   preference: string
 ): string | undefined {
+  const singleBranch = getSingleBranchModeBranch(branches);
+  if (singleBranch) return singleBranch.id;
   if (preference === ALL_BRANCH_STOCK_SCOPE_VALUE) return undefined;
 
   return branches.some((branch) => branch.id === preference)
@@ -35,7 +31,7 @@ function resolveStoredBranchId(
     : undefined;
 }
 
-function useStockBranchScopePreference() {
+export function useStockBranchScopePreference() {
   const activeClinicId =
     clinicHooks.useGetActiveClinicSelection().data?.id ?? '';
 
@@ -49,38 +45,32 @@ function useStockBranchScopePreference() {
 export function useDefaultBranchId(
   branches: readonly DefaultBranchOption[]
 ): string | undefined {
-  const stockBranchScopePreference = useStockBranchScopePreference();
+  const preference = useStockBranchScopePreference();
 
-  return useMemo(
-    () =>
-      getSingleBranchModeBranch(branches)?.id ??
-      resolveStoredBranchId(branches, stockBranchScopePreference) ??
-      resolveFallbackBranchId(branches),
-    [branches, stockBranchScopePreference]
-  );
+  return useMemo(() => {
+    const picked = pickBranchFromScopePreference(branches, preference);
+
+    return picked ?? (branches.find((branch) => branch.isMain) ?? branches[0])?.id;
+  }, [branches, preference]);
 }
 
 export function useDefaultBranchScope(
   branches: readonly DefaultBranchOption[],
   allBranchesValue: string = ALL_BRANCH_STOCK_SCOPE_VALUE
 ): string {
-  const stockBranchScopePreference = useStockBranchScopePreference();
+  const preference = useStockBranchScopePreference();
 
-  return useMemo(() => {
-    const single = getSingleBranchModeBranch(branches);
-
-    return (
-      single?.id ??
-      resolveStoredBranchId(branches, stockBranchScopePreference) ??
-      allBranchesValue
-    );
-  }, [allBranchesValue, branches, stockBranchScopePreference]);
+  return useMemo(
+    () =>
+      pickBranchFromScopePreference(branches, preference) ?? allBranchesValue,
+    [allBranchesValue, branches, preference]
+  );
 }
 
 export function useSingleBranchMode(options?: { enabled?: boolean }) {
   const activeClinicData = clinicHooks.useGetActiveClinicSelection().data;
   const activeClinicId = activeClinicData?.id ?? '';
-  const isEnabled = !!activeClinicId && (options?.enabled ?? true);
+  const isEnabled = Boolean(activeClinicId && (options?.enabled ?? true));
   const branchesQuery = branchHooks.useGetBranchCollection(
     isEnabled ? { clinicId: activeClinicId } : undefined,
     { enabled: isEnabled }
@@ -93,6 +83,7 @@ export function useSingleBranchMode(options?: { enabled?: boolean }) {
     branches,
     branchesQuery,
     singleBranch,
-    isSingleBranchMode: !!singleBranch || activeClinicData?.branchesCount === 1
+    isSingleBranchMode:
+      Boolean(singleBranch) || activeClinicData?.branchesCount === 1
   };
 }

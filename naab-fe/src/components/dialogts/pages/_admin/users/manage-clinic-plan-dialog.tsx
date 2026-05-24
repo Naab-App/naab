@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/empty';
 import { IconButton } from '@/components/ui/icon-button';
 import { Input } from '@/components/ui/input';
-import type { AdminUser } from '@/hooks/pages/_admin/users';
+import type { AdminUser } from '@/@types/pages/_admin/admin-user';
 import { useManageClinicPlanDialog } from '@/hooks/pages/_admin/users/manage-clinic-plan-dialog';
 import type { ManageClinicPlanOption } from '@/hooks/pages/_admin/users/manage-clinic-plan-dialog';
 

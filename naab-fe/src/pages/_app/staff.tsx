@@ -11,7 +11,7 @@ export function StaffPage() {
 
   return (
     <>
-      <StaffTable {...staffPage} />
+      <StaffTable staffPage={staffPage} />
       <EditStaffDialog editStaffDialog={staff.editStaffDialog} />
       <EditDentistDialog editDentistDialog={staff.editDentistDialog} />
       <DeleteStaffDialog deleteStaffDialog={staff.deleteStaffDialog} />

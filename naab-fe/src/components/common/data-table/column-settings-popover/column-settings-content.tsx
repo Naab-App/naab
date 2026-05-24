@@ -1,9 +1,8 @@
-import type { CSSProperties } from 'react';
+import type { ChangeEvent, CSSProperties, RefObject } from 'react';
 import { useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type {
   ClientRect,
-  DragCancelEvent,
   DragEndEvent,
   DragMoveEvent,
   DragStartEvent,
@@ -38,26 +37,41 @@ import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { ColumnSettingsResultHook } from '@/hooks/common/column-settings';
 
-function clampTransformToBoundingRect(
+const SCROLL_EDGE_THRESHOLD = 36;
+
+function clampVerticalTransform(
   transform: Transform,
   rect: ClientRect,
   boundary: ClientRect
 ): Transform {
-  const next = { ...transform };
-
-  if (rect.top + transform.y <= boundary.top) {
-    next.y = boundary.top - rect.top;
-  } else if (rect.bottom + transform.y >= boundary.top + boundary.height) {
-    next.y = boundary.top + boundary.height - rect.bottom;
+  if (rect.top + transform.y < boundary.top) {
+    return { ...transform, y: boundary.top - rect.top };
   }
 
-  if (rect.left + transform.x <= boundary.left) {
-    next.x = boundary.left - rect.left;
-  } else if (rect.right + transform.x >= boundary.left + boundary.width) {
-    next.x = boundary.left + boundary.width - rect.right;
+  if (rect.bottom + transform.y > boundary.top + boundary.height) {
+    return { ...transform, y: boundary.top + boundary.height - rect.bottom };
   }
 
-  return next;
+  return transform;
+}
+
+function restrictToVisibleReorderZone(
+  reorderZoneRef: RefObject<HTMLDivElement | null>
+): Modifier {
+  return ({ transform, activeNodeRect, draggingNodeRect }) => {
+    const rect = activeNodeRect ?? draggingNodeRect;
+    const reorderZone = reorderZoneRef.current;
+
+    if (!rect || !reorderZone) {
+      return transform;
+    }
+
+    return clampVerticalTransform(
+      transform,
+      rect,
+      reorderZone.getBoundingClientRect()
+    );
+  };
 }
 
 interface ColumnSettingsContentProps {
@@ -75,39 +89,17 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
   const scrollViewportRef = useRef<HTMLElement | null>(null);
   const reorderZoneRef = useRef<HTMLDivElement>(null);
 
-  const columnSettingsDragModifiers = useMemo<Modifier[]>(() => {
-    const restrictToVisibleReorderZone: Modifier = ({
-      transform,
-      activeNodeRect,
-      draggingNodeRect
-    }) => {
-      const reorderZone = reorderZoneRef.current;
-      const rect = activeNodeRect ?? draggingNodeRect;
-      if (!rect || !reorderZone) {
-        return transform;
-      }
-
-      return clampTransformToBoundingRect(
-        transform,
-        rect,
-        reorderZone.getBoundingClientRect()
-      );
-    };
-
-    return [restrictToVerticalAxis, restrictToVisibleReorderZone];
-  }, []);
+  const columnSettingsDragModifiers = useMemo<Modifier[]>(
+    () => [restrictToVerticalAxis, restrictToVisibleReorderZone(reorderZoneRef)],
+    []
+  );
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
-      activationConstraint: {
-        distance: 5
-      }
+      activationConstraint: { distance: 5 }
     }),
     useSensor(TouchSensor, {
-      activationConstraint: {
-        delay: 150,
-        tolerance: 5
-      }
+      activationConstraint: { delay: 150, tolerance: 5 }
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates
@@ -130,24 +122,29 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
     });
   }, [props.columnSettings.columns, normalizedSearch]);
 
-  const filteredColumnIds = useMemo(
-    () => filteredColumns.map((column) => column.id),
-    [filteredColumns]
-  );
-
   const isReorderDisabled =
     props.columnSettings.isLoading || normalizedSearch.length > 0;
-  const activeColumn = useMemo(() => {
-    if (!activeColumnId) {
-      return null;
-    }
 
-    return (
-      props.columnSettings.columns.find(
-        (column) => column.id === activeColumnId
-      ) ?? null
-    );
-  }, [activeColumnId, props.columnSettings.columns]);
+  const activeColumn =
+    activeColumnId === null
+      ? null
+      : (props.columnSettings.columns.find(
+          (column) => column.id === activeColumnId
+        ) ?? null);
+
+  const endDragSession = () => {
+    scrollViewportRef.current = null;
+    setActiveColumnId(null);
+    setActiveOverlayStyle(undefined);
+  };
+
+  const handleSearchChange = (event: ChangeEvent<HTMLInputElement>) => {
+    setSearchValue(event.target.value);
+  };
+
+  const clearSearch = () => {
+    setSearchValue('');
+  };
 
   const handleDragStart = (event: DragStartEvent) => {
     const activeId = String(event.active.id);
@@ -157,17 +154,11 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
       `[data-column-settings-item-id="${activeId}"]`
     );
 
-    if (activeElement) {
-      const computedStyle = window.getComputedStyle(activeElement);
-      const width = activeElement.getBoundingClientRect().width;
-
-      setActiveOverlayStyle({
-        width,
-        minWidth: computedStyle.minWidth
-      });
-    } else {
-      setActiveOverlayStyle(undefined);
-    }
+    setActiveOverlayStyle(
+      activeElement
+        ? { width: activeElement.getBoundingClientRect().width }
+        : undefined
+    );
 
     const scrollAreaElement = document.querySelector<HTMLElement>(
       '[data-column-settings-scroll-area]'
@@ -184,31 +175,28 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
     }
 
     const viewport = scrollViewportRef.current;
-    if (!viewport) {
-      return;
-    }
-
     const translatedRect = event.active.rect.current.translated;
-    if (!translatedRect) {
+
+    if (!viewport || !translatedRect) {
       return;
     }
 
-    const viewportRect = viewport.getBoundingClientRect();
     const maxScrollTop = viewport.scrollHeight - viewport.clientHeight;
     if (maxScrollTop <= 0) {
       return;
     }
 
-    const edgeThreshold = 36;
-    let nextScrollTop = viewport.scrollTop;
+    const viewportRect = viewport.getBoundingClientRect();
     const distanceToBottom = viewportRect.bottom - translatedRect.bottom;
     const distanceToTop = translatedRect.top - viewportRect.top;
+    let nextScrollTop = viewport.scrollTop;
 
-    if (distanceToBottom < edgeThreshold) {
-      const intensity = 1 - Math.max(distanceToBottom, 0) / edgeThreshold;
+    if (distanceToBottom < SCROLL_EDGE_THRESHOLD) {
+      const intensity =
+        1 - Math.max(distanceToBottom, 0) / SCROLL_EDGE_THRESHOLD;
       nextScrollTop += Math.ceil(4 + intensity * 14);
-    } else if (distanceToTop < edgeThreshold) {
-      const intensity = 1 - Math.max(distanceToTop, 0) / edgeThreshold;
+    } else if (distanceToTop < SCROLL_EDGE_THRESHOLD) {
+      const intensity = 1 - Math.max(distanceToTop, 0) / SCROLL_EDGE_THRESHOLD;
       nextScrollTop -= Math.ceil(4 + intensity * 14);
     }
 
@@ -220,9 +208,7 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
-    scrollViewportRef.current = null;
-    setActiveColumnId(null);
-    setActiveOverlayStyle(undefined);
+    endDragSession();
 
     if (isReorderDisabled) {
       return;
@@ -234,67 +220,43 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
     }
   };
 
-  const handleDragCancel = (_event: DragCancelEvent) => {
-    scrollViewportRef.current = null;
-    setActiveColumnId(null);
-    setActiveOverlayStyle(undefined);
-  };
+  const searchClearButton = searchValue ? (
+    <IconButton
+      variant="ghost"
+      size={inDrawer ? 'iconSm' : 'iconXs'}
+      icon={XIcon}
+      iconProps={{
+        className: inDrawer ? 'size-4 text-text-tertiary' : 'size-3.5 text-text-tertiary',
+        weight: 'bold'
+      }}
+      tooltip={t('common.dataTable.clearColumnSearch')}
+      onClick={clearSearch}
+    />
+  ) : undefined;
+
+  const searchInput = (
+    <Input
+      value={searchValue}
+      size={inDrawer ? '3xl' : 'md'}
+      variant={inDrawer ? 'ghost' : undefined}
+      onChange={handleSearchChange}
+      placeholder={t('common.dataTable.columnSearchPlaceholder')}
+      prefixIcon={
+        <MagnifyingGlassIcon
+          className={inDrawer ? 'size-5' : 'size-4.5'}
+          weight="regular"
+        />
+      }
+      suffixIcon={searchClearButton}
+    />
+  );
 
   return (
     <div className="flex h-full min-h-0 flex-col">
       {inDrawer ? (
-        <Input
-          value={searchValue}
-          variant="ghost"
-          size="3xl"
-          onChange={(event) => setSearchValue(event.target.value)}
-          placeholder={t('common.dataTable.columnSearchPlaceholder')}
-          prefixIcon={
-            <MagnifyingGlassIcon className="size-5" weight="regular" />
-          }
-          suffixIcon={
-            searchValue ? (
-              <IconButton
-                variant="ghost"
-                size="iconSm"
-                icon={XIcon}
-                iconProps={{
-                  className: 'size-4 text-text-tertiary',
-                  weight: 'bold'
-                }}
-                tooltip={t('common.dataTable.clearColumnSearch')}
-                onClick={() => setSearchValue('')}
-              />
-            ) : undefined
-          }
-        />
+        searchInput
       ) : (
-        <div className="px-3 pt-2.5 pb-1.5">
-          <Input
-            value={searchValue}
-            size="md"
-            onChange={(event) => setSearchValue(event.target.value)}
-            placeholder={t('common.dataTable.columnSearchPlaceholder')}
-            prefixIcon={
-              <MagnifyingGlassIcon className="size-4.5" weight="regular" />
-            }
-            suffixIcon={
-              searchValue ? (
-                <IconButton
-                  variant="ghost"
-                  size="iconXs"
-                  icon={XIcon}
-                  iconProps={{
-                    className: 'size-3.5 text-text-tertiary',
-                    weight: 'bold'
-                  }}
-                  tooltip={t('common.dataTable.clearColumnSearch')}
-                  onClick={() => setSearchValue('')}
-                />
-              ) : undefined
-            }
-          />
-        </div>
+        <div className="px-3 pt-2.5 pb-1.5">{searchInput}</div>
       )}
       <DndContext
         sensors={sensors}
@@ -303,7 +265,7 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
         onDragStart={handleDragStart}
         onDragMove={handleDragMove}
         onDragEnd={handleDragEnd}
-        onDragCancel={handleDragCancel}
+        onDragCancel={endDragSession}
         autoScroll={false}
       >
         <ScrollArea
@@ -323,7 +285,7 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
             ) : (
               <div ref={reorderZoneRef}>
                 <SortableContext
-                  items={filteredColumnIds}
+                  items={filteredColumns.map((column) => column.id)}
                   strategy={verticalListSortingStrategy}
                 >
                   {filteredColumns.map((column) => (
@@ -341,25 +303,23 @@ export function ColumnSettingsContent(props: ColumnSettingsContentProps) {
             )}
           </div>
         </ScrollArea>
-        {typeof document !== 'undefined'
-          ? createPortal(
-              <DragOverlay
-                dropAnimation={null}
-                modifiers={columnSettingsDragModifiers}
-                className="outline-none ring-0"
-                style={{ pointerEvents: 'auto' }}
-              >
-                {activeColumn ? (
-                  <ColumnSettingsItemOverlay
-                    header={activeColumn.header}
-                    inDrawer={inDrawer}
-                    style={activeOverlayStyle}
-                  />
-                ) : null}
-              </DragOverlay>,
-              document.body
-            )
-          : null}
+        {createPortal(
+          <DragOverlay
+            dropAnimation={null}
+            modifiers={columnSettingsDragModifiers}
+            className="outline-none ring-0"
+            style={{ pointerEvents: 'auto' }}
+          >
+            {activeColumn ? (
+              <ColumnSettingsItemOverlay
+                header={activeColumn.header}
+                inDrawer={inDrawer}
+                style={activeOverlayStyle}
+              />
+            ) : null}
+          </DragOverlay>,
+          document.body
+        )}
       </DndContext>
     </div>
   );

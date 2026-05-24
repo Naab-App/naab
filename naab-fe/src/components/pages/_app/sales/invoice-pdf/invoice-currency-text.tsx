@@ -2,11 +2,26 @@ import { resolveLocale } from '@/integrations/i18n/config';
 import { View } from '@react-pdf/renderer';
 import type { Style } from '@react-pdf/types';
 import { PdfTruncateText as Text } from '@/components/common/pdf-truncate-text';
-import { getCurrencyCode, getCurrencyLocale } from '@/utils/common/currency';
+import {
+  formatCurrencyAmountOnly,
+  getCurrencyCode
+} from '@/utils/common/currency';
 
 const CURRENCY_LABELS: Record<string, Record<string, string>> = {
   ILS: { ar: 'شيكل', en: 'ILS' }
 };
+
+const TEXT_LAYOUT_KEYS = [
+  'textAlign',
+  'width',
+  'minWidth',
+  'flexShrink',
+  'flexGrow'
+] as const;
+
+const VIEW_LAYOUT_KEYS = ['textAlign'] as const;
+
+const PDF_CURRENCY_FONT = 'Tajawal';
 
 function getCurrencyLabel(language: string): string {
   const code = getCurrencyCode();
@@ -16,46 +31,39 @@ function getCurrencyLabel(language: string): string {
   return labels?.[base] ?? code;
 }
 
-function formatCurrencyAmount(amount: number): string {
-  return amount.toLocaleString(getCurrencyLocale(), {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2
-  });
-}
-
-function stripLayoutClutterFromTextStyle(
-  style: Style | undefined
+function omitStyleKeys(
+  style: Style | undefined,
+  keys: readonly (keyof Style)[]
 ): Style | undefined {
   if (!style || typeof style !== 'object') {
     return style;
   }
   const next = { ...style } as Record<string, unknown>;
-  delete next.textAlign;
-  delete next.width;
-  delete next.minWidth;
-  delete next.flexShrink;
-  delete next.flexGrow;
-
-  return next as Style;
-}
-
-function stripTextAlignOnly(style: Style | undefined): Style | undefined {
-  if (!style || typeof style !== 'object') {
-    return style;
+  for (const key of keys) {
+    delete next[key];
   }
-  const next = { ...style } as Record<string, unknown>;
-  delete next.textAlign;
 
   return next as Style;
 }
 
-function mapBaseStyles(
+function mapStyles(
   styles: Style[],
-  mapper: (s: Style) => Style | undefined
+  keys: readonly (keyof Style)[]
 ): Style[] {
   return styles
-    .map((s) => mapper(s))
-    .filter((s): s is Style => s !== undefined && typeof s === 'object');
+    .map((style) => omitStyleKeys(style, keys))
+    .filter(
+      (style): style is Style =>
+        style !== undefined && typeof style === 'object'
+    );
+}
+
+function normalizeStyles(style: Style | Style[] | undefined): Style[] {
+  if (style === undefined) {
+    return [];
+  }
+
+  return Array.isArray(style) ? style : [style];
 }
 
 interface InvoiceCurrencyTextProps {
@@ -64,68 +72,46 @@ interface InvoiceCurrencyTextProps {
   isRtl: boolean;
   style?: Style | Style[];
   textDirection: Style;
-  rtlClusterJustify?: 'start' | 'end';
 }
 
 export function InvoiceCurrencyText(props: InvoiceCurrencyTextProps) {
-  const formatted = formatCurrencyAmount(props.amount);
+  const formatted = formatCurrencyAmountOnly(props.amount);
   const label = getCurrencyLabel(props.language);
-  const baseStyle =
-    props.style === undefined
-      ? []
-      : Array.isArray(props.style)
-        ? props.style
-        : [props.style];
+  const baseStyle = normalizeStyles(props.style);
   const rootStyle =
     props.style === undefined
       ? props.textDirection
       : [...baseStyle, props.textDirection];
-  const layoutOnlyStyle = mapBaseStyles(baseStyle, (s) =>
-    stripTextAlignOnly(s)
-  );
-  const textTypography = mapBaseStyles(baseStyle, (s) =>
-    stripLayoutClutterFromTextStyle(s)
-  );
-  const clusterJustify =
-    props.rtlClusterJustify === 'start' ? 'flex-start' : 'flex-end';
+  const viewLayoutStyle = mapStyles(baseStyle, VIEW_LAYOUT_KEYS);
+  const textTypography = mapStyles(baseStyle, TEXT_LAYOUT_KEYS);
   const amountRunStyle: Style = {
     direction: 'ltr',
-    fontFamily: 'Tajawal'
+    fontFamily: PDF_CURRENCY_FONT
   };
   const labelRunStyle: Style = {
-    fontFamily: 'Tajawal'
+    fontFamily: PDF_CURRENCY_FONT
   };
 
   if (!props.isRtl) {
     return <Text style={rootStyle}>{`${formatted} ${label}`}</Text>;
   }
 
-  const innerRowStyle: Style = {
-    flexDirection: 'row',
-    direction: 'ltr',
-    alignItems: 'baseline',
-    justifyContent: clusterJustify,
-    flexWrap: 'nowrap',
-    flexShrink: 0,
-    flexGrow: 0
-  };
-
-  const inner = (
-    <View style={innerRowStyle}>
-      <Text style={[...textTypography, labelRunStyle]}>{`${label} `}</Text>
-      <Text style={[...textTypography, amountRunStyle]}>{formatted}</Text>
+  return (
+    <View style={viewLayoutStyle}>
+      <View
+        style={{
+          flexDirection: 'row',
+          direction: 'ltr',
+          alignItems: 'baseline',
+          justifyContent: 'flex-start',
+          flexWrap: 'nowrap',
+          flexShrink: 0,
+          flexGrow: 0
+        }}
+      >
+        <Text style={[...textTypography, labelRunStyle]}>{`${label} `}</Text>
+        <Text style={[...textTypography, amountRunStyle]}>{formatted}</Text>
+      </View>
     </View>
   );
-
-  if (props.rtlClusterJustify === 'end') {
-    return (
-      <View
-        style={[{ width: '100%', alignSelf: 'stretch' }, ...layoutOnlyStyle]}
-      >
-        {inner}
-      </View>
-    );
-  }
-
-  return <View style={[...layoutOnlyStyle]}>{inner}</View>;
 }

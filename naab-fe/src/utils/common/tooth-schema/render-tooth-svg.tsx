@@ -5,21 +5,23 @@ import { renderUpperLeftToothSvg } from '@/utils/common/tooth-schema/upper-left'
 import { renderUpperRightToothSvg } from '@/utils/common/tooth-schema/upper-right';
 
 export function renderToothSvg(params: RenderToothSvgParams) {
-  if (params.tooth >= 11 && params.tooth <= 18) {
-    return renderUpperRightToothSvg(params);
+  const quadrant = Math.floor(params.tooth / 10);
+  const position = params.tooth % 10;
+
+  if (position < 1) {
+    return null;
   }
 
-  if (params.tooth >= 21 && params.tooth <= 29) {
-    return renderUpperLeftToothSvg(params);
+  switch (quadrant) {
+    case 1:
+      return position <= 8 ? renderUpperRightToothSvg(params) : null;
+    case 2:
+      return position <= 9 ? renderUpperLeftToothSvg(params) : null;
+    case 3:
+      return position <= 8 ? renderLowerLeftToothSvg(params) : null;
+    case 4:
+      return position <= 8 ? renderLowerRightToothSvg(params) : null;
+    default:
+      return null;
   }
-
-  if (params.tooth >= 31 && params.tooth <= 38) {
-    return renderLowerLeftToothSvg(params);
-  }
-
-  if (params.tooth >= 41 && params.tooth <= 48) {
-    return renderLowerRightToothSvg(params);
-  }
-
-  return null;
 }

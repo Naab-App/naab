@@ -1,4 +1,6 @@
-import { useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
+import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
+import { PERMISSIONS } from '@/constants/core/permissions';
 import {
   type BranchListItem,
   type BranchSortBy,
@@ -11,14 +13,22 @@ import type { ColumnSortMapping } from '@/hooks/common/sorting';
 import { useTablePageQuery } from '@/hooks/common/table-page-query';
 import { useUrlEditIdConsumer } from '@/hooks/common/url-edit-id-consumer';
 import { useUrlHighlight } from '@/hooks/common/url-highlight';
-import { buildBranchesColumns, useBranches } from '@/hooks/pages/_app/branches';
+import {
+  buildBranchesColumns,
+  type BranchesHook,
+  useBranches
+} from '@/hooks/pages/_app/branches';
 
-const BRANCHES_SORT_MAPPING: ColumnSortMapping<BranchSortBy> = {
+const COLUMN_SORT_MAPPING: ColumnSortMapping<BranchSortBy> = {
   name: 'name',
   phone: 'phone',
   address: 'address',
   createdAt: { field: 'createdAt', type: 'date' }
 };
+
+type BranchTableRow = BranchesHook['data'][number];
+
+export type BranchesPageHook = ReturnType<typeof useBranchesPage>;
 
 export function useBranchesPage() {
   const { t, i18n } = useTranslation();
@@ -65,16 +75,60 @@ export function useBranchesPage() {
 
   const highlight = useUrlHighlight({ to: '/branches', highlightId });
 
+  const isBranchRowClickable = useCallback(
+    () => branches.canUpdateBranches,
+    [branches.canUpdateBranches]
+  );
+
+  const dataTablePageProps = useMemo(
+    (): DataTablePageProps<BranchTableRow, unknown> => ({
+      tableId: 'branches',
+      columns: branches.columns,
+      data: branches.data,
+      isLoading: branches.isLoading,
+      isFetching: branches.isFetching,
+      action: branches.action,
+      actionPermission: { permission: PERMISSIONS.BRANCHES_CREATE },
+      labels: branches.labels,
+      isSourceEmpty: tablePage.isSourceEmpty,
+      isError: tablePage.isError,
+      onRetry: tablePage.refetch,
+      advancedFilters: tablePage.advancedFilters,
+      onSearchChange: tablePage.onSearchChange,
+      onRowClick: branches.handleRowClick,
+      isRowClickable: isBranchRowClickable,
+      highlightedRowId: highlight.highlightedRowId,
+      onHighlightHandled: highlight.onHighlightHandled,
+      searchResetToken: highlight.highlightedRowId,
+      getRowId: (row) => row.id,
+      columnSortMapping: tablePage.tableSort.columnSortMapping,
+      onSortingChange: tablePage.tableSort.onSortingChange,
+      serverPagination: tablePage.serverPagination
+    }),
+    [
+      branches.action,
+      branches.columns,
+      branches.data,
+      branches.handleRowClick,
+      branches.isFetching,
+      branches.isLoading,
+      branches.labels,
+      highlight.highlightedRowId,
+      highlight.onHighlightHandled,
+      isBranchRowClickable,
+      tablePage.advancedFilters,
+      tablePage.isError,
+      tablePage.isSourceEmpty,
+      tablePage.onSearchChange,
+      tablePage.refetch,
+      tablePage.serverPagination,
+      tablePage.tableSort.columnSortMapping,
+      tablePage.tableSort.onSortingChange
+    ]
+  );
+
   return {
     branches,
-    advancedFilters: tablePage.advancedFilters,
-    onSearchChange: tablePage.onSearchChange,
-    isSourceEmpty: tablePage.isSourceEmpty,
-    isError: tablePage.isError,
-    onRetry: tablePage.refetch,
-    tableSort: tablePage.tableSort,
-    serverPagination: tablePage.serverPagination,
-    highlightedRowId: highlight.highlightedRowId,
-    onHighlightHandled: highlight.onHighlightHandled
+    dataTablePageProps
   };
 }

@@ -9,9 +9,17 @@ interface UseUrlHighlightArgs {
   highlightId: string | undefined;
 }
 
-export function useUrlHighlight(args: UseUrlHighlightArgs) {
+export interface UseUrlHighlightResult {
+  highlightedRowId: string | undefined;
+  onHighlightHandled: () => void;
+}
+
+export function useUrlHighlight(args: UseUrlHighlightArgs): UseUrlHighlightResult {
   const navigate = useNavigate();
   const onHighlightHandled = useCallback(() => {
+    if (!args.highlightId) {
+      return;
+    }
     navigate({
       to: args.to,
       search: (prev: Record<string, unknown>) => ({
@@ -20,7 +28,7 @@ export function useUrlHighlight(args: UseUrlHighlightArgs) {
       }),
       replace: true
     });
-  }, [navigate, args.to]);
+  }, [args.highlightId, args.to, navigate]);
 
   return { highlightedRowId: args.highlightId, onHighlightHandled };
 }

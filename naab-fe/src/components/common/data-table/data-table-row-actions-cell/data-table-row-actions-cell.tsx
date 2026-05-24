@@ -15,13 +15,45 @@ import {
   MenuSeparator,
   MenuTrigger
 } from '@/components/ui/menu';
-import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
+import {
+  useMouseImmediatePress,
+  type MouseImmediatePressEvent
+} from '@/hooks/common/mouse-immediate-press';
 import { cn } from '@/utils/common/cn';
 
 interface DataTableRowActionsCellProps<TData> {
   row: TData;
   rowActions: DataTableRowActionsConfig<TData>;
   actions: ResolvedDataTableRowAction<TData>[];
+}
+
+function haltPropagation<E extends React.SyntheticEvent>(
+  handler?: (event: E) => void
+) {
+  return (event: E) => {
+    event.stopPropagation();
+    handler?.(event);
+  };
+}
+
+function inlineRowHandlers<TData>(
+  action: ResolvedDataTableRowAction<TData>,
+  row: TData,
+  bindPress: ReturnType<typeof useMouseImmediatePress>['bindPress']
+) {
+  const onIntent = () => action.onIntent?.(row);
+  const press = bindPress((_event: MouseImmediatePressEvent<Element>) => {
+    action.onClick(row);
+  });
+
+  return {
+    onFocus: onIntent,
+    onMouseEnter: onIntent,
+    onPointerDown: haltPropagation(press.onPointerDown),
+    onPointerUp: haltPropagation(press.onPointerUp),
+    onPointerCancel: haltPropagation(press.onPointerCancel),
+    onClick: haltPropagation(press.onClick)
+  };
 }
 
 export function DataTableRowActionsCell<TData>(
@@ -55,8 +87,8 @@ export function DataTableRowActionsCell<TData>(
               tooltip={false}
             />
           }
-          onClick={(event) => event.stopPropagation()}
-          onPointerDown={(event) => event.stopPropagation()}
+          onClick={haltPropagation()}
+          onPointerDown={haltPropagation()}
         />
         <MenuPopup
           align="end"
@@ -70,10 +102,7 @@ export function DataTableRowActionsCell<TData>(
                 variant={action.destructive ? 'destructive' : 'default'}
                 onFocus={() => action.onIntent?.(props.row)}
                 onMouseEnter={() => action.onIntent?.(props.row)}
-                onClick={(event) => {
-                  event.stopPropagation();
-                  action.onClick(props.row);
-                }}
+                onClick={haltPropagation(() => action.onClick(props.row))}
               >
                 {renderActionIcon(action.icon)}
                 <TruncateText className="text-inherit">
@@ -87,13 +116,12 @@ export function DataTableRowActionsCell<TData>(
     );
   }
 
-  const inlineStyle = props.rowActions.inlineStyle ?? 'icon';
-  const isIconStyle = inlineStyle === 'icon';
   const inlineActions = props.actions.filter((action) => !action.hideInInline);
-
   if (inlineActions.length === 0) {
     return null;
   }
+
+  const isIconStyle = (props.rowActions.inlineStyle ?? 'icon') === 'icon';
 
   return (
     <div
@@ -103,89 +131,56 @@ export function DataTableRowActionsCell<TData>(
       )}
     >
       {inlineActions.map((action) => {
-        const handleActionIntent = () => action.onIntent?.(props.row);
-        const actionPress = mouseImmediatePress.bindPress((_event) => {
-          action.onClick(props.row);
-        });
-        const resolvedIconVariant =
+        const handlers = inlineRowHandlers(
+          action,
+          props.row,
+          mouseImmediatePress.bindPress
+        );
+        const variant =
           action.inlineButtonVariant ??
-          (action.destructive ? 'emptyDestructive' : 'ghost');
-        const resolvedTextVariant =
-          action.inlineButtonVariant ??
-          (action.destructive ? 'emptyDestructive' : 'outline');
-        const resolvedIconSize =
-          action.inlineButtonSize === 'sm' ? 'iconSm' : 'equal';
-        const iconRowGhostClasses =
-          resolvedIconVariant === 'ghost'
-            ? 'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50'
-            : undefined;
+          (action.destructive
+            ? 'emptyDestructive'
+            : isIconStyle
+              ? 'ghost'
+              : 'outline');
 
-        return isIconStyle ? (
-          <span
-            key={action.key}
-            className="inline-flex"
-            onClick={(event) => event.stopPropagation()}
-            onPointerDown={(event) => event.stopPropagation()}
-          >
-            <LimitedButton
-              kind="icon"
-              variant={resolvedIconVariant}
-              size={resolvedIconSize}
-              className={cn(
-                'size-9',
-                iconRowGhostClasses,
-                action.inlineButtonClassName
-              )}
-              tooltip={action.label}
-              disabled={action.disabled}
-              disabledReason={action.disabledReason}
-              onFocus={handleActionIntent}
-              onMouseEnter={handleActionIntent}
-              onPointerDown={(event) => {
-                event.stopPropagation();
-                actionPress.onPointerDown(event);
-              }}
-              onPointerUp={(event) => {
-                event.stopPropagation();
-                actionPress.onPointerUp(event);
-              }}
-              onPointerCancel={(event) => {
-                event.stopPropagation();
-                actionPress.onPointerCancel(event);
-              }}
-              onClick={(event) => {
-                event.stopPropagation();
-                actionPress.onClick(event);
-              }}
-              icon={renderActionIcon(action.icon, 'size-5')}
-            />
-          </span>
-        ) : (
+        if (isIconStyle) {
+          return (
+            <span
+              key={action.key}
+              className="inline-flex"
+              onClick={haltPropagation()}
+              onPointerDown={haltPropagation()}
+            >
+              <LimitedButton
+                kind="icon"
+                variant={variant}
+                size={action.inlineButtonSize === 'sm' ? 'iconSm' : 'equal'}
+                className={cn(
+                  'size-9',
+                  variant === 'ghost' &&
+                    'text-text-secondary hover:text-secondary-foreground hover:bg-secondary/50',
+                  action.inlineButtonClassName
+                )}
+                tooltip={action.label}
+                disabled={action.disabled}
+                disabledReason={action.disabledReason}
+                {...handlers}
+                icon={renderActionIcon(action.icon, 'size-5')}
+              />
+            </span>
+          );
+        }
+
+        return (
           <LimitedButton
             key={action.key}
-            variant={resolvedTextVariant}
+            variant={variant}
             size={action.inlineButtonSize ?? 'sm'}
             className={action.inlineButtonClassName}
             disabled={action.disabled}
             disabledReason={action.disabledReason}
-            onFocus={handleActionIntent}
-            onMouseEnter={handleActionIntent}
-            onPointerDown={(event) => {
-              event.stopPropagation();
-              actionPress.onPointerDown(event);
-            }}
-            onPointerUp={(event) => {
-              event.stopPropagation();
-              actionPress.onPointerUp(event);
-            }}
-            onPointerCancel={(event) => {
-              event.stopPropagation();
-              actionPress.onPointerCancel(event);
-            }}
-            onClick={(event) => {
-              event.stopPropagation();
-              actionPress.onClick(event);
-            }}
+            {...handlers}
           >
             {renderActionIcon(action.icon)}
             <TruncateText className="text-inherit">{action.label}</TruncateText>

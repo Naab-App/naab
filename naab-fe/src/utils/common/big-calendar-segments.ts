@@ -19,20 +19,15 @@ export type {
 
 const MINUTES_PER_DAY = 24 * 60;
 
-function clampMinuteBounds(value: number): number {
-  if (Number.isNaN(value)) return 0;
-
-  return Math.max(0, Math.min(MINUTES_PER_DAY, value));
-}
+const clampMinuteBounds = (value: number) =>
+  Number.isNaN(value) ? 0 : Math.max(0, Math.min(MINUTES_PER_DAY, value));
 
 function toMinutesWithinDay(
   date: Date,
   dayWindow: CalendarDayWindow,
   timeZone?: string
 ): number {
-  if (date.getTime() === dayWindow.end.getTime()) {
-    return MINUTES_PER_DAY;
-  }
+  if (date.getTime() === dayWindow.end.getTime()) return MINUTES_PER_DAY;
 
   const { hour, minute } = timeZone
     ? getTimePartsInTimeZone(date, timeZone)
@@ -41,13 +36,32 @@ function toMinutesWithinDay(
   return clampMinuteBounds(hour * 60 + minute);
 }
 
+function resolveEndMinutes(
+  clippedEnd: Date,
+  dayWindow: CalendarDayWindow,
+  startMinutes: number,
+  timeZone?: string
+): number {
+  const endMinutes = toMinutesWithinDay(clippedEnd, dayWindow, timeZone);
+  if (endMinutes > startMinutes) return endMinutes;
+  if (clippedEnd.getTime() === dayWindow.end.getTime()) return MINUTES_PER_DAY;
+
+  return Math.max(
+    startMinutes + 1,
+    clampMinuteBounds(differenceInMinutes(clippedEnd, dayWindow.start))
+  );
+}
+
 function buildDayWindow(date: Date, timeZone?: string): CalendarDayWindow {
   if (timeZone) {
-    const year = date.getFullYear();
-    const month = date.getMonth() + 1;
-    const day = date.getDate();
     const start = createDateInTimeZone(
-      { year, month, day, hour: 0, minute: 0 },
+      {
+        year: date.getFullYear(),
+        month: date.getMonth() + 1,
+        day: date.getDate(),
+        hour: 0,
+        minute: 0
+      },
       timeZone
     );
     const nextDate = addDays(date, 1);
@@ -62,22 +76,13 @@ function buildDayWindow(date: Date, timeZone?: string): CalendarDayWindow {
       timeZone
     );
 
-    return {
-      dayKey: getDateKeyInTimeZone(start, timeZone),
-      start,
-      end
-    };
+    return { dayKey: getDateKeyInTimeZone(start, timeZone), start, end };
   }
 
   const start = new Date(date);
   start.setHours(0, 0, 0, 0);
-  const end = addDays(start, 1);
 
-  return {
-    dayKey: getDateKeyFromDate(start),
-    start,
-    end
-  };
+  return { dayKey: getDateKeyFromDate(start), start, end: addDays(start, 1) };
 }
 
 export function buildDayWindowsForDates(
@@ -104,54 +109,30 @@ export function buildEventRenderSegments(
   timeZone?: string,
   sourceEventById?: Map<CalendarEvent['id'], CalendarEvent>
 ): CalendarEventRenderSegment[] {
-  if (events.length === 0 || dayWindows.length === 0) {
-    return [];
-  }
+  if (!events.length || !dayWindows.length) return [];
 
   const segments: CalendarEventRenderSegment[] = [];
 
   for (const event of events) {
     const eventStart = parseISO(event.startDate);
     const eventEnd = parseISO(event.endDate);
-
-    if (!(eventStart < eventEnd)) {
-      continue;
-    }
+    if (eventStart >= eventEnd) continue;
 
     const sourceEvent = sourceEventById?.get(event.id) ?? event;
 
     for (const dayWindow of dayWindows) {
-      if (!(eventStart < dayWindow.end && eventEnd > dayWindow.start)) {
-        continue;
-      }
+      if (eventStart >= dayWindow.end || eventEnd <= dayWindow.start) continue;
 
       const clippedStart =
         eventStart > dayWindow.start ? eventStart : dayWindow.start;
       const clippedEnd = eventEnd < dayWindow.end ? eventEnd : dayWindow.end;
-
-      if (!(clippedStart < clippedEnd)) {
-        continue;
-      }
+      if (clippedStart >= clippedEnd) continue;
 
       const startMinutes = toMinutesWithinDay(
         clippedStart,
         dayWindow,
         timeZone
       );
-      let endMinutes = toMinutesWithinDay(clippedEnd, dayWindow, timeZone);
-
-      if (endMinutes <= startMinutes) {
-        if (clippedEnd.getTime() === dayWindow.end.getTime()) {
-          endMinutes = MINUTES_PER_DAY;
-        } else {
-          const fallbackEnd =
-            clampMinuteBounds(
-              differenceInMinutes(clippedEnd, dayWindow.start)
-            ) || startMinutes + 1;
-          endMinutes = Math.max(startMinutes + 1, fallbackEnd);
-        }
-      }
-
       const segmentKey = `${String(event.id)}:${dayWindow.dayKey}`;
 
       segments.push({
@@ -164,7 +145,12 @@ export function buildEventRenderSegments(
         dayKey: dayWindow.dayKey,
         doctorId: event.dentistId,
         startMinutes,
-        endMinutes,
+        endMinutes: resolveEndMinutes(
+          clippedEnd,
+          dayWindow,
+          startMinutes,
+          timeZone
+        ),
         isStartSegment: clippedStart.getTime() === eventStart.getTime(),
         isEndSegment: clippedEnd.getTime() === eventEnd.getTime()
       });

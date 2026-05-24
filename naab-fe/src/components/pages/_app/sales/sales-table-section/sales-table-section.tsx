@@ -16,14 +16,6 @@ export function SalesTableSection(props: SalesTableSectionProps) {
       payments={invoice.payments}
       colSpan={colSpan}
       invoice={invoice}
-      highlightedPaymentId={
-        invoice.id === props.salesTableSection.highlightedInvoiceId
-          ? props.salesTableSection.highlightedPaymentId
-          : undefined
-      }
-      onPaymentHighlightHandled={
-        props.salesTableSection.handlePaymentHighlightHandled
-      }
     />
   );
 

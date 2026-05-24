@@ -1,7 +1,6 @@
 import type { DataTableHeaderAlignClasses } from '@/@types/common/components/data-table/data-table-header-content';
 import { CaretDownIcon, CaretUpIcon } from '@phosphor-icons/react';
-import { flexRender } from '@tanstack/react-table';
-import type { Header } from '@tanstack/react-table';
+import { flexRender, type Header } from '@tanstack/react-table';
 import { TruncateText } from '@/components/common/truncate-text';
 import { cn } from '@/utils/common/cn';
 
@@ -10,63 +9,50 @@ interface DataTableHeaderContentProps<TData> {
   alignClasses: DataTableHeaderAlignClasses;
 }
 
+const HEADER_LAYOUT_CLASSES =
+  'flex items-center gap-1.5 min-w-0 text-sm text-inherit';
+
+function sortCaretClass(active: boolean) {
+  return cn('size-3', active ? 'text-text-primary' : 'text-text-tertiary/50');
+}
+
 export function DataTableHeaderContent<TData>(
   props: DataTableHeaderContentProps<TData>
 ) {
-  const { alignClasses, header } = props;
-  const canSort = header.column.getCanSort();
-  const sortState = header.column.getIsSorted();
-  const headerContent = flexRender(
-    header.column.columnDef.header,
-    header.getContext()
+  const column = props.header.column;
+  const canSort = column.getCanSort();
+  const sortState = column.getIsSorted();
+  const label = (
+    <TruncateText className="text-inherit">
+      {flexRender(column.columnDef.header, props.header.getContext())}
+    </TruncateText>
   );
-  const toggleSorting = header.column.getToggleSortingHandler();
+  const layoutClass = cn(HEADER_LAYOUT_CLASSES, props.alignClasses.justify);
 
-  if (canSort) {
-    return (
-      <button
-        type="button"
-        className={cn(
-          'flex items-center gap-1.5 px-2 min-w-0 w-full h-full text-sm text-inherit cursor-pointer outline-none touch-pan-x touch-pan-y',
-          alignClasses.justify
-        )}
-        onClick={(event) => {
-          toggleSorting?.(event);
-        }}
-      >
-        <TruncateText className="text-inherit">{headerContent}</TruncateText>
-        <span className="inline-flex shrink-0 flex-col items-center justify-center leading-none">
-          <CaretUpIcon
-            className={cn(
-              'size-3',
-              sortState === 'asc'
-                ? 'text-text-primary'
-                : 'text-text-tertiary/50'
-            )}
-            weight="bold"
-          />
-          <CaretDownIcon
-            className={cn(
-              'size-3 -mt-1',
-              sortState === 'desc'
-                ? 'text-text-primary'
-                : 'text-text-tertiary/50'
-            )}
-            weight="bold"
-          />
-        </span>
-      </button>
-    );
+  if (!canSort) {
+    return <div className={layoutClass}>{label}</div>;
   }
 
   return (
-    <div
+    <button
+      type="button"
       className={cn(
-        'flex items-center gap-1.5 text-sm text-inherit min-w-0 overflow-hidden text-ellipsis',
-        alignClasses.justify
+        layoutClass,
+        'h-full w-full cursor-pointer px-2 outline-none touch-pan-x touch-pan-y'
       )}
+      onClick={column.getToggleSortingHandler()}
     >
-      <TruncateText className="text-inherit">{headerContent}</TruncateText>
-    </div>
+      {label}
+      <span className="inline-flex shrink-0 flex-col items-center justify-center leading-none">
+        <CaretUpIcon
+          className={sortCaretClass(sortState === 'asc')}
+          weight="bold"
+        />
+        <CaretDownIcon
+          className={cn(sortCaretClass(sortState === 'desc'), '-mt-1')}
+          weight="bold"
+        />
+      </span>
+    </button>
   );
 }

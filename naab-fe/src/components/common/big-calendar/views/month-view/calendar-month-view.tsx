@@ -11,56 +11,53 @@ import {
   getMonthCellEvents
 } from '@/utils/common/big-calendar';
 import { cn } from '@/utils/common/cn';
-import {
-  getDateKeyFromDate,
-  getDateKeyInTimeZone
-} from '@/utils/common/time-zone';
+import { getDateKeyInTimeZone } from '@/utils/common/time-zone';
 
 const EMPTY_CELL_EVENTS: CalendarEventWithPosition[] = [];
 
-function CalendarMonthViewInner() {
+export const CalendarMonthView = memo(function CalendarMonthView() {
   const { i18n } = useTranslation();
   const calendar = useCalendarContext();
-
   const locale = i18n.language === 'ar' ? ar : enUS;
   const selectedTimeZone = calendar.timeZone;
-
-  const cells = useMemo(
-    () => getCalendarCells(calendar.selectedDate, calendar.weekStartsOn),
-    [calendar.selectedDate, calendar.weekStartsOn]
-  );
 
   const weekDays = useMemo(() => {
     const start = startOfWeek(new Date(), {
       weekStartsOn: calendar.weekStartsOn
     });
 
-    return Array.from({ length: 7 }).map((_, i) =>
+    return Array.from({ length: 7 }, (_, i) =>
       format(addDays(start, i), 'EEEE', { locale })
     );
   }, [calendar.weekStartsOn, locale]);
 
-  const todayKey = useMemo(
-    () => getDateKeyInTimeZone(new Date(), selectedTimeZone),
-    [selectedTimeZone]
-  );
+  const todayKey = getDateKeyInTimeZone(new Date(), selectedTimeZone);
 
-  const eventsByCellKey = useMemo(() => {
-    const result = new Map<string, CalendarEventWithPosition[]>();
-    for (const cell of cells) {
-      const key = getDateKeyFromDate(cell.date);
-      const cellEvents = getMonthCellEvents(
+  const gridCells = useMemo(() => {
+    const cells = getCalendarCells(
+      calendar.selectedDate,
+      calendar.weekStartsOn
+    );
+
+    return cells.map((cell, index) => {
+      const events = getMonthCellEvents(
         cell.date,
         calendar.filteredEvents,
         selectedTimeZone
       );
-      if (cellEvents.length > 0) {
-        result.set(key, cellEvents);
-      }
-    }
 
-    return result;
-  }, [cells, calendar.filteredEvents, selectedTimeZone]);
+      return {
+        cell,
+        isFirstColumn: index % 7 === 0,
+        events: events.length > 0 ? events : EMPTY_CELL_EVENTS
+      };
+    });
+  }, [
+    calendar.selectedDate,
+    calendar.weekStartsOn,
+    calendar.filteredEvents,
+    selectedTimeZone
+  ]);
 
   const navigateToDay = useCallback(
     (date: Date) => {
@@ -88,7 +85,7 @@ function CalendarMonthViewInner() {
       <div className="grid grid-cols-7 border-b">
         {weekDays.map((day, index) => (
           <div
-            key={day}
+            key={index}
             className={cn(
               'flex items-center justify-center border-s py-2',
               index === 0 && 'border-s-0'
@@ -102,24 +99,18 @@ function CalendarMonthViewInner() {
       </div>
       <ScrollArea className="flex-1 min-h-0" type="always">
         <div className="grid grid-cols-7">
-          {cells.map((cell, index) => {
-            const cellKey = getDateKeyFromDate(cell.date);
-
-            return (
-              <DayCell
-                key={cell.date.toISOString()}
-                cell={cell}
-                events={eventsByCellKey.get(cellKey) ?? EMPTY_CELL_EVENTS}
-                isFirstColumn={index % 7 === 0}
-                todayKey={todayKey}
-                onNavigateToDay={navigateToDay}
-              />
-            );
-          })}
+          {gridCells.map((item) => (
+            <DayCell
+              key={item.cell.date.toISOString()}
+              cell={item.cell}
+              events={item.events}
+              isFirstColumn={item.isFirstColumn}
+              todayKey={todayKey}
+              onNavigateToDay={navigateToDay}
+            />
+          ))}
         </div>
       </ScrollArea>
     </div>
   );
-}
-
-export const CalendarMonthView = memo(CalendarMonthViewInner);
+});

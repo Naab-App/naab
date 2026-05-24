@@ -4,9 +4,7 @@ import type { MutationCtx, QueryCtx } from '../_generated/server';
 import { SYSTEM_ROLES } from '../lib/rbac/constants';
 import type { SubscriptionPlanId } from '../lib/subscriptions';
 
-export type NotificationMetadata = Record<string, Value>;
-
-export type NotificationCreateInput = {
+type NotificationCreateInput = {
   userId: Id<'users'>;
   clinicId: Id<'clinics'> | null;
   actorUserId: Id<'users'> | null;
@@ -16,17 +14,53 @@ export type NotificationCreateInput = {
   actionUrl: string | null;
   entityType: string | null;
   entityId: string | null;
-  metadata?: NotificationMetadata | null;
+  metadata?: Record<string, Value> | null;
   groupKey?: string | null;
 };
 
 type NotificationWriterCtx = Pick<MutationCtx, 'db'>;
 type NotificationReaderCtx = Pick<QueryCtx | MutationCtx, 'db'>;
 
+export const FIVE_MINUTES_MS = 5 * 60 * 1000;
+
 export function uniqueNotificationUserIds(
   userIds: readonly Id<'users'>[]
 ): Id<'users'>[] {
   return [...new Set(userIds)];
+}
+
+function isSelfNotification(
+  actorUserId: Id<'users'> | null,
+  userId: Id<'users'>
+): boolean {
+  return actorUserId !== null && actorUserId === userId;
+}
+
+async function findGroupedNotification(
+  ctx: NotificationReaderCtx,
+  userId: Id<'users'>,
+  groupKey: string,
+  mergeWindowMs?: number
+): Promise<Doc<'notifications'> | null> {
+  const existing = await ctx.db
+    .query('notifications')
+    .withIndex('by_user_and_group_key_and_updated_at', (q) =>
+      q.eq('userId', userId).eq('groupKey', groupKey)
+    )
+    .order('desc')
+    .first();
+
+  if (!existing) {
+    return null;
+  }
+  if (
+    mergeWindowMs !== undefined &&
+    existing.updatedAt < Date.now() - mergeWindowMs
+  ) {
+    return null;
+  }
+
+  return existing;
 }
 
 export async function createNotification(
@@ -59,28 +93,16 @@ export async function createNotification(
   });
 }
 
-export async function createNotificationsForUsers(
+async function createNotificationsForUsers(
   ctx: NotificationWriterCtx,
   input: Omit<NotificationCreateInput, 'userId'> & {
     userIds: readonly Id<'users'>[];
   }
 ) {
-  const userIds = uniqueNotificationUserIds(input.userIds);
+  const { userIds, ...rest } = input;
   const notificationIds = await Promise.all(
-    userIds.map((userId) =>
-      createNotification(ctx, {
-        userId,
-        clinicId: input.clinicId,
-        actorUserId: input.actorUserId,
-        type: input.type,
-        title: input.title,
-        body: input.body,
-        actionUrl: input.actionUrl,
-        entityType: input.entityType,
-        entityId: input.entityId,
-        metadata: input.metadata ?? null,
-        groupKey: input.groupKey ?? null
-      })
+    uniqueNotificationUserIds(userIds).map((userId) =>
+      createNotification(ctx, { ...rest, userId })
     )
   );
 
@@ -90,39 +112,20 @@ export async function createNotificationsForUsers(
   );
 }
 
-function subscriptionPlanDisplayName(plan: SubscriptionPlanId): string {
-  return plan.charAt(0) + plan.slice(1).toLowerCase();
-}
-
-async function findNotificationByGroupKey(
-  ctx: NotificationReaderCtx,
-  userId: Id<'users'>,
-  groupKey: string
-): Promise<Doc<'notifications'> | null> {
-  return await ctx.db
-    .query('notifications')
-    .withIndex('by_user_and_group_key_and_updated_at', (q) =>
-      q.eq('userId', userId).eq('groupKey', groupKey)
-    )
-    .first();
-}
-
-export type TrialEndingNotificationInput = {
-  clinicId: Id<'clinics'>;
-  clinicName: string;
-  ownerUserId: Id<'users'>;
-  subscriptionId: Id<'clinicSubscriptions'>;
-  plan: SubscriptionPlanId;
-  trialEndsAt: number;
-  daysRemaining: number;
-};
-
 export async function notifyClinicOwnerTrialEnding(
   ctx: NotificationWriterCtx,
-  input: TrialEndingNotificationInput
+  input: {
+    clinicId: Id<'clinics'>;
+    clinicName: string;
+    ownerUserId: Id<'users'>;
+    subscriptionId: Id<'clinicSubscriptions'>;
+    plan: SubscriptionPlanId;
+    trialEndsAt: number;
+    daysRemaining: number;
+  }
 ): Promise<Id<'notifications'> | null> {
   const groupKey = `trial_ending:${input.clinicId}:${input.trialEndsAt}:${input.daysRemaining}`;
-  const existing = await findNotificationByGroupKey(
+  const existing = await findGroupedNotification(
     ctx,
     input.ownerUserId,
     groupKey
@@ -157,30 +160,25 @@ export async function notifyClinicOwnerTrialEnding(
   });
 }
 
-export type PlanChangedNotificationInput = {
-  clinicId: Id<'clinics'>;
-  clinicName: string;
-  ownerUserId: Id<'users'>;
-  actorUserId: Id<'users'> | null;
-  subscriptionId: Id<'clinicSubscriptions'>;
-  previousPlan: SubscriptionPlanId;
-  nextPlan: SubscriptionPlanId;
-};
-
 export async function notifyClinicOwnerPlanChanged(
   ctx: NotificationWriterCtx,
-  input: PlanChangedNotificationInput
+  input: {
+    clinicId: Id<'clinics'>;
+    clinicName: string;
+    ownerUserId: Id<'users'>;
+    actorUserId: Id<'users'> | null;
+    subscriptionId: Id<'clinicSubscriptions'>;
+    previousPlan: SubscriptionPlanId;
+    nextPlan: SubscriptionPlanId;
+  }
 ): Promise<Id<'notifications'> | null> {
-  const previousPlan = subscriptionPlanDisplayName(input.previousPlan);
-  const nextPlan = subscriptionPlanDisplayName(input.nextPlan);
-
   return await createNotification(ctx, {
     userId: input.ownerUserId,
     clinicId: input.clinicId,
     actorUserId: input.actorUserId,
     type: 'plan_changed',
     title: `Plan changed for ${input.clinicName}`,
-    body: `Your clinic plan changed from ${previousPlan} to ${nextPlan}.`,
+    body: `Your clinic plan changed from ${input.previousPlan.charAt(0) + input.previousPlan.slice(1).toLowerCase()} to ${input.nextPlan.charAt(0) + input.nextPlan.slice(1).toLowerCase()}.`,
     actionUrl: null,
     entityType: 'subscription',
     entityId: input.subscriptionId as string,
@@ -194,145 +192,99 @@ export async function notifyClinicOwnerPlanChanged(
   });
 }
 
-export const FIVE_MINUTES_MS = 5 * 60 * 1000;
-
-async function findLiveGroupedNotification(
-  ctx: NotificationReaderCtx,
-  userId: Id<'users'>,
-  groupKey: string,
-  mergeWindowMs: number
-): Promise<Doc<'notifications'> | null> {
-  const cutoff = Date.now() - mergeWindowMs;
-  const existing = await ctx.db
-    .query('notifications')
-    .withIndex('by_user_and_group_key_and_updated_at', (q) =>
-      q.eq('userId', userId).eq('groupKey', groupKey)
-    )
-    .order('desc')
-    .first();
-
-  if (!existing || existing.updatedAt < cutoff) {
-    return null;
-  }
-
-  return existing;
-}
-
-export type VisitShiftInput = {
-  userId: Id<'users'>;
-  clinicId: Id<'clinics'>;
-  actorUserId: Id<'users'> | null;
-  visitId: Id<'visits'>;
-  patientName: string;
-  patientId: Id<'patients'>;
-  previousScheduledAt: number | null;
-  nextScheduledAt: number | null;
-};
-
-export function buildShiftGroupKey(userId: Id<'users'>): string {
-  return `visit_shift:${userId}`;
-}
-
 export async function upsertVisitShiftNotification(
   ctx: NotificationWriterCtx,
-  input: VisitShiftInput
+  input: {
+    userId: Id<'users'>;
+    clinicId: Id<'clinics'>;
+    actorUserId: Id<'users'> | null;
+    visitId: Id<'visits'>;
+    patientName: string;
+    patientId: Id<'patients'>;
+    previousScheduledAt: number | null;
+    nextScheduledAt: number | null;
+  }
 ): Promise<Id<'notifications'> | null> {
-  const groupKey = buildShiftGroupKey(input.userId);
-  const existing = await findLiveGroupedNotification(
+  const groupKey = `visit_shift:${input.userId}`;
+  const visitId = input.visitId as string;
+  const patientId = input.patientId as string;
+  const singleShiftMetadata = (visitIds: string[]) => ({
+    visitIds,
+    patientName: input.patientName,
+    patientId,
+    previousScheduledAt: input.previousScheduledAt,
+    nextScheduledAt: input.nextScheduledAt,
+    count: 1
+  });
+
+  const existing = await findGroupedNotification(
     ctx,
     input.userId,
     groupKey,
     FIVE_MINUTES_MS
   );
 
-  if (existing) {
-    const existingMeta =
-      (existing.metadata as
-        | {
-            visitIds?: readonly string[];
-            patientName?: string;
-            primaryScheduledAt?: number | null;
-          }
-        | null
-        | undefined) ?? {};
-    const existingVisitIds = Array.isArray(existingMeta.visitIds)
-      ? existingMeta.visitIds
-      : [];
-    const mergedVisitIds = Array.from(
-      new Set([...existingVisitIds, input.visitId as string])
-    );
-    const now = Date.now();
-
-    if (mergedVisitIds.length === 1) {
-      await ctx.db.patch(existing._id, {
-        type: 'visit_shifted',
-        title: `Visit rescheduled for ${input.patientName}`,
-        body: null,
-        actionUrl: `/patients/${input.patientId}`,
-        entityType: 'visit',
-        entityId: input.visitId as string,
-        actorUserId: input.actorUserId,
-        metadata: {
-          visitIds: mergedVisitIds,
-          patientName: input.patientName,
-          patientId: input.patientId as string,
-          previousScheduledAt: input.previousScheduledAt,
-          nextScheduledAt: input.nextScheduledAt,
-          count: 1
-        },
-        isRead: false,
-        readAt: null,
-        updatedAt: now
-      });
-
-      return existing._id;
-    }
-
-    await ctx.db.patch(existing._id, {
-      type: 'visits_bulk_shifted',
-      title: `${mergedVisitIds.length} visits rescheduled`,
-      body: null,
-      actionUrl: '/reservations',
-      entityType: 'visit',
-      entityId: null,
+  if (!existing) {
+    return await createNotification(ctx, {
+      userId: input.userId,
+      clinicId: input.clinicId,
       actorUserId: input.actorUserId,
-      metadata: {
-        visitIds: mergedVisitIds,
-        count: mergedVisitIds.length,
-        primaryScheduledAt:
-          existingMeta.primaryScheduledAt ?? input.nextScheduledAt
-      },
-      isRead: false,
-      readAt: null,
-      updatedAt: now
+      type: 'visit_shifted',
+      title: `Visit rescheduled for ${input.patientName}`,
+      body: null,
+      actionUrl: `/patients/${input.patientId}`,
+      entityType: 'visit',
+      entityId: visitId,
+      groupKey,
+      metadata: singleShiftMetadata([visitId])
     });
-
-    return existing._id;
   }
 
-  return await createNotification(ctx, {
-    userId: input.userId,
-    clinicId: input.clinicId,
+  const existingVisitIds =
+    (existing.metadata as { visitIds?: readonly string[] } | undefined)
+      ?.visitIds ?? [];
+  const mergedVisitIds = Array.from(new Set([...existingVisitIds, visitId]));
+  const now = Date.now();
+  const isSingle = mergedVisitIds.length === 1;
+  await ctx.db.patch(existing._id, {
+    ...(isSingle
+      ? {
+          type: 'visit_shifted',
+          title: `Visit rescheduled for ${input.patientName}`,
+          body: null,
+          actionUrl: `/patients/${input.patientId}`,
+          entityType: 'visit',
+          entityId: visitId,
+          metadata: singleShiftMetadata(mergedVisitIds)
+        }
+      : {
+          type: 'visits_bulk_shifted',
+          title: `${mergedVisitIds.length} visits rescheduled`,
+          body: null,
+          actionUrl: '/reservations',
+          entityType: 'visit',
+          entityId: null,
+          metadata: {
+            visitIds: mergedVisitIds,
+            count: mergedVisitIds.length,
+            primaryScheduledAt:
+              (
+                existing.metadata as
+                  | { primaryScheduledAt?: number | null }
+                  | undefined
+              )?.primaryScheduledAt ?? input.nextScheduledAt
+          }
+        }),
     actorUserId: input.actorUserId,
-    type: 'visit_shifted',
-    title: `Visit rescheduled for ${input.patientName}`,
-    body: null,
-    actionUrl: `/patients/${input.patientId}`,
-    entityType: 'visit',
-    entityId: input.visitId as string,
-    groupKey,
-    metadata: {
-      visitIds: [input.visitId as string],
-      patientName: input.patientName,
-      patientId: input.patientId as string,
-      previousScheduledAt: input.previousScheduledAt,
-      nextScheduledAt: input.nextScheduledAt,
-      count: 1
-    }
+    isRead: false,
+    readAt: null,
+    updatedAt: now
   });
+
+  return existing._id;
 }
 
-export async function listClinicAdminUserIds(
+async function listClinicAdminUserIds(
   ctx: NotificationReaderCtx,
   clinicId: Id<'clinics'>
 ): Promise<Id<'users'>[]> {
@@ -344,17 +296,11 @@ export async function listClinicAdminUserIds(
   const adminNames = new Set<string>([SYSTEM_ROLES.OWNER, SYSTEM_ROLES.ADMIN]);
   const adminMembers: Id<'users'>[] = [];
   for (const member of members) {
-    if (member.deletedAt !== undefined) {
-      continue;
-    }
-    if (member.status === 'pending') {
+    if (member.deletedAt !== undefined || member.status === 'pending') {
       continue;
     }
     const role = await ctx.db.get(member.roleId);
-    if (!role) {
-      continue;
-    }
-    if (adminNames.has(role.name)) {
+    if (role && adminNames.has(role.name)) {
       adminMembers.push(member.userId);
     }
   }
@@ -362,21 +308,20 @@ export async function listClinicAdminUserIds(
   return uniqueNotificationUserIds(adminMembers);
 }
 
-export type StaffChangeInput = {
-  clinicId: Id<'clinics'>;
-  actorUserId: Id<'users'> | null;
-  affectedUserId: Id<'users'>;
-  affectedUserName: string;
-  roleName: string | null;
-  changeType: 'added' | 'removed';
-};
-
 export async function notifyClinicAdminsOfStaffChange(
   ctx: NotificationWriterCtx,
-  input: StaffChangeInput
+  input: {
+    clinicId: Id<'clinics'>;
+    actorUserId: Id<'users'> | null;
+    affectedUserId: Id<'users'>;
+    affectedUserName: string;
+    roleName: string | null;
+    changeType: 'added' | 'removed';
+  }
 ): Promise<void> {
-  const adminUserIds = await listClinicAdminUserIds(ctx, input.clinicId);
-  const recipients = adminUserIds.filter(
+  const recipients = (
+    await listClinicAdminUserIds(ctx, input.clinicId)
+  ).filter(
     (userId) =>
       userId !== input.affectedUserId &&
       (input.actorUserId === null || userId !== input.actorUserId)
@@ -386,18 +331,16 @@ export async function notifyClinicAdminsOfStaffChange(
     return;
   }
 
-  const title =
-    input.changeType === 'added'
-      ? `${input.affectedUserName} joined the clinic`
-      : `${input.affectedUserName} left the clinic`;
-  const type = input.changeType === 'added' ? 'staff_added' : 'staff_removed';
+  const isAdded = input.changeType === 'added';
 
   await createNotificationsForUsers(ctx, {
     userIds: recipients,
     clinicId: input.clinicId,
     actorUserId: input.actorUserId,
-    type,
-    title,
+    type: isAdded ? 'staff_added' : 'staff_removed',
+    title: isAdded
+      ? `${input.affectedUserName} joined the clinic`
+      : `${input.affectedUserName} left the clinic`,
     body: input.roleName ? `Role: ${input.roleName}` : null,
     actionUrl: '/staff',
     entityType: 'user',
@@ -410,28 +353,25 @@ export async function notifyClinicAdminsOfStaffChange(
   });
 }
 
-export type PaymentNotifyInput = {
-  userId: Id<'users'>;
-  clinicId: Id<'clinics'>;
-  actorUserId: Id<'users'> | null;
-  paymentId: Id<'payments'>;
-  invoiceId: Id<'invoices'>;
-  patientId: Id<'patients'>;
-  patientName: string;
-  amount: number;
-  commissionRate: number;
-  clinicCurrency: string;
-};
-
 export async function notifyPaymentReceived(
   ctx: NotificationWriterCtx,
-  input: PaymentNotifyInput
+  input: {
+    userId: Id<'users'>;
+    clinicId: Id<'clinics'>;
+    actorUserId: Id<'users'> | null;
+    paymentId: Id<'payments'>;
+    invoiceId: Id<'invoices'>;
+    patientId: Id<'patients'>;
+    patientName: string;
+    amount: number;
+    commissionRate: number;
+    clinicCurrency: string;
+  }
 ): Promise<Id<'notifications'> | null> {
-  if (input.actorUserId !== null && input.actorUserId === input.userId) {
+  if (isSelfNotification(input.actorUserId, input.userId)) {
     return null;
   }
 
-  const actionUrl = `/sales?highlightId=${input.invoiceId as string}&paymentId=${input.paymentId as string}`;
   const cut =
     Math.round(((input.amount * input.commissionRate) / 100) * 100) / 100;
 
@@ -442,7 +382,7 @@ export async function notifyPaymentReceived(
     type: 'payment_received',
     title: `Invoice paid for ${input.patientName}`,
     body: null,
-    actionUrl,
+    actionUrl: `/sales?highlightId=${input.invoiceId as string}&paymentId=${input.paymentId as string}`,
     entityType: 'payment',
     entityId: input.paymentId as string,
     metadata: {
@@ -461,21 +401,19 @@ export async function notifyPaymentReceived(
   });
 }
 
-export type VisitAssignedInput = {
-  userId: Id<'users'>;
-  clinicId: Id<'clinics'>;
-  actorUserId: Id<'users'> | null;
-  visitId: Id<'visits'>;
-  patientId: Id<'patients'>;
-  patientName: string;
-  scheduledAt: number | null;
-};
-
 export async function notifyVisitAssigned(
   ctx: NotificationWriterCtx,
-  input: VisitAssignedInput
+  input: {
+    userId: Id<'users'>;
+    clinicId: Id<'clinics'>;
+    actorUserId: Id<'users'> | null;
+    visitId: Id<'visits'>;
+    patientId: Id<'patients'>;
+    patientName: string;
+    scheduledAt: number | null;
+  }
 ): Promise<Id<'notifications'> | null> {
-  if (input.actorUserId !== null && input.actorUserId === input.userId) {
+  if (isSelfNotification(input.actorUserId, input.userId)) {
     return null;
   }
 
@@ -498,63 +436,16 @@ export async function notifyVisitAssigned(
   });
 }
 
-export type VisitCancelledInput = {
-  userId: Id<'users'>;
-  clinicId: Id<'clinics'>;
-  actorUserId: Id<'users'> | null;
-  visitId: Id<'visits'>;
-  patientId: Id<'patients'>;
-  patientName: string;
-  cancellationKind: 'cancelled' | 'no_show';
-};
-
-export async function notifyVisitCancelledByOther(
-  ctx: NotificationWriterCtx,
-  input: VisitCancelledInput
-): Promise<Id<'notifications'> | null> {
-  if (input.actorUserId !== null && input.actorUserId === input.userId) {
-    return null;
-  }
-
-  const title =
-    input.cancellationKind === 'cancelled'
-      ? `Visit cancelled: ${input.patientName}`
-      : `Visit marked as no-show: ${input.patientName}`;
-
-  return await createNotification(ctx, {
-    userId: input.userId,
-    clinicId: input.clinicId,
-    actorUserId: input.actorUserId,
-    type:
-      input.cancellationKind === 'cancelled'
-        ? 'visit_cancelled_by_other'
-        : 'visit_no_show_by_other',
-    title,
-    body: null,
-    actionUrl: `/patients/${input.patientId}`,
-    entityType: 'visit',
-    entityId: input.visitId as string,
-    metadata: {
-      visitId: input.visitId as string,
-      patientId: input.patientId as string,
-      patientName: input.patientName,
-      cancellationKind: input.cancellationKind
-    }
-  });
-}
-
-export type ClinicInvitedInput = {
-  userId: Id<'users'>;
-  clinicId: Id<'clinics'>;
-  inviterUserId: Id<'users'>;
-  inviterName: string;
-  clinicName: string;
-  roleName: string | null;
-};
-
 export async function notifyClinicInvited(
   ctx: NotificationWriterCtx,
-  input: ClinicInvitedInput
+  input: {
+    userId: Id<'users'>;
+    clinicId: Id<'clinics'>;
+    inviterUserId: Id<'users'>;
+    inviterName: string;
+    clinicName: string;
+    roleName: string | null;
+  }
 ): Promise<Id<'notifications'> | null> {
   return await createNotification(ctx, {
     userId: input.userId,

@@ -1,13 +1,12 @@
-import type {
-  FilterGroup,
-  FilterItem,
-  FilterRule
-} from '@/@types/common/advanced-filters';
+import type { FilterGroup, FilterItem } from '@/@types/common/advanced-filters';
 import type {
   CompactGroup,
   CompactItem
 } from '@/@types/common/utils/filter-url';
 import { createClientId } from '@/utils/common/client-id';
+
+const textEncoder = new TextEncoder();
+const textDecoder = new TextDecoder();
 
 function compactItem(item: FilterItem): CompactItem {
   return item.type === 'rule'
@@ -17,30 +16,26 @@ function compactItem(item: FilterItem): CompactItem {
 
 function expandItem(compact: CompactItem): FilterItem {
   return compact.t === 'r'
-    ? ({
+    ? {
         id: createClientId(),
         type: 'rule',
         field: compact.f,
         operator: compact.o,
         value: compact.v
-      } satisfies FilterRule)
-    : ({
+      }
+    : {
         id: createClientId(),
         type: 'group',
         connector: compact.c,
         items: compact.i.map(expandItem)
-      } satisfies FilterGroup);
+      };
 }
 
-const encoder = new TextEncoder();
-const decoder = new TextDecoder();
-
 function utf8ToBase64Url(str: string): string {
-  const bytes = encoder.encode(str);
+  const bytes = textEncoder.encode(str);
   const binary = Array.from(bytes, (byte) => String.fromCharCode(byte)).join(
     ''
   );
-
   return btoa(binary)
     .replace(/\+/g, '-')
     .replace(/\//g, '_')
@@ -49,23 +44,25 @@ function utf8ToBase64Url(str: string): string {
 
 function base64UrlToUtf8(base64url: string): string {
   let base64 = base64url.replace(/-/g, '+').replace(/_/g, '/');
-  base64 += ['', '', '==', '='][base64.length % 4];
+  const padLength = (4 - (base64.length % 4)) % 4;
+  if (padLength > 0) base64 += '='.repeat(padLength);
+  const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
+  return textDecoder.decode(bytes);
+}
 
-  const binary = atob(base64);
-  const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
-
-  return decoder.decode(bytes);
+function isCompactGroup(value: unknown): value is CompactGroup {
+  return (
+    typeof value === 'object' && value !== null && (value as CompactGroup).t === 'g' && Array.isArray((value as CompactGroup).i)
+  );
 }
 
 export function encodeFiltersToUrl(root: FilterGroup): string | undefined {
   if (root.items.length === 0) return undefined;
-
   const compact: CompactGroup = {
     t: 'g',
     c: root.connector,
     i: root.items.map(compactItem)
   };
-
   try {
     return utf8ToBase64Url(JSON.stringify(compact));
   } catch {
@@ -75,9 +72,8 @@ export function encodeFiltersToUrl(root: FilterGroup): string | undefined {
 
 export function decodeFiltersFromUrl(encoded: string): FilterGroup | null {
   try {
-    const parsed = JSON.parse(base64UrlToUtf8(encoded)) as CompactGroup;
-    if (parsed.t !== 'g' || !Array.isArray(parsed.i)) return null;
-
+    const parsed: unknown = JSON.parse(base64UrlToUtf8(encoded));
+    if (!isCompactGroup(parsed)) return null;
     return {
       id: 'root',
       type: 'group',

@@ -1,29 +1,33 @@
-const CALENDAR_CELL_COUNT = 42;
+const MONTH_GRID_CELL_COUNT = 42;
 
-function range(length: number, start = 1): number[] {
+export interface MonthGridDays {
+  daysInMonth: number;
+  prevMonthTrailingDays: number[];
+  currentMonthDays: number[];
+  nextMonthLeadingDays: number[];
+}
+
+function dayNumbers(length: number, start = 1): number[] {
   return Array.from({ length }, (_, index) => start + index);
 }
 
-export function getMonthGridDays(month: Date) {
+export function getMonthGridDays(month: Date): MonthGridDays {
   const year = month.getFullYear();
   const monthIndex = month.getMonth();
-  const firstDay = new Date(year, monthIndex, 1).getDay();
+  const weekdayOfFirst = new Date(year, monthIndex, 1).getDay();
   const daysInMonth = new Date(year, monthIndex + 1, 0).getDate();
-  const previousMonthDays = new Date(year, monthIndex, 0).getDate();
-  const prevMonthTrailingDays = range(
-    firstDay,
-    previousMonthDays - firstDay + 1
-  );
-  const currentMonthDays = range(daysInMonth);
-  const nextMonthLeadingDays = range(
-    CALENDAR_CELL_COUNT - firstDay - daysInMonth
-  );
+  const daysInPreviousMonth = new Date(year, monthIndex, 0).getDate();
+  const leadingDayCount = weekdayOfFirst;
+  const trailingDayCount =
+    MONTH_GRID_CELL_COUNT - weekdayOfFirst - daysInMonth;
 
   return {
     daysInMonth,
-    firstDay,
-    prevMonthTrailingDays,
-    currentMonthDays,
-    nextMonthLeadingDays
+    prevMonthTrailingDays: dayNumbers(
+      leadingDayCount,
+      daysInPreviousMonth - leadingDayCount + 1
+    ),
+    currentMonthDays: dayNumbers(daysInMonth),
+    nextMonthLeadingDays: dayNumbers(trailingDayCount)
   };
 }

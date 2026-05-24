@@ -20,6 +20,8 @@ const focusableFormControlSelector =
 const invalidFormControlSelector =
   '[data-invalid="true"], [aria-invalid="true"]';
 
+const namedFieldSelector = '[data-field-name], [name]';
+
 function normalizeFieldName(value: string): string {
   return value
     .replace(/\[(\d+)\]/g, '.$1')
@@ -64,33 +66,21 @@ function getFocusableControl(element: HTMLElement): HTMLElement | null {
 
 function collectFieldNames(element: HTMLElement): string[] {
   const names: string[] = [];
-  const ownDataName = element.getAttribute('data-field-name');
-  const ownName = element.getAttribute('name');
+  const pushName = (value: string | null) => {
+    if (value) {
+      names.push(normalizeFieldName(value));
+    }
+  };
 
-  if (ownDataName) {
-    names.push(ownDataName);
-  }
+  pushName(element.getAttribute('data-field-name'));
+  pushName(element.getAttribute('name'));
 
-  if (ownName) {
-    names.push(ownName);
-  }
+  element.querySelectorAll<HTMLElement>(namedFieldSelector).forEach((child) => {
+    pushName(child.getAttribute('data-field-name'));
+    pushName(child.getAttribute('name'));
+  });
 
-  element
-    .querySelectorAll<HTMLElement>('[data-field-name], [name]')
-    .forEach((child) => {
-      const dataName = child.getAttribute('data-field-name');
-      const name = child.getAttribute('name');
-
-      if (dataName) {
-        names.push(dataName);
-      }
-
-      if (name) {
-        names.push(name);
-      }
-    });
-
-  return names.map((name) => normalizeFieldName(name));
+  return names;
 }
 
 function elementHasFieldName(
@@ -100,52 +90,16 @@ function elementHasFieldName(
   return collectFieldNames(element).some((name) => fieldNames.has(name));
 }
 
-function findFirstInvalidMatchingControl(
+function findFirstFocusableFromSelector(
   formElement: HTMLFormElement,
-  fieldNames: Set<string>
+  selector: string,
+  fieldNames?: Set<string>
 ): HTMLElement | null {
-  for (const element of formElement.querySelectorAll<HTMLElement>(
-    invalidFormControlSelector
-  )) {
-    if (!elementHasFieldName(element, fieldNames)) {
+  for (const element of formElement.querySelectorAll<HTMLElement>(selector)) {
+    if (fieldNames && !elementHasFieldName(element, fieldNames)) {
       continue;
     }
 
-    const focusable = getFocusableControl(element);
-    if (focusable) {
-      return focusable;
-    }
-  }
-
-  return null;
-}
-
-function findFirstNamedControl(
-  formElement: HTMLFormElement,
-  fieldNames: Set<string>
-): HTMLElement | null {
-  for (const element of formElement.querySelectorAll<HTMLElement>(
-    '[data-field-name], [name]'
-  )) {
-    if (!elementHasFieldName(element, fieldNames)) {
-      continue;
-    }
-
-    const focusable = getFocusableControl(element);
-    if (focusable) {
-      return focusable;
-    }
-  }
-
-  return null;
-}
-
-function findFirstInvalidControl(
-  formElement: HTMLFormElement
-): HTMLElement | null {
-  for (const element of formElement.querySelectorAll<HTMLElement>(
-    invalidFormControlSelector
-  )) {
     const focusable = getFocusableControl(element);
     if (focusable) {
       return focusable;
@@ -177,10 +131,24 @@ export function focusFirstFormError(
   const normalizedFieldNames = getNormalizedFieldNameSet(fieldNames);
   const target =
     normalizedFieldNames.size > 0
-      ? (findFirstInvalidMatchingControl(formElement, normalizedFieldNames) ??
-        findFirstNamedControl(formElement, normalizedFieldNames) ??
-        findFirstInvalidControl(formElement))
-      : findFirstInvalidControl(formElement);
+      ? (findFirstFocusableFromSelector(
+          formElement,
+          invalidFormControlSelector,
+          normalizedFieldNames
+        ) ??
+        findFirstFocusableFromSelector(
+          formElement,
+          namedFieldSelector,
+          normalizedFieldNames
+        ) ??
+        findFirstFocusableFromSelector(
+          formElement,
+          invalidFormControlSelector
+        ))
+      : findFirstFocusableFromSelector(
+          formElement,
+          invalidFormControlSelector
+        );
 
   return target ? focusControl(target) : false;
 }

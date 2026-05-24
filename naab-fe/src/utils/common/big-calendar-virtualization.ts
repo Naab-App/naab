@@ -1,10 +1,7 @@
 import type { MinuteWindow } from '@/@types/common/utils/big-calendar-virtualization';
 import { DEFAULT_PIXELS_PER_HOUR } from '@/constants/common/big-calendar';
 
-export type { MinuteWindow } from '@/@types/common/utils/big-calendar-virtualization';
-
-const MINUTES_PER_HOUR = 60;
-const MINUTES_PER_DAY = 24 * MINUTES_PER_HOUR;
+const MINUTES_PER_DAY = 24 * 60;
 
 export { EVENT_WINDOW_OVERSCAN_MINUTES } from '@/constants/common/big-calendar';
 
@@ -19,19 +16,17 @@ export function getVisibleMinuteWindow(
     return { start: 0, end: MINUTES_PER_DAY };
   }
 
-  const safeScrollTop = Math.max(0, scrollTop);
-  const safeOverscan = Math.max(0, overscanMinutes);
-
-  const visibleStartMinutes =
-    earliestEventHour * MINUTES_PER_HOUR +
-    (safeScrollTop / pixelsPerHour) * MINUTES_PER_HOUR;
-  const visibleEndMinutes =
-    earliestEventHour * MINUTES_PER_HOUR +
-    ((safeScrollTop + viewportHeight) / pixelsPerHour) * MINUTES_PER_HOUR;
+  const overscan = Math.max(0, overscanMinutes);
+  const scroll = Math.max(0, scrollTop);
+  const base = earliestEventHour * 60;
+  const scale = 60 / pixelsPerHour;
 
   return {
-    start: Math.max(0, Math.floor(visibleStartMinutes - safeOverscan)),
-    end: Math.min(MINUTES_PER_DAY, Math.ceil(visibleEndMinutes + safeOverscan))
+    start: Math.max(0, Math.floor(base + scroll * scale - overscan)),
+    end: Math.min(
+      MINUTES_PER_DAY,
+      Math.ceil(base + (scroll + viewportHeight) * scale + overscan)
+    )
   };
 }
 
@@ -41,8 +36,8 @@ export function eventIntersectsMinuteWindow(
   windowStart: number,
   windowEnd: number
 ): boolean {
-  const normalizedEnd =
-    endMinutes > startMinutes ? endMinutes : startMinutes + 1;
-
-  return startMinutes < windowEnd && normalizedEnd > windowStart;
+  return (
+    startMinutes < windowEnd &&
+    Math.max(endMinutes, startMinutes + 1) > windowStart
+  );
 }

@@ -193,17 +193,17 @@ input[type='password']::-webkit-outer-spin-button {
   margin: 0;
 }
 
-[data-slot='empty-media'][data-variant='icon'] > [aria-hidden='true'] {
+[data-slot='empty-media'][data-variant='icon'] > [data-decorative] {
   transition: rotate 300ms ease-out;
 }
 
 [data-slot='empty-media'][data-variant='icon']
-  > [aria-hidden='true']:first-child {
+  > [data-decorative]:first-child {
   rotate: -10deg;
 }
 
 [data-slot='empty-media'][data-variant='icon']
-  > [aria-hidden='true']:nth-child(2) {
+  > [data-decorative]:nth-child(2) {
   rotate: 10deg;
 }
 
@@ -214,19 +214,19 @@ input[type='password']::-webkit-outer-spin-button {
 @media (hover: hover) {
   .group\/card:hover
     [data-slot='empty-media'][data-variant='icon']
-    > [aria-hidden='true']:first-child,
+    > [data-decorative]:first-child,
   .group\/table:hover
     [data-slot='empty-media'][data-variant='icon']
-    > [aria-hidden='true']:first-child {
+    > [data-decorative]:first-child {
     rotate: -16deg;
   }
 
   .group\/card:hover
     [data-slot='empty-media'][data-variant='icon']
-    > [aria-hidden='true']:nth-child(2),
+    > [data-decorative]:nth-child(2),
   .group\/table:hover
     [data-slot='empty-media'][data-variant='icon']
-    > [aria-hidden='true']:nth-child(2) {
+    > [data-decorative]:nth-child(2) {
     rotate: 16deg;
   }
 

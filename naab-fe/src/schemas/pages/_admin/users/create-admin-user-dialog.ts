@@ -1,4 +1,4 @@
 export {
-  createSignUpFormSchema as createAdminCreateUserFormSchema,
-  type SignUpFormSchema as CreateAdminCreateUserFormSchema
+  createSignUpFormSchema as createAdminUserDialogFormSchema,
+  type SignUpFormSchema as CreateAdminUserDialogFormSchema
 } from '@/schemas/pages/_auth/sign-up';

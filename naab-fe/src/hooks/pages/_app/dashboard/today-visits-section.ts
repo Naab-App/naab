@@ -1,27 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { invoiceFunctions } from '@/lib/convex/client-functions';
-import {
-  type DashboardTodayVisit,
-  hooks as dashboardHooks
-} from '@/lib/convex/data/dashboard';
-import type {
-  InvoiceListItem,
-  InvoiceStatus
-} from '@/lib/convex/data/invoices';
+import { hooks as dashboardHooks } from '@/lib/convex/data/dashboard';
+import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
-import type {
-  VisitListResponse,
-  VisitResponse,
-  VisitStatus
-} from '@/lib/convex/data/visits';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { getErrorMessage } from '@/lib/errors';
 import { useNavigate } from '@tanstack/react-router';
-import { addMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { FALLBACK_VISIT_END_DURATION_MINUTES } from '@/constants/pages/_app/visits';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatment-plans-permissions';
 import { usePaymentDialog } from '@/hooks/pages/_app/sales/payment-dialog';
@@ -29,182 +15,18 @@ import {
   executeBulkVisitDeletes,
   showBulkVisitDeleteToasts
 } from '@/utils/common/bulk-visit-delete';
-import {
-  computeVisitLateByMinutes,
-  isVisitLate,
-  isVisitPatientAttendanceToggleable,
-  mapVisitCalendarColor
-} from '@/utils/common/visit-status';
+import { isVisitPatientAttendanceToggleable } from '@/utils/common/visit-status';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
+import { getDashboardTodayVisitsQueryParams } from '@/utils/pages/_app/dashboard/get-dashboard-today-visits-reference-timestamp';
+import {
+  mapDashboardTodayRowToTodayVisit,
+  mapTodayVisitToCalendarEvent,
+  type TodayVisit
+} from '@/utils/pages/_app/dashboard/today-visits-mapper';
 
-type ApiVisit = VisitListResponse['data'][number];
+export type { TodayVisit };
 
-function toIso(ms: number | null | undefined): string | null {
-  if (ms == null || Number.isNaN(ms)) {
-    return null;
-  }
-
-  return new Date(ms).toISOString();
-}
-
-function convexTodayRowToVisitResponse(
-  row: DashboardTodayVisit,
-  nowMs: number
-): VisitResponse {
-  const scheduledAt = toIso(row.scheduledAt);
-  const endTimeIso = toIso(row.endTime);
-  const patientArrived = row.patientArrived ?? row.patientArrivedAt !== null;
-  const scheduledDate = scheduledAt
-    ? new Date(scheduledAt)
-    : new Date(row.scheduledAt);
-  const endDate = endTimeIso ? new Date(endTimeIso) : null;
-  const lateByMinutes = computeVisitLateByMinutes(
-    row.status,
-    scheduledDate,
-    patientArrived,
-    new Date(nowMs),
-    endDate
-  );
-  const stamp = scheduledAt ?? new Date(row.scheduledAt).toISOString();
-
-  return {
-    id: row.id,
-    patientId: row.patientId,
-    patientName: row.patientName,
-    dentistId: row.dentistId,
-    branchId: row.branchId,
-    organizationId: row.organizationId,
-    treatmentPlanId: row.treatmentPlanId ?? null,
-    title: row.title,
-    notes: row.notes,
-    treatmentPriceOverrides: {},
-    dentition: 'adult',
-    status: row.status as VisitResponse['status'],
-    scheduledAt,
-    endTime: endTimeIso,
-    checkedInAt: null,
-    completedAt: null,
-    patientArrived,
-    patientArrivedAt: null,
-    lateByMinutes,
-    cancellationReason: null,
-    totalPrice: row.totalPrice,
-    dentistName: row.dentistName,
-    isDentistArchived: false,
-    toothTreatments: [],
-    stockItems: [],
-    invoiceId: row.invoiceId,
-    invoiceStatus:
-      (row.invoiceStatus as InvoiceStatus | null | undefined) ?? null,
-    invoicePaidAmount: row.invoicePaidAmount,
-    createdAt: stamp,
-    updatedAt: stamp
-  };
-}
-
-function getTodayVisitsReferenceTimestampMs(
-  nowMs: number,
-  timezoneOffsetMinutes: number
-): number {
-  const localNow = nowMs - timezoneOffsetMinutes * 60 * 1000;
-  const localDate = new Date(localNow);
-
-  return (
-    Date.UTC(
-      localDate.getUTCFullYear(),
-      localDate.getUTCMonth(),
-      localDate.getUTCDate(),
-      12,
-      0,
-      0,
-      0
-    ) +
-    timezoneOffsetMinutes * 60 * 1000
-  );
-}
-
-function convexTodayRowToTodayVisit(
-  row: DashboardTodayVisit,
-  nowMs: number
-): TodayVisit {
-  const raw = convexTodayRowToVisitResponse(row, nowMs);
-  const startTime = raw.scheduledAt
-    ? parseISO(raw.scheduledAt)
-    : new Date(row.scheduledAt);
-  const endTime = raw.endTime
-    ? parseISO(raw.endTime)
-    : addMinutes(startTime, FALLBACK_VISIT_END_DURATION_MINUTES);
-
-  return {
-    id: row.id,
-    patientId: row.patientId,
-    dentistId: row.dentistId,
-    patientName: row.patientName,
-    dentistName: row.dentistName,
-    startTime,
-    endTime,
-    treatment: row.notes ?? '',
-    status: raw.status,
-    treatmentPlanId: raw.treatmentPlanId ?? null,
-    invoiceId: row.invoiceId,
-    invoiceStatus: raw.invoiceStatus ?? null,
-    isReadOnly: false,
-    raw
-  };
-}
-
-export interface TodayVisit {
-  id: string;
-  patientId: string;
-  dentistId: string;
-  patientName: string;
-  dentistName: string;
-  startTime: Date;
-  endTime: Date;
-  treatment: string;
-  status: VisitStatus;
-  treatmentPlanId?: string | null;
-  invoiceId?: string | null;
-  invoiceStatus?: InvoiceStatus | null;
-  isReadOnly?: boolean;
-  raw: ApiVisit;
-}
-
-function mapVisitToCalendarEvent(visit: TodayVisit): CalendarEvent {
-  const raw = visit.raw;
-  const patientArrived = raw.patientArrived ?? !!raw.patientArrivedAt;
-  const late = !patientArrived && isVisitLate(raw.lateByMinutes);
-
-  return {
-    id: visit.id,
-    title: visit.patientName,
-    startDate: visit.startTime.toISOString(),
-    endDate: visit.endTime.toISOString(),
-    patientName: visit.patientName,
-    color: mapVisitCalendarColor(
-      raw.status,
-      raw.lateByMinutes ?? null,
-      patientArrived
-    ),
-    description: visit.treatment,
-    user: {
-      id: visit.dentistId,
-      name: visit.dentistName,
-      picturePath: null
-    },
-    patientId: visit.patientId,
-    dentistId: visit.dentistId,
-    visitId: visit.id,
-    invoiceId: visit.invoiceId,
-    invoiceStatus: visit.invoiceStatus,
-    isReadOnly: visit.isReadOnly,
-    isLate: late,
-    lateByMinutes: raw.lateByMinutes ?? null,
-    patientArrived,
-    patientArrivedAt: raw.patientArrivedAt ?? null,
-    status: visit.status
-  };
-}
+const TODAY_VISITS_TICK_MS = 60_000;
 
 export type TodayVisitsSectionHook = ReturnType<typeof useTodayVisitsSection>;
 
@@ -216,7 +38,7 @@ export function useTodayVisitsSection() {
   const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
   const allowedToFetchTodayVisits =
     permissions.isPermissionsReady && visitsTreatmentPlansPermissions.canView;
-  const [clockMs, setClockMs] = useState(() => Date.now());
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [pendingDeleteVisits, setPendingDeleteVisits] = useState<TodayVisit[]>(
     []
   );
@@ -227,37 +49,21 @@ export function useTodayVisitsSection() {
     () => new Date().getTimezoneOffset(),
     []
   );
-  const [referenceTimestamp, setReferenceTimestamp] = useState(() =>
-    getTodayVisitsReferenceTimestampMs(Date.now(), timezoneOffsetMinutes)
+  const todayVisitsQueryParams = useMemo(
+    () => getDashboardTodayVisitsQueryParams(nowMs, timezoneOffsetMinutes),
+    [nowMs, timezoneOffsetMinutes]
   );
 
   useEffect(() => {
     const id = window.setInterval(() => {
-      setClockMs(Date.now());
-    }, 60_000);
+      setNowMs(Date.now());
+    }, TODAY_VISITS_TICK_MS);
 
     return () => window.clearInterval(id);
   }, []);
 
-  useEffect(() => {
-    const id = window.setInterval(() => {
-      const next = getTodayVisitsReferenceTimestampMs(
-        Date.now(),
-        timezoneOffsetMinutes
-      );
-      setReferenceTimestamp((previous) =>
-        previous === next ? previous : next
-      );
-    }, 60_000);
-
-    return () => window.clearInterval(id);
-  }, [timezoneOffsetMinutes]);
-
   const todayVisitsQuery = dashboardHooks.useGetDashboardTodayVisits(
-    {
-      referenceTimestamp,
-      timezoneOffsetMinutes
-    },
+    todayVisitsQueryParams,
     { enabled: isEnabled }
   );
   const liveTodayVisits = todayVisitsQuery.data;
@@ -276,7 +82,7 @@ export function useTodayVisitsSection() {
     }
 
     const mapped = liveTodayVisits.map((row) =>
-      convexTodayRowToTodayVisit(row, clockMs)
+      mapDashboardTodayRowToTodayVisit(row, nowMs)
     );
     const ownScopeOnly =
       visitsTreatmentPlansPermissions.canViewOwnScope &&
@@ -296,12 +102,10 @@ export function useTodayVisitsSection() {
       }))
       .sort((a, b) => a.startTime.getTime() - b.startTime.getTime());
   }, [
-    clockMs,
-    visitsTreatmentPlansPermissions,
-    visitsTreatmentPlansPermissions.canViewAllScope,
-    visitsTreatmentPlansPermissions.canViewOwnScope,
     liveTodayVisits,
-    permissions.dentistId
+    nowMs,
+    permissions.dentistId,
+    visitsTreatmentPlansPermissions
   ]);
 
   const handleVisitClick = useCallback(
@@ -317,8 +121,6 @@ export function useTodayVisitsSection() {
     },
     [navigate]
   );
-
-  const handleVisitHover = useCallback((_visit: TodayVisit) => undefined, []);
 
   const handleViewPatient = useCallback(
     (visit: TodayVisit) => {
@@ -454,7 +256,7 @@ export function useTodayVisitsSection() {
   ]);
 
   const deleteVisitEvents = useMemo(
-    () => pendingDeleteVisits.map(mapVisitToCalendarEvent),
+    () => pendingDeleteVisits.map(mapTodayVisitToCalendarEvent),
     [pendingDeleteVisits]
   );
 
@@ -481,7 +283,6 @@ export function useTodayVisitsSection() {
       ),
     canPayInvoice: permissions.isPermissionsReady,
     handleVisitClick,
-    handleVisitHover,
     handleViewPatient,
     handlePatientArrivalChange,
     handlePayInvoice,

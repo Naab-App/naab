@@ -7,32 +7,28 @@ import { Button } from '@/components/ui/button';
 import { getContrastForeground } from '@/utils/common/apply-preferences';
 
 interface PresetSwatchProps {
-  presetSwatch: {
-    color: string;
-    label: string;
-    isSelected: boolean;
-    onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
-  };
+  color: string;
+  isSelected: boolean;
+  onClick: (event: React.MouseEvent<HTMLButtonElement>) => void;
 }
 
 export function PresetSwatch(props: PresetSwatchProps) {
-  const { presetSwatch } = props;
-  const swatchForeground = getContrastForeground(presetSwatch.color);
+  const swatchForeground = getContrastForeground(props.color);
 
   return (
-    <SwatchFrame selectionColor={presetSwatch.color}>
+    <SwatchFrame selectionColor={props.color}>
       <Button
         type="button"
         variant="ghost"
         size="equal"
         roundness="full"
-        onClick={presetSwatch.onClick}
+        onClick={props.onClick}
         className={swatchButtonMotionClassName}
         style={{
-          backgroundColor: presetSwatch.color
+          backgroundColor: props.color
         }}
       >
-        {presetSwatch.isSelected && (
+        {props.isSelected && (
           <CheckIcon
             className="size-4"
             weight="bold"

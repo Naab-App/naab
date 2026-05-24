@@ -5,15 +5,13 @@ import { cn } from '@/utils/common/cn';
 
 export type FloatingSlabVariant = 'default' | 'destructive' | 'error';
 
-interface FloatingSlabLayout {
-  top: number;
-  height: number;
-  insetInlineStart: number;
-  width: number;
-}
-
 export interface FloatingSlabState {
-  layout: FloatingSlabLayout;
+  layout: {
+    top: number;
+    height: number;
+    insetInlineStart: number;
+    width: number;
+  };
   itemKey: string;
   variant?: FloatingSlabVariant;
   instantTransition?: boolean;
@@ -33,44 +31,29 @@ const SLAB_BACKGROUND_CLASSES = {
   error: 'bg-error/10'
 } satisfies Record<FloatingSlabVariant, string>;
 
-function getOffsetTopWithinContainer(
-  itemEl: HTMLElement,
-  containerEl: HTMLElement
-) {
-  const itemRect = itemEl.getBoundingClientRect();
-  const containerRect = containerEl.getBoundingClientRect();
-
-  return itemRect.top - containerRect.top + containerEl.scrollTop;
-}
-
 export function getFloatingSlabLayout(
   itemEl: HTMLElement,
   containerEl: HTMLElement
-): FloatingSlabLayout {
+): FloatingSlabState['layout'] {
   const style = getComputedStyle(containerEl);
   const padStart = parseFloat(style.paddingInlineStart) || 0;
   const padEnd = parseFloat(style.paddingInlineEnd) || 0;
-  const innerWidth = containerEl.clientWidth - padStart - padEnd;
+  const itemRect = itemEl.getBoundingClientRect();
+  const containerRect = containerEl.getBoundingClientRect();
 
   return {
-    top: getOffsetTopWithinContainer(itemEl, containerEl),
+    top: itemRect.top - containerRect.top + containerEl.scrollTop,
     height: itemEl.offsetHeight,
     insetInlineStart: padStart,
-    width: Math.max(0, innerWidth)
+    width: Math.max(0, containerEl.clientWidth - padStart - padEnd)
   };
-}
-
-function slabBackgroundClass(variant: FloatingSlabVariant | undefined): string {
-  return SLAB_BACKGROUND_CLASSES[variant ?? 'default'];
 }
 
 export function isSlabOverItem(
   slab: FloatingSlabState | null | undefined,
   itemKey: string
 ): boolean {
-  if (slab == null) return false;
-
-  return String(slab.itemKey) === String(itemKey);
+  return slab != null && slab.itemKey === itemKey;
 }
 
 interface FloatingListSlabLayerProps {
@@ -81,31 +64,29 @@ interface FloatingListSlabLayerProps {
 }
 
 export function FloatingListSlabLayer(props: FloatingListSlabLayerProps) {
-  const { slab, show, motionKey, roundedClassName = 'rounded-sm' } = props;
-
   return (
     <AnimatePresence>
-      {slab != null && show ? (
+      {props.slab != null && props.show ? (
         <motion.div
-          key={motionKey}
+          key={props.motionKey}
           className={cn(
             'pointer-events-none absolute z-[1] transition-colors duration-200',
-            roundedClassName,
-            slabBackgroundClass(slab.variant)
+            props.roundedClassName ?? 'rounded-sm',
+            SLAB_BACKGROUND_CLASSES[props.slab.variant ?? 'default']
           )}
           style={{
-            insetInlineStart: slab.layout.insetInlineStart,
-            width: slab.layout.width
+            insetInlineStart: props.slab.layout.insetInlineStart,
+            width: props.slab.layout.width
           }}
           initial={false}
           animate={{
-            top: slab.layout.top,
-            height: slab.layout.height,
+            top: props.slab.layout.top,
+            height: props.slab.layout.height,
             opacity: 1
           }}
           exit={{ opacity: 0 }}
           transition={
-            slab.instantTransition
+            props.slab.instantTransition
               ? { duration: 0, ease: 'linear' }
               : SLAB_SPRING
           }

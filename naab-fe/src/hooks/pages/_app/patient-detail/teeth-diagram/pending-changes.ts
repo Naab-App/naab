@@ -5,6 +5,7 @@ import type {
   UpdateVisitRequest,
   VisitResponse
 } from '@/lib/convex/data/visits';
+import { getToothTreatmentAssignmentKey } from '@/hooks/pages/_app/patient-detail/teeth-diagram/visit-model';
 import { parseNumeric } from '@/utils/common/currency';
 
 interface PendingVisitCreate {
@@ -48,6 +49,8 @@ interface PendingStockItemUpdate {
   quantity: number;
 }
 
+export type BatchSyncOperations = BatchSyncRequest['operations'];
+
 export interface PendingChanges {
   createVisits: PendingVisitCreate[];
   updateVisits: PendingVisitUpdate[];
@@ -60,19 +63,19 @@ export interface PendingChanges {
   updateStockItems: PendingStockItemUpdate[];
 }
 
-export type BatchSyncOperations = BatchSyncRequest['operations'];
-
-export const EMPTY_PENDING: PendingChanges = {
-  createVisits: [],
-  updateVisits: [],
-  deleteVisitIds: [],
-  addTreatments: [],
-  removeTreatmentIds: [],
-  updateTreatments: [],
-  addStockItems: [],
-  removeStockItemIds: [],
-  updateStockItems: []
-};
+export function createEmptyPending(): PendingChanges {
+  return {
+    createVisits: [],
+    updateVisits: [],
+    deleteVisitIds: [],
+    addTreatments: [],
+    removeTreatmentIds: [],
+    updateTreatments: [],
+    addStockItems: [],
+    removeStockItemIds: [],
+    updateStockItems: []
+  };
+}
 
 function subtractSyncedItems<T, Key>(
   current: T[],
@@ -183,18 +186,23 @@ export function areNumberRecordsEqual(
   return leftEntries.every(([key, value]) => right[key] === value);
 }
 
+const CREATE_VISIT_OPTIONAL_UPDATE_FIELDS = [
+  'title',
+  'notes',
+  'scheduledAt',
+  'endTime'
+] as const satisfies ReadonlyArray<keyof CreateVisitRequest>;
+
 function getCreateVisitUpdateBody(
   current: CreateVisitRequest,
   synced: CreateVisitRequest
 ): Partial<UpdateVisitRequest> | null {
   const updateBody: Partial<UpdateVisitRequest> = {};
 
-  if (hasOptionalValueChanged(current.title, synced.title)) {
-    updateBody.title = current.title ?? null;
-  }
-
-  if (hasOptionalValueChanged(current.notes, synced.notes)) {
-    updateBody.notes = current.notes ?? null;
+  for (const field of CREATE_VISIT_OPTIONAL_UPDATE_FIELDS) {
+    if (hasOptionalValueChanged(current[field], synced[field])) {
+      updateBody[field] = current[field] ?? null;
+    }
   }
 
   if (current.dentistId !== synced.dentistId) {
@@ -203,14 +211,6 @@ function getCreateVisitUpdateBody(
 
   if (current.branchId !== synced.branchId) {
     updateBody.branchId = current.branchId;
-  }
-
-  if (hasOptionalValueChanged(current.scheduledAt, synced.scheduledAt)) {
-    updateBody.scheduledAt = current.scheduledAt ?? null;
-  }
-
-  if (hasOptionalValueChanged(current.endTime, synced.endTime)) {
-    updateBody.endTime = current.endTime ?? null;
   }
 
   if (
@@ -258,6 +258,15 @@ function remapVisitId(
   return createdVisitIdsByTempId.get(visitId) ?? visitId;
 }
 
+function remapVisitScopedItem<T extends { visitId: string }>(
+  item: T,
+  createdVisitIdsByTempId: ReadonlyMap<string, string>
+): T {
+  const visitId = remapVisitId(item.visitId, createdVisitIdsByTempId);
+
+  return visitId === item.visitId ? item : { ...item, visitId };
+}
+
 function remapPendingChangesVisitIds(
   changes: PendingChanges,
   createdVisitIdsByTempId: ReadonlyMap<string, string>
@@ -283,20 +292,12 @@ function remapPendingChangesVisitIds(
         )
       )
     ),
-    addTreatments: changes.addTreatments.map((treatment) => {
-      const visitId = remapVisitId(treatment.visitId, createdVisitIdsByTempId);
-
-      return visitId === treatment.visitId
-        ? treatment
-        : { ...treatment, visitId };
-    }),
-    addStockItems: changes.addStockItems.map((stockItem) => {
-      const visitId = remapVisitId(stockItem.visitId, createdVisitIdsByTempId);
-
-      return visitId === stockItem.visitId
-        ? stockItem
-        : { ...stockItem, visitId };
-    })
+    addTreatments: changes.addTreatments.map((treatment) =>
+      remapVisitScopedItem(treatment, createdVisitIdsByTempId)
+    ),
+    addStockItems: changes.addStockItems.map((stockItem) =>
+      remapVisitScopedItem(stockItem, createdVisitIdsByTempId)
+    )
   };
 }
 
@@ -375,4 +376,88 @@ export function computeInvoicesRefetchAfterFirstTreatment(
   }
 
   return false;
+}
+
+export function buildBatchSyncOperations(
+  pendingChanges: PendingChanges
+): BatchSyncOperations {
+  const seenSyncTreatmentKeys = new Set<string>();
+  const addTreatmentsForSync = pendingChanges.addTreatments.filter((t) => {
+    const key = `${t.visitId}:${getToothTreatmentAssignmentKey(
+      t.body.toothNumber,
+      t.body.treatmentId
+    )}`;
+
+    if (seenSyncTreatmentKeys.has(key)) {
+      return false;
+    }
+
+    seenSyncTreatmentKeys.add(key);
+
+    return true;
+  });
+
+  return {
+    createVisits: pendingChanges.createVisits.map((cv) => ({
+      ...cv.data,
+      clientTempId: cv.tempId
+    })),
+    updateVisits: pendingChanges.updateVisits.map((uv) => ({
+      visitId: uv.visitId,
+      body: uv.data as UpdateVisitRequest
+    })),
+    deleteVisitIds: pendingChanges.deleteVisitIds,
+    addTreatments: addTreatmentsForSync.map((t) => ({
+      visitId: t.visitId.startsWith('temp-')
+        ? `__temp_${pendingChanges.createVisits.findIndex((cv) => cv.tempId === t.visitId)}__`
+        : t.visitId,
+      body: t.body
+    })),
+    removeTreatmentIds: pendingChanges.removeTreatmentIds,
+    updateTreatments: pendingChanges.updateTreatments,
+    addStockItems: pendingChanges.addStockItems.map((s) => ({
+      visitId: s.visitId.startsWith('temp-')
+        ? `__temp_${pendingChanges.createVisits.findIndex((cv) => cv.tempId === s.visitId)}__`
+        : s.visitId,
+      stockItemId: s.stockItemId,
+      quantity: s.quantity
+    })),
+    removeStockItemIds: pendingChanges.removeStockItemIds,
+    updateStockItems: pendingChanges.updateStockItems
+  };
+}
+
+export function dedupePendingTreatmentsForSync(
+  pendingChanges: PendingChanges
+): PendingTreatmentAdd[] {
+  const seenSyncTreatmentKeys = new Set<string>();
+
+  return pendingChanges.addTreatments.filter((t) => {
+    const key = `${t.visitId}:${getToothTreatmentAssignmentKey(
+      t.body.toothNumber,
+      t.body.treatmentId
+    )}`;
+
+    if (seenSyncTreatmentKeys.has(key)) {
+      return false;
+    }
+
+    seenSyncTreatmentKeys.add(key);
+
+    return true;
+  });
+}
+
+export function hasPendingChanges(pendingChanges: PendingChanges): boolean {
+  return (
+    pendingChanges.createVisits.length > 0 ||
+    pendingChanges.updateVisits.length > 0 ||
+    pendingChanges.deleteVisitIds.length > 0 ||
+    pendingChanges.addTreatments.length > 0 ||
+    pendingChanges.removeTreatmentIds.length > 0 ||
+    pendingChanges.updateTreatments.length > 0 ||
+    pendingChanges.addStockItems.length > 0 ||
+    pendingChanges.removeStockItemIds.length > 0 ||
+    pendingChanges.updateStockItems.length > 0
+  );
 }

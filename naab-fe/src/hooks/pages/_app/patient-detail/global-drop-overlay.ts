@@ -18,12 +18,22 @@ interface GlobalDropOverlayPropsHook {
 
 export type GlobalDropOverlayHook = ReturnType<typeof useGlobalDropOverlay>;
 
+function isFileDrag(dataTransfer: DataTransfer | null | undefined): boolean {
+  return dataTransfer?.types?.includes('Files') ?? false;
+}
+
+function applyFileDropEffect(
+  dataTransfer: DataTransfer,
+  isStorageFull: boolean
+): void {
+  dataTransfer.dropEffect = isStorageFull ? 'none' : 'copy';
+}
+
 export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
   const [isDragging, setIsDragging] = useState(false);
   const [dragClass, setDragClass] =
     useState<PatientAttachmentDragClass>('indeterminate');
   const dragCounter = useRef(0);
-  const { onDrop } = props;
   const isEnabled = props.isEnabled ?? true;
   const isStorageFull = props.isStorageFull ?? false;
 
@@ -31,6 +41,8 @@ export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
   const [mousePos, setMousePos] = useState<MousePosition>({ x: 0.5, y: 0.5 });
   const rafRef = useRef<number>(0);
   const classifySeqRef = useRef(0);
+  const dragClassRef = useRef<PatientAttachmentDragClass>('indeterminate');
+  dragClassRef.current = dragClass;
 
   const resetDragState = useCallback(() => {
     classifySeqRef.current += 1;
@@ -50,15 +62,16 @@ export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
         return;
       }
       const seq = ++classifySeqRef.current;
-      void classifyPatientAttachmentDragAsync(dataTransfer).then((refined) => {
-        if (seq !== classifySeqRef.current) {
-          return;
-        }
-        if (refined === 'indeterminate') {
-          return;
-        }
-        setDragClass(refined);
-      });
+      void classifyPatientAttachmentDragAsync(dataTransfer)
+        .then((refined) => {
+          if (seq !== classifySeqRef.current || refined === 'indeterminate') {
+            return;
+          }
+          setDragClass(refined);
+        })
+        .catch(() => {
+          // Classification is best-effort during drag.
+        });
     },
     [isStorageFull]
   );
@@ -67,20 +80,17 @@ export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
     (e: DragEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      if (!isEnabled) return;
-      if (e.dataTransfer?.types?.includes('Files')) {
-        if (!isStorageFull) {
-          e.dataTransfer.dropEffect = 'copy';
-        } else {
-          e.dataTransfer.dropEffect = 'none';
-        }
-        dragCounter.current += 1;
-        if (dragCounter.current === 1) {
-          setIsDragging(true);
-          if (!isStorageFull) {
-            resolveDragClassification(e.dataTransfer);
-          }
-        }
+      if (!isEnabled || !isFileDrag(e.dataTransfer)) {
+        return;
+      }
+      applyFileDropEffect(e.dataTransfer, isStorageFull);
+      dragCounter.current += 1;
+      if (dragCounter.current !== 1) {
+        return;
+      }
+      setIsDragging(true);
+      if (!isStorageFull) {
+        resolveDragClassification(e.dataTransfer);
       }
     },
     [isEnabled, isStorageFull, resolveDragClassification]
@@ -90,7 +100,9 @@ export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
     (e: DragEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      if (!isEnabled) return;
+      if (!isEnabled || dragCounter.current <= 0) {
+        return;
+      }
       dragCounter.current -= 1;
       if (dragCounter.current <= 0) {
         resetDragState();
@@ -103,23 +115,23 @@ export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
     (e: DragEvent) => {
       e.preventDefault();
       e.stopPropagation();
-      if (e.dataTransfer?.types?.includes('Files')) {
-        if (!isStorageFull) {
-          e.dataTransfer.dropEffect = 'copy';
-        } else {
-          e.dataTransfer.dropEffect = 'none';
+      if (isFileDrag(e.dataTransfer)) {
+        applyFileDropEffect(e.dataTransfer, isStorageFull);
+        const nx = e.clientX / window.innerWidth;
+        const ny = e.clientY / window.innerHeight;
+        mouseRef.current = { x: nx, y: ny };
+        if (!rafRef.current) {
+          rafRef.current = requestAnimationFrame(() => {
+            setMousePos({ ...mouseRef.current });
+            rafRef.current = 0;
+          });
         }
       }
-      const nx = e.clientX / window.innerWidth;
-      const ny = e.clientY / window.innerHeight;
-      mouseRef.current = { x: nx, y: ny };
-      if (!rafRef.current) {
-        rafRef.current = requestAnimationFrame(() => {
-          setMousePos({ ...mouseRef.current });
-          rafRef.current = 0;
-        });
-      }
-      if (!isStorageFull && dragCounter.current > 0) {
+      if (
+        !isStorageFull &&
+        dragCounter.current > 0 &&
+        dragClassRef.current === 'indeterminate'
+      ) {
         resolveDragClassification(e.dataTransfer);
       }
     },
@@ -130,7 +142,9 @@ export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
     (e: Event) => {
       e.preventDefault();
       e.stopPropagation();
-      if (!isEnabled) return;
+      if (!isEnabled) {
+        return;
+      }
       resetDragState();
     },
     [isEnabled, resetDragState]
@@ -141,10 +155,12 @@ export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
       e.preventDefault();
       e.stopPropagation();
       resetDragState();
-      if (!isEnabled || isStorageFull) return;
-      onDrop(e.dataTransfer);
+      if (!isEnabled || isStorageFull) {
+        return;
+      }
+      props.onDrop(e.dataTransfer);
     },
-    [isEnabled, isStorageFull, onDrop, resetDragState]
+    [isEnabled, isStorageFull, props.onDrop, resetDragState]
   );
 
   useEffect(() => {
@@ -168,7 +184,9 @@ export function useGlobalDropOverlay(props: GlobalDropOverlayPropsHook) {
       window.removeEventListener('dragend', handleDragEnd);
       window.removeEventListener('dragexit', handleDragEnd);
       window.removeEventListener('drop', handleDrop);
-      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+      if (rafRef.current) {
+        cancelAnimationFrame(rafRef.current);
+      }
     };
   }, [
     isEnabled,

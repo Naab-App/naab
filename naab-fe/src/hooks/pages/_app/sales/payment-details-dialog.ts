@@ -7,45 +7,11 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
   type InvoiceTreatment,
-  normalizeInvoiceTreatmentQuantity
+  mapInvoiceTreatmentsForTable
 } from '@/hooks/pages/_app/sales/payment-dialog';
 import { parseNumeric } from '@/utils/common/currency';
-import { previewPaymentReceipt } from '@/utils/pages/sales';
-
-function getPaymentMinuteKey(receivedAt: string) {
-  const date = new Date(receivedAt);
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
-
-  return [
-    date.getFullYear(),
-    date.getMonth(),
-    date.getDate(),
-    date.getHours(),
-    date.getMinutes()
-  ].join(':');
-}
-
-function shouldShowPaymentTime(payments: Array<{ receivedAt: string }>) {
-  if (payments.length === 0) {
-    return false;
-  }
-
-  if (payments.length === 1) {
-    return true;
-  }
-
-  const firstPaymentMinuteKey = getPaymentMinuteKey(payments[0].receivedAt);
-  if (!firstPaymentMinuteKey) {
-    return false;
-  }
-
-  return payments.every(
-    (payment) =>
-      getPaymentMinuteKey(payment.receivedAt) === firstPaymentMinuteKey
-  );
-}
+import { resolveInvoicePaidAtDisplay } from '@/utils/pages/_app/sales/invoice-payment-utils';
+import { previewPaymentReceiptOnDemand as previewPaymentReceipt } from '@/utils/pages/_app/sales/preview-payment-loader';
 
 export type UsePaymentDetailsDialogHook = ReturnType<
   typeof usePaymentDetailsDialog
@@ -74,47 +40,15 @@ export function usePaymentDetailsDialog() {
     ? parseNumeric(invoiceSnapshot.paidAmount)
     : 0;
 
-  const treatments: InvoiceTreatment[] = useMemo(() => {
-    interface RawTreatment {
-      id: string;
-      treatmentName: string;
-      toothNumber: number;
-      effectivePrice: number | string | null | undefined;
-      quantity?: number | string | null;
-    }
-
-    const invoiceRecord = invoiceSnapshot as Record<string, unknown> | null;
-    const passedTreatments = (invoiceRecord?.treatments ??
-      []) as RawTreatment[];
-
-    return passedTreatments.map((t) => ({
-      id: t.id,
-      treatmentName: t.treatmentName,
-      toothNumber: t.toothNumber,
-      effectivePrice: parseNumeric(t.effectivePrice),
-      quantity: normalizeInvoiceTreatmentQuantity(t.quantity)
-    }));
-  }, [invoiceSnapshot]);
-
-  const payments = invoiceSnapshot?.payments ?? [];
-  const latestPayment = payments.reduce<null | { receivedAt: string }>(
-    (latest, current) => {
-      if (!latest) return current;
-
-      return new Date(current.receivedAt).getTime() >
-        new Date(latest.receivedAt).getTime()
-        ? current
-        : latest;
-    },
-    null
+  const treatments: InvoiceTreatment[] = useMemo(
+    () => mapInvoiceTreatmentsForTable(invoiceSnapshot),
+    [invoiceSnapshot]
   );
 
-  const paidAt = latestPayment
-    ? new Date(latestPayment.receivedAt)
-    : invoiceSnapshot
-      ? new Date(invoiceSnapshot.updatedAt)
-      : new Date();
-  const showPaidAtTime = shouldShowPaymentTime(payments);
+  const { paidAt, showPaidAtTime } = useMemo(
+    () => resolveInvoicePaidAtDisplay(invoiceSnapshot),
+    [invoiceSnapshot]
+  );
 
   const openDialog = useCallback((invoiceData: InvoiceListItem) => {
     setInvoice(invoiceData);

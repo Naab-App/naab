@@ -1,7 +1,10 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { useLayoutEffect, useState } from 'react';
 import type { FilterGroup } from '@/@types/common/advanced-filters';
 import type { FilterView } from '@/@types/common/components/data-table/advanced-filters/advanced-filter-builder';
-import { hooks as savedFiltersHooks } from '@/lib/convex/data/saved-filters';
+import {
+  hooks as savedFiltersHooks,
+  type SavedFilterResponse
+} from '@/lib/convex/data/saved-filters';
 import {
   BookmarkSimpleIcon,
   FloppyDiskIcon,
@@ -21,11 +24,6 @@ import { Button } from '@/components/ui/button';
 import { DrawerFooter } from '@/components/ui/drawer';
 import { IconButton } from '@/components/ui/icon-button';
 import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger
-} from '@/components/ui/tooltip';
-import {
   type AdvancedFiltersResultHook,
   type SavedFilterActivationSource,
   useAdvancedFiltersSelector
@@ -36,41 +34,6 @@ import {
 } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { serializeFilterForBackend } from '@/utils/common/filter-serializer';
-
-function ViewSwitchIconButton(props: {
-  variant: 'outline';
-  size: 'equal';
-  className: string;
-  onClick: () => void;
-  icon: React.ElementType;
-  iconProps: { className: string };
-  tooltip: string;
-}) {
-  const [open, setOpen] = useState(false);
-  const Icon = props.icon;
-
-  return (
-    <Tooltip open={open} onOpenChange={setOpen}>
-      <TooltipTrigger
-        render={
-          <IconButton
-            type="button"
-            variant={props.variant}
-            size={props.size}
-            className={props.className}
-            tooltip={false}
-            onClick={() => {
-              setOpen(false);
-              requestAnimationFrame(props.onClick);
-            }}
-            icon={<Icon {...props.iconProps} />}
-          />
-        }
-      />
-      <TooltipContent>{props.tooltip}</TooltipContent>
-    </Tooltip>
-  );
-}
 
 interface AdvancedFilterBuilderProps {
   advancedFilters: AdvancedFiltersResultHook;
@@ -92,7 +55,7 @@ function buildSavedFilterData(
   };
 }
 
-function restoreSavedFilterNameOnFailedOptimisticRename(
+function rollbackSavedFilterRename(
   advancedFilters: AdvancedFiltersResultHook,
   previousSavedFilter: NonNullable<AdvancedFiltersResultHook['savedFilter']>,
   optimisticName: string,
@@ -107,6 +70,21 @@ function restoreSavedFilterNameOnFailedOptimisticRename(
   }
 
   advancedFilters.setSavedFilter(previousSavedFilter, source);
+}
+
+function createNestedDialogOpenChange(
+  setDialogOpen: (open: boolean) => void,
+  callbacks: Pick<AdvancedFilterBuilderProps, 'onDialogOpen' | 'onDialogClose'>
+) {
+  return (open: boolean) => {
+    setDialogOpen(open);
+    if (open) {
+      callbacks.onDialogOpen?.();
+
+      return;
+    }
+    callbacks.onDialogClose?.();
+  };
 }
 
 function FilterEmptyState(props: {
@@ -208,6 +186,14 @@ function FilterBuilderContent(
     props.advancedFilters,
     (snapshot) => snapshot.feature
   );
+  const handleSaveDialogOpenChange = createNestedDialogOpenChange(
+    setSaveDialogOpen,
+    props
+  );
+  const handleDeleteDialogOpenChange = createNestedDialogOpenChange(
+    setDeleteDialogOpen,
+    props
+  );
 
   const createMutation = savedFiltersHooks.useCreateSavedFilter({
     onSuccess: (data) => {
@@ -227,30 +213,6 @@ function FilterBuilderContent(
 
   const isSaving = createMutation.isPending || updateMutation.isPending;
   const canSave = feature && root.items.length > 0;
-
-  function handleSaveDialogOpenChange(open: boolean) {
-    setSaveDialogOpen(open);
-    if (open) {
-      props.onDialogOpen?.();
-
-      return;
-    }
-    props.onDialogClose?.();
-  }
-
-  function handleSaveDialogOpen() {
-    handleSaveDialogOpenChange(true);
-  }
-
-  function handleDeleteDialogOpenChange(open: boolean) {
-    setDeleteDialogOpen(open);
-    if (open) {
-      props.onDialogOpen?.();
-
-      return;
-    }
-    props.onDialogClose?.();
-  }
 
   function clearAndCloseFilter() {
     props.onClose?.();
@@ -279,7 +241,7 @@ function FilterBuilderContent(
         {
           onSuccess: () => handleSaveDialogOpenChange(false),
           onError: () => {
-            restoreSavedFilterNameOnFailedOptimisticRename(
+            rollbackSavedFilterRename(
               props.advancedFilters,
               previousSavedFilter,
               optimisticName,
@@ -288,34 +250,34 @@ function FilterBuilderContent(
           }
         }
       );
-    } else {
-      createMutation.mutate(
-        { name, feature, filterData },
-        {
-          onSuccess: () => handleSaveDialogOpenChange(false)
-        }
-      );
+
+      return;
     }
+
+    createMutation.mutate(
+      { name, feature, filterData },
+      {
+        onSuccess: () => handleSaveDialogOpenChange(false)
+      }
+    );
   };
 
   const handleApplyAndClose = () => {
     if (hasPendingChanges) {
       props.advancedFilters.apply();
-    }
-    if (hasPendingChanges && savedFilter && feature && canSave) {
-      updateMutation.mutate(
-        {
-          filterId: savedFilter.id,
-          body: {
-            filterData: buildSavedFilterData(props.advancedFilters, root)
-          }
-        },
-        {
-          onSuccess: () => props.onClose?.()
-        }
-      );
+      if (savedFilter && feature && canSave) {
+        updateMutation.mutate(
+          {
+            filterId: savedFilter.id,
+            body: {
+              filterData: buildSavedFilterData(props.advancedFilters, root)
+            }
+          },
+          { onSuccess: () => props.onClose?.() }
+        );
 
-      return;
+        return;
+      }
     }
     props.onClose?.();
   };
@@ -372,26 +334,6 @@ function FilterBuilderContent(
     };
   }, []);
 
-  useEffect(() => {
-    if (!saveDialogOpen) {
-      return;
-    }
-
-    return () => {
-      props.onDialogClose?.();
-    };
-  }, [props.onDialogClose, saveDialogOpen]);
-
-  useEffect(() => {
-    if (!deleteDialogOpen) {
-      return;
-    }
-
-    return () => {
-      props.onDialogClose?.();
-    };
-  }, [deleteDialogOpen, props.onDialogClose]);
-
   return (
     <form
       className="flex min-h-0 max-h-full flex-1 flex-col overflow-hidden"
@@ -412,7 +354,8 @@ function FilterBuilderContent(
       </div>
       <DrawerFooter className="shrink-0 flex-row items-center justify-between sm:flex-row sm:justify-between">
         <div className="flex items-center gap-1.5">
-          <ViewSwitchIconButton
+          <IconButton
+            type="button"
             variant="outline"
             size="equal"
             className="size-9 text-text-tertiary hover:text-error hover:border-error/30"
@@ -421,32 +364,25 @@ function FilterBuilderContent(
             iconProps={{ className: 'size-4.5' }}
             tooltip={t('common.advancedFilter.removeFilter')}
           />
-          {canSave &&
-            (savedFilter ? (
-              <IconButton
-                type="button"
-                variant="outline"
-                size="equal"
-                className="size-9 text-text-secondary"
-                onClick={handleSaveDialogOpen}
-                icon={PencilSimpleIcon}
-                iconProps={{ className: 'size-4.5' }}
-                tooltip={t('common.advancedFilter.saveDialog.editTitle')}
-              />
-            ) : (
-              <IconButton
-                type="button"
-                variant="outline"
-                size="equal"
-                className="size-9 text-text-secondary"
-                onClick={handleSaveDialogOpen}
-                icon={FloppyDiskIcon}
-                iconProps={{ className: 'size-4.5' }}
-                tooltip={t('common.advancedFilter.save')}
-              />
-            ))}
+          {canSave && (
+            <IconButton
+              type="button"
+              variant="outline"
+              size="equal"
+              className="size-9 text-text-secondary"
+              onClick={() => handleSaveDialogOpenChange(true)}
+              icon={savedFilter ? PencilSimpleIcon : FloppyDiskIcon}
+              iconProps={{ className: 'size-4.5' }}
+              tooltip={
+                savedFilter
+                  ? t('common.advancedFilter.saveDialog.editTitle')
+                  : t('common.advancedFilter.save')
+              }
+            />
+          )}
           {feature && props.hasSavedFilters && (
-            <ViewSwitchIconButton
+            <IconButton
+              type="button"
               variant="outline"
               size="equal"
               className="size-9 text-text-secondary"
@@ -508,24 +444,13 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
     feature ? { feature } : undefined
   );
   const isEmpty = root.items.length === 0;
+  const savedFiltersList = savedFiltersQuery.data as
+    | SavedFilterResponse[]
+    | undefined;
   const hasSavedFilters =
-    !!feature && (!!savedFilter || (savedFiltersQuery.data?.length ?? 0) > 0);
+    !!feature && (!!savedFilter || (savedFiltersList?.length ?? 0) > 0);
   const [forcedView, setForcedView] = useState<FilterView | null>(null);
-
   const activeView: FilterView = forcedView ?? (isEmpty ? 'empty' : 'builder');
-
-  const handleViewBuilder = () => {
-    if (isEmpty) {
-      props.advancedFilters.addRule(root.id);
-    }
-    setForcedView(null);
-  };
-
-  const handleViewSaved = () => setForcedView('list');
-
-  const handleFilterLoaded = () => {
-    setForcedView(null);
-  };
 
   return (
     <div
@@ -538,8 +463,13 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
     >
       {activeView === 'empty' && (
         <FilterEmptyState
-          onAddRule={handleViewBuilder}
-          onViewSaved={handleViewSaved}
+          onAddRule={() => {
+            if (isEmpty) {
+              props.advancedFilters.addRule(root.id);
+            }
+            setForcedView(null);
+          }}
+          onViewSaved={() => setForcedView('list')}
           hasSavedFilters={hasSavedFilters}
         />
       )}
@@ -550,13 +480,13 @@ export function AdvancedFilterBuilder(props: AdvancedFilterBuilderProps) {
           onClose={props.onClose}
           onDialogOpen={props.onDialogOpen}
           onDialogClose={props.onDialogClose}
-          onViewSaved={handleViewSaved}
+          onViewSaved={() => setForcedView('list')}
         />
       )}
       {activeView === 'list' && (
         <SavedFiltersList
           advancedFilters={props.advancedFilters}
-          onFilterLoaded={handleFilterLoaded}
+          onFilterLoaded={() => setForcedView(null)}
         />
       )}
     </div>

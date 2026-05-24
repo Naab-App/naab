@@ -37,16 +37,13 @@ export interface TableSortHook<TSortBy extends string = string> {
   columnSortMapping: ColumnSortMapping<TSortBy>;
 }
 
-function getColumnSortField<TSortBy extends string>(
+function resolveColumnSort<TSortBy extends string>(
   value: ColumnSortMappingValue<TSortBy> | undefined
-): TSortBy | undefined {
-  if (!value) return undefined;
+): { field?: TSortBy; type?: DataTableSortType } {
+  if (!value) return {};
+  if (typeof value === 'string') return { field: value };
 
-  return typeof value === 'string' ? value : value.field;
-}
-
-function getColumnSortType(value: ColumnSortMappingValue | undefined) {
-  return typeof value === 'string' ? undefined : value?.type;
+  return { field: value.field, type: value.type };
 }
 
 const isNil = (value: unknown) =>
@@ -128,14 +125,6 @@ const SORT_COMPARERS: Record<
   boolean: compareBoolean
 };
 
-function compareValues(
-  left: unknown,
-  right: unknown,
-  type: DataTableSortType
-): number {
-  return SORT_COMPARERS[type](left, right);
-}
-
 function looksLikeDateValue(value: unknown): boolean {
   return (
     value instanceof Date ||
@@ -157,7 +146,7 @@ function inferSortType(left: unknown, right: unknown): DataTableSortType {
 function getRowSortValue<TData>(
   row: Row<TData>,
   columnId: string,
-  sortField: string | undefined
+  sortField?: string
 ): unknown {
   if (sortField && isRecord(row.original) && sortField in row.original) {
     return row.original[sortField];
@@ -166,31 +155,37 @@ function getRowSortValue<TData>(
   return row.getValue(columnId);
 }
 
-function dataTableAutoSortingFn<TData>(
-  leftRow: Row<TData>,
-  rightRow: Row<TData>,
-  columnId: string
-): number {
-  const left = leftRow.getValue(columnId);
-  const right = rightRow.getValue(columnId);
-  const type =
-    leftRow.getAllCells().find((cell) => cell.column.id === columnId)?.column
-      .columnDef.meta?.sortType ?? inferSortType(left, right);
-
-  return compareValues(left, right, type);
+function resolveSortType<TData>(
+  row: Row<TData>,
+  columnId: string,
+  left: unknown,
+  right: unknown,
+  type?: DataTableSortType
+): DataTableSortType {
+  return (
+    type ??
+    row.getAllCells().find((cell) => cell.column.id === columnId)?.column
+      .columnDef.meta?.sortType ??
+    inferSortType(left, right)
+  );
 }
 
 function getDataTableSortingFn<TData>(
   type?: DataTableSortType,
   sortField?: string
 ): SortingFn<TData> {
-  if (!type && !sortField) return dataTableAutoSortingFn;
-
   return (leftRow, rightRow, columnId) => {
     const left = getRowSortValue(leftRow, columnId, sortField);
     const right = getRowSortValue(rightRow, columnId, sortField);
+    const resolvedType = resolveSortType(
+      leftRow,
+      columnId,
+      left,
+      right,
+      type
+    );
 
-    return compareValues(left, right, type ?? inferSortType(left, right));
+    return SORT_COMPARERS[resolvedType](left, right);
   };
 }
 
@@ -199,9 +194,9 @@ export function getTableSortParams<T extends string>(
   columnMapping: ColumnSortMapping<T>
 ): TableSortParams<T> {
   const sort = sorting[0];
-  const mappedField = sort
-    ? getColumnSortField(columnMapping[sort.id])
-    : undefined;
+  const { field: mappedField } = sort
+    ? resolveColumnSort(columnMapping[sort.id])
+    : {};
   if (!sort || !mappedField) return {};
 
   return { sortBy: mappedField, sortOrder: sort.desc ? 'desc' : 'asc' };
@@ -219,15 +214,12 @@ export function applyColumnSortMapping<TData, TValue>(
       '';
     if (!id || id === 'actions') return col;
 
-    const sortDefinition = mapping?.[id];
+    const { field, type } = resolveColumnSort(mapping?.[id]);
     const sortingFn =
       col.sortingFn ??
-      getDataTableSortingFn<TData>(
-        col.meta?.sortType ?? getColumnSortType(sortDefinition),
-        getColumnSortField(sortDefinition)
-      );
+      getDataTableSortingFn<TData>(col.meta?.sortType ?? type, field);
 
-    return !clientSortedColumnIds.includes(id) && mapping && !sortDefinition
+    return !clientSortedColumnIds.includes(id) && mapping && !mapping[id]
       ? { ...col, enableSorting: false, sortingFn }
       : { ...col, sortingFn };
   });

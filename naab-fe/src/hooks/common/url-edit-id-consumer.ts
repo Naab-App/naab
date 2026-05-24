@@ -21,22 +21,25 @@ export function useUrlEditIdConsumer<TItem>(
   argsRef.current = args;
 
   useEffect(() => {
-    if (
-      !args.editId ||
-      consumedRef.current === args.editId ||
-      !args.items?.length
-    ) {
+    const { editId, items, to, getId, onConsume } = argsRef.current;
+
+    if (!editId) {
+      consumedRef.current = null;
       return;
     }
-    consumedRef.current = args.editId;
-    const item = args.items.find(
-      (row) => argsRef.current.getId(row) === args.editId
-    );
-    if (item) {
-      argsRef.current.onConsume(item);
+
+    if (consumedRef.current === editId || items === undefined) {
+      return;
     }
+
+    consumedRef.current = editId;
+    const item = items.find((row) => getId(row) === editId);
+    if (item) {
+      onConsume(item);
+    }
+
     navigate({
-      to: args.to,
+      to,
       search: (prev: Record<string, unknown>) => ({
         ...prev,
         editId: undefined

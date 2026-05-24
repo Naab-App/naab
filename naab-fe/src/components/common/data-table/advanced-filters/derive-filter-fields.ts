@@ -37,25 +37,13 @@ function inferFieldType(value: unknown): FilterFieldType | null {
   return null;
 }
 
-function findFirstNonNullValue<TData>(
-  data: TData[],
-  fieldId: string
-): unknown | undefined {
+function firstRowValue<TData>(data: TData[], fieldId: string): unknown {
   for (const row of data) {
     const value = (row as Record<string, unknown>)[fieldId];
     if (value != null) return value;
   }
 
   return undefined;
-}
-
-function isSimpleAccessor<TData, TValue>(
-  column: ColumnDef<TData, TValue>
-): boolean {
-  const key = getTableColumnAccessorKey(column);
-  if (!key) return false;
-
-  return !key.includes('.');
 }
 
 export function deriveFilterFields<TData, TValue>(
@@ -66,51 +54,32 @@ export function deriveFilterFields<TData, TValue>(
 
   for (const column of columns) {
     const colId = getTableColumnId(column);
-    if (!colId) continue;
-    if (EXCLUDED_COLUMN_IDS.has(colId)) continue;
+    if (!colId || EXCLUDED_COLUMN_IDS.has(colId)) continue;
 
-    const meta = column.meta ?? {};
-
-    if (meta.filterable === false) continue;
-
-    if (!isSimpleAccessor(column) && !meta.filterType && !meta.filterFieldId) {
-      continue;
-    }
-
-    const label = meta.filterLabel ?? getColumnLabel(column, colId);
-    const fieldId =
-      meta.filterFieldId ?? getTableColumnAccessorKey(column) ?? colId;
-
-    if (meta.filterType) {
-      const field: FilterFieldDefinition = {
-        id: fieldId,
-        label,
-        type: meta.filterType
-      };
-      if (meta.filterOptions) {
-        field.options = meta.filterOptions;
-      }
-      if (meta.filterIcon) {
-        field.icon = meta.filterIcon;
-      }
-      fields.push(field);
-      continue;
-    }
+    const meta = column.meta;
+    if (meta?.filterable === false) continue;
 
     const accessorKey = getTableColumnAccessorKey(column);
-    const sampleFieldId = accessorKey ?? colId;
-    const sampleValue = findFirstNonNullValue(data, sampleFieldId);
-    const inferredType = inferFieldType(sampleValue);
-
-    if (!inferredType) continue;
-
-    if (
-      inferredType === 'string' ||
-      inferredType === 'number' ||
-      inferredType === 'boolean'
-    ) {
-      fields.push({ id: fieldId, label, type: inferredType });
+    const simpleAccessor =
+      accessorKey != null && !accessorKey.includes('.');
+    if (!simpleAccessor && !meta?.filterType && !meta?.filterFieldId) {
+      continue;
     }
+
+    const fieldId = meta?.filterFieldId ?? accessorKey ?? colId;
+    const label = meta?.filterLabel ?? getColumnLabel(column, colId);
+    const explicitType = meta?.filterType;
+    const type =
+      explicitType ??
+      inferFieldType(firstRowValue(data, accessorKey ?? colId));
+    if (!type) continue;
+
+    const field: FilterFieldDefinition = { id: fieldId, label, type };
+    if (explicitType) {
+      if (meta?.filterOptions) field.options = meta.filterOptions;
+      if (meta?.filterIcon) field.icon = meta.filterIcon;
+    }
+    fields.push(field);
   }
 
   return fields;

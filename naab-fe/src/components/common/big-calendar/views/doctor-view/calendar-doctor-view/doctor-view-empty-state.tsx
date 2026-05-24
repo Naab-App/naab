@@ -11,14 +11,10 @@ import {
 
 export function DoctorViewEmptyState() {
   const { t } = useTranslation();
-  const calendar = useCalendarContext();
-
-  const emptyOverride = calendar.renderers?.doctorViewEmptyState;
-  const emptyTitle = emptyOverride?.title ?? t('bigCalendar.noDoctors');
-  const emptyDescription =
-    emptyOverride !== undefined
-      ? emptyOverride.description
-      : t('bigCalendar.noDoctorsDescription');
+  const empty = useCalendarContext().renderers?.doctorViewEmptyState;
+  const description = empty
+    ? empty.description
+    : t('bigCalendar.noDoctorsDescription');
 
   return (
     <div className="flex h-full items-center justify-center">
@@ -27,9 +23,9 @@ export function DoctorViewEmptyState() {
           <EmptyMedia variant="icon">
             <UsersIcon className="size-5" />
           </EmptyMedia>
-          <EmptyTitle>{emptyTitle}</EmptyTitle>
-          {emptyDescription && (
-            <EmptyDescription>{emptyDescription}</EmptyDescription>
+          <EmptyTitle>{empty?.title ?? t('bigCalendar.noDoctors')}</EmptyTitle>
+          {description && (
+            <EmptyDescription>{description}</EmptyDescription>
           )}
         </EmptyHeader>
       </Empty>

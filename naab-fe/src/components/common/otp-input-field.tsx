@@ -1,6 +1,5 @@
 import type { MutableRefObject } from 'react';
 import { useOtpInputField } from '@/hooks/common/otp-input-field';
-import { resolveAutoFocus } from '@/utils/common/can-auto-focus';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
 
@@ -16,7 +15,7 @@ interface OtpInputFieldProps {
   otpLength: number;
   onComplete: () => void;
   isVerifying: boolean;
-  otpGroupWidth?: 'full' | 'sm' | 'ninety';
+  otpGroupWidth?: 'full' | 'sm';
   size?: 'lg' | 'xl';
   autoFocus?: boolean;
   className?: string;
@@ -25,35 +24,40 @@ interface OtpInputFieldProps {
   'data-invalid'?: boolean | 'true' | 'false';
 }
 
-const otpGroupWidthClassNames = {
+const OTP_GROUP_WIDTH_CLASS_NAMES = {
   full: 'mx-auto max-w-sm',
-  sm: 'mx-auto max-w-sm',
-  ninety: 'mx-auto w-11/12 max-w-sm'
-};
+  sm: 'mx-auto max-w-sm'
+} as const;
 
-const otpSlotSizeClassNames = {
+const OTP_SLOT_SIZE_CLASS_NAMES = {
   lg: 'text-xl sm:text-2xl',
   xl: 'text-2xl sm:text-3xl'
-};
+} as const;
+
+function isOtpSlotReachable(index: number, otpSlots: string[]): boolean {
+  const firstEmptyIndex = otpSlots.findIndex((slot) => !slot);
+
+  return firstEmptyIndex === -1 || index <= firstEmptyIndex;
+}
 
 export function OtpInputField(props: OtpInputFieldProps) {
-  const resolvedAutoFocus = resolveAutoFocus(props.autoFocus ?? true);
-  const otpInputField = useOtpInputField({
+  const otp = useOtpInputField({
     field: props.field,
     fieldRef: props.fieldRef,
     inputRef: props.inputRef,
     otpLength: props.otpLength,
     onComplete: props.onComplete,
     disabled: props.isVerifying,
-    autoFocus: resolvedAutoFocus
+    autoFocus: props.autoFocus ?? true
   });
+  const disabled = props.isVerifying;
   const otpGroupWidth = props.otpGroupWidth ?? 'full';
   const size = props.size ?? 'lg';
 
   return (
     <div
       data-slot="otp-input-field"
-      data-disabled={props.isVerifying || undefined}
+      data-disabled={disabled || undefined}
       data-invalid={isDataInvalid(props) || undefined}
       className={cn(
         'group/otp-input relative w-full data-[disabled=true]:opacity-70',
@@ -61,35 +65,35 @@ export function OtpInputField(props: OtpInputFieldProps) {
       )}
     >
       <input
-        ref={otpInputField.setInputRef}
+        ref={otp.setInputRef}
         name={props.field.name}
-        value={otpInputField.code}
-        onBeforeInput={otpInputField.onInputBeforeInput}
-        onChange={otpInputField.onInputChange}
+        value={otp.code}
+        onBeforeInput={otp.onInputBeforeInput}
+        onChange={otp.onInputChange}
+        onKeyDown={otp.onInputKeyDown}
         onBlur={props.field.onBlur}
         type="text"
         maxLength={props.otpLength}
-        autoFocus={resolvedAutoFocus}
         autoComplete="one-time-code"
         inputMode="numeric"
         pattern="[0-9]*"
-        disabled={props.isVerifying}
+        disabled={disabled}
         className="pointer-events-none absolute inset-0 h-full w-full opacity-0"
       />
       <div
         dir="ltr"
         className={cn(
           'grid w-full gap-3 sm:gap-4',
-          otpGroupWidthClassNames[otpGroupWidth],
+          OTP_GROUP_WIDTH_CLASS_NAMES[otpGroupWidth],
           props.gridClassName
         )}
         style={{
           gridTemplateColumns: `repeat(${props.otpLength}, minmax(0, 1fr))`
         }}
       >
-        {otpInputField.otpSlots.map((slot, index) => {
-          const isActive = otpInputField.activeOtpIndex === index;
-          const isReachable = otpInputField.isSlotReachable(index);
+        {otp.otpSlots.map((slot, index) => {
+          const isActive = otp.activeOtpIndex === index;
+          const isReachable = isOtpSlotReachable(index, otp.otpSlots);
 
           return (
             <button
@@ -98,23 +102,20 @@ export function OtpInputField(props: OtpInputFieldProps) {
               data-active={isActive || undefined}
               data-filled={slot ? true : undefined}
               data-reachable={isReachable || undefined}
-              disabled={props.isVerifying || !isReachable}
-              onPointerDown={(event) =>
-                otpInputField.onSlotPointerDown(event, index)
-              }
-              onClick={() => otpInputField.onSlotClick(index)}
+              disabled={disabled || !isReachable}
+              onPointerDown={(event) => otp.onSlotPointerDown(event, index)}
               className={cn(
                 'flex aspect-square min-w-0 w-full appearance-none items-center justify-center rounded-lg border border-border-default bg-background-base p-0 font-semibold text-text-primary shadow-xs transition-all duration-150',
-                otpSlotSizeClassNames[size],
-                isReachable && !props.isVerifying
+                OTP_SLOT_SIZE_CLASS_NAMES[size],
+                isReachable && !disabled
                   ? 'cursor-pointer'
                   : 'cursor-default',
-                slot && 'border-gray-200 bg-white text-text-primary',
-                !slot && !isActive && 'text-text-tertiary',
-                isActive && 'border-gray-300 bg-gray-100/70 text-text-primary',
+                slot
+                  ? 'border-gray-200 bg-white'
+                  : isActive
+                    ? 'border-gray-300 bg-gray-100/70'
+                    : 'text-text-tertiary',
                 'group-data-[invalid=true]/otp-input:border-error group-data-[invalid=true]/otp-input:bg-error-bg group-data-[invalid=true]/otp-input:ring-error/10',
-                isActive &&
-                  'group-data-[invalid=true]/otp-input:border-error group-data-[invalid=true]/otp-input:bg-error-bg',
                 props.slotClassName
               )}
             >

@@ -135,12 +135,15 @@ export function useSignUp() {
     setIsGoogleLoading
   });
 
+  const isLoading = isEmailLoading || isGoogleLoading;
+
   return {
     form,
     onSubmit,
     onGoogleLogin,
     onGoogleLoginError,
     isEmailLoading,
-    isGoogleLoading
+    isGoogleLoading,
+    isLoading
   };
 }

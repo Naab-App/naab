@@ -5,15 +5,6 @@ import type {
 
 export type InvoicePrintSource = InvoiceListItem | InvoiceResponse;
 
-export interface InvoicePrintTreatmentRow {
-  id: string;
-  treatmentName: string;
-  toothNumber: number;
-  effectivePrice: number | string | null | undefined;
-}
-
-export function getInvoiceDueDate(
-  invoice: InvoicePrintSource
-): string | null | undefined {
-  return (invoice as { dueDate?: string | null }).dueDate ?? null;
-}
+export type InvoicePrintTreatmentRow = NonNullable<
+  InvoicePrintSource['treatments']
+>[number];

@@ -5,7 +5,6 @@ import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { StepsDialogStep } from '@/components/dialogts/common/steps-dialog/steps-dialog-step';
 import { Button } from '@/components/ui/button';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
-import { usePaymentSuccessStep } from '@/hooks/pages/_app/sales/payment-success-step';
 import { formatCurrency } from '@/utils/common/currency';
 import { formatDateLong } from '@/utils/common/date-format';
 
@@ -16,9 +15,6 @@ interface PaymentSuccessStepProps {
 
 export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
   const { t, i18n } = useTranslation();
-  const paymentSuccessStep = usePaymentSuccessStep({
-    paymentDialog: props.paymentDialog
-  });
 
   return (
     <StepsDialogStep
@@ -40,9 +36,9 @@ export function PaymentSuccessStep(props: PaymentSuccessStepProps) {
             size="xl"
             onFocus={props.paymentDialog.handlePrintReceiptIntent}
             onMouseEnter={props.paymentDialog.handlePrintReceiptIntent}
-            onClick={paymentSuccessStep.handlePrintReceipt}
+            onClick={props.paymentDialog.handlePrintReceipt}
           >
-            {paymentSuccessStep.isPrinting ? (
+            {props.paymentDialog.isPrinting ? (
               <LoadingSpinner size="xxs" removePadding />
             ) : (
               <PrinterIcon className="size-5" weight="duotone" />

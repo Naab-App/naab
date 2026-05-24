@@ -1,8 +1,8 @@
 import { Outlet } from '@tanstack/react-router';
 import { QuickActions } from '@/components/common/quick-actions';
+import { AuthShaderBackground } from '@/components/pages/_auth/auth-shader-background';
 import { GuestQuickActions } from '@/components/pages/_auth/guest-quick-actions';
-import { useAuthShaderBackground } from '@/hooks/pages/_auth/auth-shader-background';
-import { cn } from '@/utils/common/cn';
+import { useAuthLayoutShell } from '@/hooks/pages/_auth/auth-layout-shell';
 
 interface AuthLayoutShellProps {
   showSignOut?: boolean;
@@ -11,50 +11,16 @@ interface AuthLayoutShellProps {
   quickActionsMode?: 'full' | 'guest' | 'none';
 }
 
-function AuthShaderBackground() {
-  const authShaderBackground = useAuthShaderBackground();
-
-  if (!authShaderBackground.imageSrc) {
-    return null;
-  }
-
-  const backgroundStyle = {
-    backgroundImage: `url("${authShaderBackground.imageSrc}")`
-  };
-  const shaderLayerClassName =
-    'absolute inset-0 bg-cover bg-center bg-no-repeat';
-
-  return (
-    <div
-      className="absolute inset-0 z-0 pointer-events-none transition-opacity duration-1000 ease-out"
-      style={{ opacity: authShaderBackground.isVisible ? 1 : 0 }}
-    >
-      <div className={shaderLayerClassName} style={backgroundStyle} />
-      <div className={shaderLayerClassName} style={backgroundStyle} />
-      <div
-        className={cn(shaderLayerClassName, 'scale-y-[-1] opacity-60')}
-        style={backgroundStyle}
-      />
-    </div>
-  );
-}
-
 export function AuthLayoutShell(props: AuthLayoutShellProps) {
-  const isGuestMode = props.quickActionsMode === 'guest';
-  const guestTypographyStyle = isGuestMode
-    ? {
-        fontFamily:
-          "var(--guest-auth-font-family, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, Arial, sans-serif)"
-      }
-    : undefined;
+  const authLayoutShell = useAuthLayoutShell(props);
 
   return (
     <main
-      style={guestTypographyStyle}
+      style={authLayoutShell.guestTypographyStyle}
       className="relative flex justify-center items-center min-h-dvh bg-background-base overflow-hidden"
     >
       <AuthShaderBackground />
-      {props.quickActionsMode === 'guest' ? (
+      {authLayoutShell.isGuestMode ? (
         <GuestQuickActions />
       ) : props.quickActionsMode !== 'none' ? (
         <QuickActions

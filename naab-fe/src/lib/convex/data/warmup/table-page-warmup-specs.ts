@@ -28,8 +28,9 @@ import {
   getReservationsPatientsListParams,
   getReservationsPatientsSummaryParams
 } from '@naab/shared/warmup-reservations';
-import { floorTimestampToIntervalMs } from '@/utils/common/floor-timestamp-to-interval';
+import { floorTimestampToIntervalMs } from '@naab/shared/time';
 import { getPatientActivityReferenceTimestampMs } from '@/utils/common/patient-activity-filter';
+import { getDashboardTodayVisitsQueryParams } from '@/utils/pages/_app/dashboard/get-dashboard-today-visits-reference-timestamp';
 
 const DEFAULT_TABLE_PAGE = 1;
 const DEFAULT_TABLE_PAGE_SIZE = 10;
@@ -64,27 +65,6 @@ function getSalesStatsQueryParams(nowMs: number) {
 
   return {
     referenceTimestamp,
-    timezoneOffsetMinutes
-  };
-}
-
-function getDashboardTodayVisitsParams(nowMs: number) {
-  const timezoneOffsetMinutes = new Date(nowMs).getTimezoneOffset();
-  const localNow = nowMs - timezoneOffsetMinutes * MINUTES_TO_MS;
-  const localDate = new Date(localNow);
-
-  return {
-    referenceTimestamp:
-      Date.UTC(
-        localDate.getUTCFullYear(),
-        localDate.getUTCMonth(),
-        localDate.getUTCDate(),
-        12,
-        0,
-        0,
-        0
-      ) +
-      timezoneOffsetMinutes * MINUTES_TO_MS,
     timezoneOffsetMinutes
   };
 }
@@ -238,7 +218,10 @@ function buildDashboardTableWarmupSpecs(nowMs: number): WarmupQuerySpec[] {
     convexQueryOptions(convexApi.dashboard.getStockOverviewForActiveClinic, {}),
     convexQueryOptions(
       convexApi.dashboard.getTodayVisits,
-      getDashboardTodayVisitsParams(nowMs)
+      getDashboardTodayVisitsQueryParams(
+        nowMs,
+        new Date(nowMs).getTimezoneOffset()
+      )
     ),
     convexQueryOptions(
       convexApi.dashboard.getSalesStats,

@@ -1,5 +1,5 @@
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@naab/shared/phone';
 import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 interface InvoiceBillToDetails {
@@ -8,58 +8,56 @@ interface InvoiceBillToDetails {
   isBillingToFamilyHead: boolean;
 }
 
-function getInvoiceFamilyHeadName(invoice: InvoiceListItem): string | null {
-  return getTrimmedName(invoice.familyHeadPatient?.fullName);
-}
-
-function getInvoicePatientFullName(
-  patient: InvoiceListItem['patient']
+function getPatientDisplayName(
+  patient: InvoiceListItem['patient'] | null | undefined
 ): string {
-  if (!patient) {
-    return '-';
-  }
-
-  return patient.fullName;
+  return getTrimmedName(patient?.fullName) ?? '-';
 }
 
-function getInvoicePatientPhone(
+function formatPatientPhone(
   patient: InvoiceListItem['patient'] | null | undefined
 ): string | null {
-  const patientRecord = patient as { phone?: string | null } | undefined;
-  if (patientRecord?.phone && typeof patientRecord.phone === 'string') {
-    return formatIsraelPalestinePhoneForLocalListDisplay(patientRecord.phone);
+  if (!patient || !('phone' in patient)) {
+    return null;
   }
 
-  return null;
+  const phone = patient.phone;
+  if (typeof phone !== 'string') {
+    return null;
+  }
+
+  const trimmed = phone.trim();
+  if (!trimmed) {
+    return null;
+  }
+
+  return formatIsraelPalestinePhoneForLocalListDisplay(trimmed);
 }
 
 export function resolveInvoiceBillToDetails(
   invoice: InvoiceListItem
 ): InvoiceBillToDetails {
-  const familyHeadName = getInvoiceFamilyHeadName(invoice);
   const invoicePatient = invoice.patient ?? null;
-  const invoicePatientName = getInvoicePatientFullName(invoicePatient);
+  const patientName = getPatientDisplayName(invoicePatient);
+  const familyHeadName = getTrimmedName(invoice.familyHeadPatient?.fullName);
   const billingPatient = invoice.billingPatient;
-  const isBillingToFamilyHeadFromBillingPatient = !!(
-    billingPatient?.id &&
-    invoicePatient?.id &&
-    billingPatient.id !== invoicePatient.id
-  );
-  const isBillingToFamilyHeadFromFamily =
-    !billingPatient?.fullName &&
-    !!(familyHeadName && familyHeadName !== invoicePatientName);
+
   const isBillingToFamilyHead =
-    isBillingToFamilyHeadFromBillingPatient || isBillingToFamilyHeadFromFamily;
+    (!!billingPatient?.id &&
+      !!invoicePatient?.id &&
+      billingPatient.id !== invoicePatient.id) ||
+    (!billingPatient?.fullName &&
+      !!familyHeadName &&
+      familyHeadName !== patientName);
+
   const billToName =
     getTrimmedName(billingPatient?.fullName) ??
     familyHeadName ??
-    invoicePatientName;
+    patientName;
 
   return {
     billToName,
-    billToPhone: isBillingToFamilyHead
-      ? null
-      : getInvoicePatientPhone(invoicePatient),
+    billToPhone: isBillingToFamilyHead ? null : formatPatientPhone(invoicePatient),
     isBillingToFamilyHead
   };
 }

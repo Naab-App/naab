@@ -2,25 +2,28 @@ import {
   PASSWORD_DIGIT_RE,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
-  PASSWORD_SPECIAL_SYMBOL_RE
+  PASSWORD_SPECIAL_SYMBOL_RE,
+  PERSON_NAME_MAX_LENGTH,
+  PERSON_NAME_MIN_LENGTH
 } from '@naab/shared/validation';
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
+function createPersonNameField(t: TFunction, field: 'firstName' | 'lastName') {
+  const key = `signUp.validation.${field}`;
+
+  return z
+    .string({ message: t(`${key}Required`) })
+    .trim()
+    .min(1, { message: t(`${key}Required`) })
+    .min(PERSON_NAME_MIN_LENGTH, { message: t(`${key}Min`) })
+    .max(PERSON_NAME_MAX_LENGTH, { message: t(`${key}Max`) });
+}
+
 export function createSignUpFormSchema(t: TFunction) {
   return z.object({
-    firstName: z
-      .string({ message: t('signUp.validation.firstNameRequired') })
-      .trim()
-      .min(1, { message: t('signUp.validation.firstNameRequired') })
-      .min(2, { message: t('signUp.validation.firstNameMin') })
-      .max(50, { message: t('signUp.validation.firstNameMax') }),
-    lastName: z
-      .string({ message: t('signUp.validation.lastNameRequired') })
-      .trim()
-      .min(1, { message: t('signUp.validation.lastNameRequired') })
-      .min(2, { message: t('signUp.validation.lastNameMin') })
-      .max(50, { message: t('signUp.validation.lastNameMax') }),
+    firstName: createPersonNameField(t, 'firstName'),
+    lastName: createPersonNameField(t, 'lastName'),
     email: z
       .string({ message: t('signUp.validation.emailRequired') })
       .trim()

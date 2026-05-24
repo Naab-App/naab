@@ -3,7 +3,6 @@ import {
   buildTablePreferencesUpdate,
   scheduleUserPreferencesUpdate
 } from '@/lib/convex/user-preferences-sync';
-import { useDebouncer } from '@tanstack/react-pacer';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useLiveUserPreferences } from '@/hooks/core/user-preferences-sync';
 import type { TablePreferences } from '@/stores/user-preferences';
@@ -24,18 +23,8 @@ interface ColumnSettingsPropsHook<TData> {
 export interface ColumnSettingsResultHook {
   columns: ColumnInfo[];
   columnOrder: string[];
-  totalCount: number;
-  isDefaultLayout: boolean;
   isLoading: boolean;
-  isSaving: boolean;
   reorderColumns: (activeId: string, overId: string) => void;
-  resetToDefaults: () => void;
-}
-
-function getColumnHeader<TData>(column: ColumnDef<TData, unknown>): string {
-  return typeof column.header === 'string'
-    ? column.header
-    : getTableColumnIdOrEmpty(column);
 }
 
 function isUtilityColumn(columnId: string, columnHeader: string): boolean {
@@ -48,10 +37,12 @@ function buildDefaultColumns<TData>(
   rawColumns: ColumnDef<TData, unknown>[]
 ): ColumnInfo[] {
   return rawColumns
-    .map((col) => ({
-      id: getTableColumnIdOrEmpty(col),
-      header: getColumnHeader(col)
-    }))
+    .map((col) => {
+      const id = getTableColumnIdOrEmpty(col);
+      const header = typeof col.header === 'string' ? col.header : id;
+
+      return { id, header };
+    })
     .filter((col) => !isUtilityColumn(col.id, col.header));
 }
 
@@ -84,6 +75,27 @@ function areColumnLayoutsEqual(
   );
 }
 
+function reorderColumnList(
+  columns: ColumnInfo[],
+  activeId: string,
+  overId: string
+): ColumnInfo[] {
+  const oldIndex = columns.findIndex((col) => col.id === activeId);
+  const newIndex = columns.findIndex((col) => col.id === overId);
+  if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
+    return columns;
+  }
+
+  const next = [...columns];
+  const [moved] = next.splice(oldIndex, 1);
+  if (!moved) {
+    return columns;
+  }
+  next.splice(newIndex, 0, moved);
+
+  return next;
+}
+
 export function useColumnSettings<TData>(
   props: ColumnSettingsPropsHook<TData>
 ): ColumnSettingsResultHook {
@@ -100,24 +112,6 @@ export function useColumnSettings<TData>(
   const [localColumns, setLocalColumns] = useState<ColumnInfo[]>(() =>
     mergeWithSavedPreferences(defaultColumns, tablePreferences, tableId)
   );
-  const [isSaving, setIsSaving] = useState(false);
-
-  const persistDebouncer = useDebouncer(
-    (newColumns: ColumnInfo[]) => {
-      scheduleUserPreferencesUpdate(
-        buildTablePreferencesUpdate({
-          ...tablePreferences,
-          [tableId]: {
-            columnOrder: newColumns.map((col) => ({ columnId: col.id }))
-          }
-        }),
-        0
-      );
-      setIsSaving(false);
-    },
-    { wait: DEBOUNCE_DELAY },
-    () => null
-  );
 
   useEffect(() => {
     const merged = mergeWithSavedPreferences(
@@ -130,72 +124,45 @@ export function useColumnSettings<TData>(
     );
   }, [defaultColumns, tableId, tablePreferences]);
 
-  const persistToConvex = useCallback(
+  const persistColumns = useCallback(
     (newColumns: ColumnInfo[]) => {
-      setIsSaving(true);
-      persistDebouncer.maybeExecute(newColumns);
+      scheduleUserPreferencesUpdate(
+        buildTablePreferencesUpdate({
+          ...tablePreferences,
+          [tableId]: {
+            columnOrder: newColumns.map((col) => ({ columnId: col.id }))
+          }
+        }),
+        DEBOUNCE_DELAY
+      );
     },
-    [persistDebouncer]
-  );
-
-  const commitColumns = useCallback(
-    (updater: (columns: ColumnInfo[]) => ColumnInfo[]) => {
-      setLocalColumns((prev) => {
-        const next = updater(prev);
-        if (areColumnLayoutsEqual(prev, next)) {
-          return prev;
-        }
-        persistToConvex(next);
-
-        return next;
-      });
-    },
-    [persistToConvex]
+    [tableId, tablePreferences]
   );
 
   const reorderColumns = useCallback(
     (activeId: string, overId: string) => {
-      commitColumns((prev) => {
-        const oldIndex = prev.findIndex((col) => col.id === activeId);
-        const newIndex = prev.findIndex((col) => col.id === overId);
-        if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) {
+      setLocalColumns((prev) => {
+        const next = reorderColumnList(prev, activeId, overId);
+        if (areColumnLayoutsEqual(prev, next)) {
           return prev;
         }
-
-        const next = [...prev];
-        const [removed] = next.splice(oldIndex, 1);
-        if (removed) {
-          next.splice(newIndex, 0, removed);
-        }
+        persistColumns(next);
 
         return next;
       });
     },
-    [commitColumns]
-  );
-
-  const resetToDefaults = useCallback(
-    () => commitColumns(() => defaultColumns),
-    [commitColumns, defaultColumns]
+    [persistColumns]
   );
 
   const columnOrder = useMemo(
     () => localColumns.map((col) => col.id),
     [localColumns]
   );
-  const isDefaultLayout = useMemo(
-    () => areColumnLayoutsEqual(localColumns, defaultColumns),
-    [localColumns, defaultColumns]
-  );
 
   return {
     columns: localColumns,
     columnOrder,
-    totalCount: localColumns.length,
-    isDefaultLayout,
     isLoading: isPreferencesLoading,
-    isSaving,
-    reorderColumns,
-    resetToDefaults
+    reorderColumns
   };
 }

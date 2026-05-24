@@ -1,52 +1,27 @@
-import { useTranslation } from 'react-i18next';
 import { AttachmentEmptyState } from './attachment-empty-state';
 import { AttachmentsList } from './attachments-list';
 import type { AttachmentsSectionHook } from '@/hooks/pages/_app/patient-detail/attachments-section';
-import type { PatientAttachmentsHook } from '@/hooks/pages/_app/patient-detail/patient-attachments';
 
 interface AttachmentsSectionProps {
   attachmentsSection: AttachmentsSectionHook;
-  patientAttachments: PatientAttachmentsHook;
   onUploadClick: () => void;
 }
 
 export function AttachmentsSection(props: AttachmentsSectionProps) {
-  const { i18n } = useTranslation();
-  const {
-    canView,
-    canUpload,
-    canDelete,
-    handleAttachmentClick,
-    isStorageFull,
-    storageMessage,
-    hasAttachments,
-    isAttachmentSelected
-  } = props.attachmentsSection;
-
-  if (!canView) {
+  if (!props.attachmentsSection.canView) {
     return null;
   }
 
   return (
     <div className="flex flex-col flex-1 min-h-0">
-      {hasAttachments ? (
-        <AttachmentsList
-          attachments={props.patientAttachments.attachments}
-          patientAttachments={props.patientAttachments}
-          language={i18n.language}
-          onAttachmentClick={handleAttachmentClick}
-          canDelete={canDelete}
-          isAttachmentSelected={isAttachmentSelected}
-          onLoadMore={props.patientAttachments.fetchNextAttachmentsPage}
-          hasMore={props.patientAttachments.hasNextAttachmentsPage}
-          isLoadingMore={props.patientAttachments.isFetchingNextAttachmentsPage}
-        />
+      {props.attachmentsSection.hasAttachments ? (
+        <AttachmentsList attachmentsSection={props.attachmentsSection} />
       ) : (
         <AttachmentEmptyState
           onUploadClick={props.onUploadClick}
-          canUpload={canUpload}
-          isStorageFull={isStorageFull}
-          storageMessage={storageMessage}
+          canUpload={props.attachmentsSection.canUpload}
+          isStorageFull={props.attachmentsSection.isStorageFull}
+          storageMessage={props.attachmentsSection.storageMessage}
         />
       )}
     </div>

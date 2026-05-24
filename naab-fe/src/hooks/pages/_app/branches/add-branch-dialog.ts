@@ -20,59 +20,93 @@ import {
   ALL_BRANCH_STOCK_SCOPE_VALUE,
   useStockBranchScopeStore
 } from '@/stores/stock-branch-scope';
-import { expandIsraelPalestinePhoneForNationalInput } from '@/utils/common/normalize-israel-palestine-phone';
+import { expandIsraelPalestinePhoneForNationalInput } from '@naab/shared/phone';
+import { getTrimmedName } from '@/utils/common/trimmed-string';
 
 type BranchToEdit = BranchListResponse['data'][number];
 
-export type UseAddBranchDialogHook = ReturnType<typeof useAddBranchDialog>;
-
-interface UseAddBranchDialogOptions {
-  isPermissionsReady: boolean;
-
-  canCreateBranches: boolean;
-
-  canUpdateBranches: boolean;
-
-  localBranches: BranchToEdit[];
-}
-
-function toOptionalTrimmedValue(value: string | undefined): string | undefined {
-  const trimmedValue = value?.trim();
-
-  if (!trimmedValue) {
-    return undefined;
-  }
-
-  return trimmedValue;
-}
-
-function toNullableTrimmedValue(value: string | undefined): string | null {
-  return toOptionalTrimmedValue(value) ?? null;
-}
+const EMPTY_BRANCH_FORM_VALUES: AddBranchDialogFormSchema = {
+  name: '',
+  phone: '',
+  address: ''
+};
 
 const BRANCH_FORM_FIELD_OVERRIDES = {
   [ERROR_CODES.BRANCH_CODE_TAKEN]: 'name'
 } satisfies Partial<Record<ErrorCode, string>>;
 
+export type UseAddBranchDialogHook = ReturnType<typeof useAddBranchDialog>;
+
+interface UseAddBranchDialogOptions {
+  isPermissionsReady: boolean;
+  canCreateBranches: boolean;
+  canUpdateBranches: boolean;
+  localBranches: BranchToEdit[];
+}
+
+function buildBranchCodeFromName(name: string): string {
+  return name.toLowerCase().replace(/\s+/g, '-').slice(0, 20);
+}
+
+function mapBranchFormValuesToEditState(branch: BranchToEdit): AddBranchDialogFormSchema {
+  return {
+    name: branch.name,
+    phone: branch.phone
+      ? expandIsraelPalestinePhoneForNationalInput(branch.phone)
+      : '',
+    address: branch.address ?? ''
+  };
+}
+
+function getEditBranchFieldValues(values: AddBranchDialogFormSchema) {
+  return {
+    name: values.name.trim(),
+    phone: getTrimmedName(values.phone),
+    address: getTrimmedName(values.address)
+  };
+}
+
+function hasEditBranchChanges(
+  editingBranch: BranchToEdit,
+  values: AddBranchDialogFormSchema
+): boolean {
+  const next = getEditBranchFieldValues(values);
+
+  return (
+    next.name !== editingBranch.name.trim() ||
+    next.phone !== (editingBranch.phone ?? null) ||
+    next.address !== (editingBranch.address ?? null)
+  );
+}
+
+function buildUpdateBranchBody(
+  editingBranch: BranchToEdit,
+  values: AddBranchDialogFormSchema,
+  clinicId: string | undefined
+): UpdateBranchRequest {
+  const next = getEditBranchFieldValues(values);
+  const nameChanged = next.name !== editingBranch.name.trim();
+
+  return {
+    ...(clinicId ? { clinicId } : {}),
+    ...(nameChanged ? { name: next.name } : {}),
+    phone: next.phone,
+    address: next.address
+  };
+}
+
 export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
   const { t } = useTranslation();
-
   const dialogOpenState = useDialogOpenState();
-
   const [editingBranch, setEditingBranch] = useState<BranchToEdit | null>(null);
-
   const [isSubmitting, setIsSubmitting] = useState(false);
-
   const permissionCloseToastShownRef = useRef(false);
-
   const branchDuplicateContextRef = useRef<{
     existing: { id: string; name: string }[];
-
     editingId: string | null;
   }>({ existing: [], editingId: null });
 
   const isEditMode = !!editingBranch;
-
   const hasRequiredPermission = isEditMode
     ? options.canUpdateBranches
     : options.canCreateBranches;
@@ -80,41 +114,26 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
   branchDuplicateContextRef.current = {
     existing: options.localBranches.map((branch) => ({
       id: branch.id,
-
       name: branch.name
     })),
-
     editingId: editingBranch?.id ?? null
   };
 
   const formSchema = useMemo(
     () => createAddBranchFormSchema(t, () => branchDuplicateContextRef.current),
-
     [t]
   );
 
   const form = useAppForm<AddBranchDialogFormSchema>({
-    defaultValues: {
-      name: '',
-
-      phone: '',
-
-      address: ''
-    },
-
+    defaultValues: EMPTY_BRANCH_FORM_VALUES,
     resolver: zodResolver(formSchema),
-
     mode: 'onSubmit',
-
     reValidateMode: 'onChange'
   });
 
   const activeClinic = clinicHooks.useGetActiveClinicSelection().data;
-
   const createBranchMutation = branchesHooks.useCreateBranch();
-
   const updateBranchMutation = branchesHooks.useUpdateBranch();
-
   const setStockBranchScope = useStockBranchScopeStore(
     (state) => state.setStockBranchScope
   );
@@ -122,7 +141,6 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
   const handleToastMutationError = useCallback((error: unknown) => {
     handleError(error, {
       forceToast: true,
-
       onUnknown: (unknownError: unknown) => {
         toast.error(getErrorMessage(unknownError));
       }
@@ -133,54 +151,29 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
     (error: unknown) => {
       handleError(error, {
         form,
-
         fieldOverrides: BRANCH_FORM_FIELD_OVERRIDES,
-
         onUnknown: (unknownError: unknown) => {
           toast.error(getErrorMessage(unknownError));
         }
       });
     },
-
     [form]
   );
 
   const openDialog = useCallback(
     (branch?: BranchToEdit) => {
-      if (branch) {
-        setEditingBranch(branch);
-
-        form.reset({
-          name: branch.name,
-
-          phone: branch.phone
-            ? expandIsraelPalestinePhoneForNationalInput(branch.phone)
-            : '',
-
-          address: branch.address ?? ''
-        });
-      } else {
-        setEditingBranch(null);
-
-        form.reset({
-          name: '',
-
-          phone: '',
-
-          address: ''
-        });
-      }
-
+      setEditingBranch(branch ?? null);
+      form.reset(
+        branch ? mapBranchFormValuesToEditState(branch) : EMPTY_BRANCH_FORM_VALUES
+      );
       dialogOpenState.openDialog();
     },
-
     [dialogOpenState.openDialog, form]
   );
 
   useEffect(() => {
     if (!dialogOpenState.isOpen) {
       permissionCloseToastShownRef.current = false;
-
       return;
     }
 
@@ -190,7 +183,6 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
 
     if (hasRequiredPermission) {
       permissionCloseToastShownRef.current = false;
-
       return;
     }
 
@@ -198,138 +190,122 @@ export function useAddBranchDialog(options: UseAddBranchDialogOptions) {
 
     if (!permissionCloseToastShownRef.current) {
       permissionCloseToastShownRef.current = true;
-
       toast.error(t('branches.addBranchDialog.permissionLostToast'));
     }
   }, [
     dialogOpenState.closeDialog,
-
     dialogOpenState.isOpen,
-
     hasRequiredPermission,
-
     options.isPermissionsReady,
-
     t
   ]);
 
-  const onSubmit = form.handleSubmit(async (values) => {
-    if (isEditMode && editingBranch) {
-      const name = values.name.trim();
-
-      const phone = toNullableTrimmedValue(values.phone);
-
-      const address = toNullableTrimmedValue(values.address);
-
-      const nameChanged = name !== editingBranch.name.trim();
-
-      const nonNameChanged =
-        phone !== (editingBranch.phone ?? null) ||
-        address !== (editingBranch.address ?? null);
-
-      if (!nameChanged && !nonNameChanged) {
-        dialogOpenState.closeDialog();
-
+  const submitBranchEdit = useCallback(
+    async (values: AddBranchDialogFormSchema) => {
+      if (!editingBranch) {
         return;
       }
 
-      const body: UpdateBranchRequest = {
-        ...(activeClinic ? { clinicId: activeClinic.id } : {}),
+      if (!hasEditBranchChanges(editingBranch, values)) {
+        dialogOpenState.closeDialog();
+        return;
+      }
 
-        ...(nameChanged ? { name } : {}),
-
-        phone,
-
-        address
-      };
+      const body = buildUpdateBranchBody(
+        editingBranch,
+        values,
+        activeClinic?.id
+      );
+      const nameChanged = body.name !== undefined;
+      const mutation = updateBranchMutation.mutateAsync({
+        branchId: editingBranch.id,
+        body
+      });
 
       if (!nameChanged) {
         dialogOpenState.closeDialog();
-
         toast.success(t('toast.success.branchUpdated'));
-
-        void updateBranchMutation
-
-          .mutateAsync({
-            branchId: editingBranch.id,
-
-            body
-          })
-
-          .catch(handleToastMutationError);
-
+        void mutation.catch(handleToastMutationError);
         return;
       }
 
       setIsSubmitting(true);
-
       try {
-        await updateBranchMutation.mutateAsync({
-          branchId: editingBranch.id,
-
-          body
-        });
-
+        await mutation;
         toast.success(t('toast.success.branchUpdated'));
-
         dialogOpenState.closeDialog();
       } catch (error) {
         handleFormMutationError(error);
       } finally {
         setIsSubmitting(false);
       }
+    },
+    [
+      activeClinic?.id,
+      dialogOpenState.closeDialog,
+      editingBranch,
+      handleFormMutationError,
+      handleToastMutationError,
+      t,
+      updateBranchMutation
+    ]
+  );
 
+  const submitBranchCreate = useCallback(
+    async (values: AddBranchDialogFormSchema) => {
+      const name = values.name.trim();
+      const phone = getTrimmedName(values.phone);
+      const address = getTrimmedName(values.address);
+
+      setIsSubmitting(true);
+      try {
+        await createBranchMutation.mutateAsync({
+          ...(activeClinic ? { clinicId: activeClinic.id } : {}),
+          name,
+          code: buildBranchCodeFromName(name),
+          ...(phone ? { phone } : {}),
+          ...(address ? { address } : {})
+        });
+
+        if (activeClinic?.id) {
+          setStockBranchScope(activeClinic.id, ALL_BRANCH_STOCK_SCOPE_VALUE);
+        }
+
+        toast.success(t('toast.success.branchCreated'));
+        dialogOpenState.closeDialog();
+      } catch (error) {
+        handleFormMutationError(error);
+      } finally {
+        setIsSubmitting(false);
+      }
+    },
+    [
+      activeClinic,
+      createBranchMutation,
+      dialogOpenState.closeDialog,
+      handleFormMutationError,
+      setStockBranchScope,
+      t
+    ]
+  );
+
+  const onSubmit = form.handleSubmit(async (values) => {
+    if (isEditMode) {
+      await submitBranchEdit(values);
       return;
     }
 
-    const phone = toOptionalTrimmedValue(values.phone);
-
-    const address = toOptionalTrimmedValue(values.address);
-
-    setIsSubmitting(true);
-
-    try {
-      await createBranchMutation.mutateAsync({
-        ...(activeClinic ? { clinicId: activeClinic.id } : {}),
-
-        name: values.name,
-
-        code: values.name.toLowerCase().replace(/\s+/g, '-').slice(0, 20),
-
-        ...(phone ? { phone } : {}),
-
-        ...(address ? { address } : {})
-      });
-
-      if (activeClinic?.id) {
-        setStockBranchScope(activeClinic.id, ALL_BRANCH_STOCK_SCOPE_VALUE);
-      }
-
-      toast.success(t('toast.success.branchCreated'));
-
-      dialogOpenState.closeDialog();
-    } catch (error) {
-      handleFormMutationError(error);
-    } finally {
-      setIsSubmitting(false);
-    }
+    await submitBranchCreate(values);
   });
 
   return {
     isOpen: dialogOpenState.isOpen,
-
     isEditMode,
-
     isSubmitting,
-
     editingBranch,
-
     openDialog,
-
     closeDialog: dialogOpenState.closeDialog,
-
     form,
-
     onSubmit
   };
 }

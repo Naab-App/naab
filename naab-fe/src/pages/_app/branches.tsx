@@ -7,7 +7,7 @@ export function BranchesPage() {
 
   return (
     <>
-      <BranchesTable {...branchesPage} />
+      <BranchesTable branchesPage={branchesPage} />
       <AddBranchDialog
         addBranchDialog={branchesPage.branches.addBranchDialog}
       />

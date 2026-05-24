@@ -7,7 +7,7 @@ export function TreatmentsPage() {
 
   return (
     <>
-      <TreatmentsTable {...treatmentsPage} />
+      <TreatmentsTable treatmentsPage={treatmentsPage} />
       <TreatmentDialog
         treatmentDialog={treatmentsPage.treatments.treatmentDialog}
       />

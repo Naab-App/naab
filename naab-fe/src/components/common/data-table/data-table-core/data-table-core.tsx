@@ -2,6 +2,7 @@ import type { KeyboardEvent, MouseEvent, PointerEvent, ReactNode } from 'react';
 import { Fragment, memo, useEffect, useMemo, useRef } from 'react';
 import type {
   DataTableCoreProps as DataTableCorePropsType,
+  HeaderRenderModel,
   RowRenderModel
 } from '@/@types/common/components/data-table/data-table-core';
 import { DndContext, closestCenter } from '@dnd-kit/core';
@@ -68,12 +69,52 @@ const DEFAULT_HIGHLIGHTED_ROW_CLASS_NAME =
 const DATA_TABLE_SELECTION_COL_CLASS = 'data-table-selection-col';
 const DATA_TABLE_SELECTION_CELL_CLASS = 'data-table-selection-cell';
 
-function isPrimitiveTextNode(content: ReactNode): content is string | number {
-  return typeof content === 'string' || typeof content === 'number';
+const DATA_TABLE_CORE_COMPARE_KEYS = [
+  'containerClassName',
+  'headerClassName',
+  'headerRowClassName',
+  'headerCellClassName',
+  'labels',
+  'isSourceEmpty',
+  'emptyStateKind',
+  'emptyTitle',
+  'emptyDescription',
+  'criteriaEmptyTitle',
+  'criteriaEmptyDescription',
+  'errorTitle',
+  'errorDescription',
+  'retryLabel',
+  'emptyIcon',
+  'onRetry',
+  'onRowClick',
+  'isRowClickable',
+  'shouldIgnoreRowClick',
+  'getRowClassName',
+  'isRowExpanded',
+  'canExpand',
+  'renderExpandedRow',
+  'onRowHover',
+  'onColumnReorder',
+  'selection',
+  'rowActions',
+  'hideEmptyState',
+  'suppressRowInteractions',
+  'highlightedRowId',
+  'highlightedRowClassName',
+  'suppressHighlightedRowTransition',
+  'highlightVersion',
+  'getRowId'
+] as const satisfies ReadonlyArray<keyof DataTableCorePropsType<unknown>>;
+
+function headerColumnStyle(
+  width: string | undefined,
+  minWidth: string | undefined
+) {
+  return { width, minWidth, maxWidth: width ?? minWidth };
 }
 
 function renderTruncatedDataTableText(content: ReactNode): ReactNode {
-  if (isPrimitiveTextNode(content)) {
+  if (typeof content === 'string' || typeof content === 'number') {
     return <TruncateText className="text-inherit">{content}</TruncateText>;
   }
 
@@ -84,6 +125,65 @@ function renderTruncatedDataTableText(content: ReactNode): ReactNode {
   }
 
   return content;
+}
+
+interface RenderDataTableHeaderCellOptions<TData> {
+  headerModel: HeaderRenderModel<TData>;
+  headerCellClassName?: string;
+}
+
+function renderDataTableHeaderCell<TData>(
+  options: RenderDataTableHeaderCellOptions<TData>
+) {
+  const headerModel = options.headerModel;
+  const style = headerColumnStyle(headerModel.width, headerModel.minWidth);
+  const baseClasses = cn(
+    HEADER_BASE_CLASSES,
+    headerModel.alignClasses.text,
+    options.headerCellClassName,
+    headerModel.canSort && 'p-0 cursor-pointer'
+  );
+
+  if (headerModel.isPlaceholder) {
+    return (
+      <TableHead key={headerModel.header.id} className={baseClasses} style={style} />
+    );
+  }
+
+  const headerContent = (
+    <DataTableHeaderContent
+      header={headerModel.header}
+      alignClasses={headerModel.alignClasses}
+    />
+  );
+
+  if (headerModel.canDrag) {
+    return (
+      <DraggableTableHeader
+        key={headerModel.header.id}
+        id={headerModel.header.column.id}
+        className={cn(
+          baseClasses,
+          'relative cursor-grab active:cursor-grabbing'
+        )}
+        style={style}
+        columnSort={headerModel.columnSort}
+      >
+        {headerContent}
+      </DraggableTableHeader>
+    );
+  }
+
+  return (
+    <TableHead
+      key={headerModel.header.id}
+      className={baseClasses}
+      style={style}
+      data-sort={headerModel.columnSort}
+    >
+      {headerContent}
+    </TableHead>
+  );
 }
 
 function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
@@ -97,6 +197,7 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
     () =>
       resolveDataTableEmptyState(
         {
+          ...props.labels,
           emptyTitle: props.labels?.emptyTitle ?? props.emptyTitle,
           emptyDescription:
             props.labels?.emptyDescription ?? props.emptyDescription,
@@ -117,6 +218,7 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
         }
       ),
     [
+      props.labels,
       props.criteriaEmptyDescription,
       props.criteriaEmptyTitle,
       props.emptyDescription,
@@ -126,14 +228,6 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
       props.errorDescription,
       props.errorTitle,
       props.isSourceEmpty,
-      props.labels?.criteriaEmptyDescription,
-      props.labels?.criteriaEmptyTitle,
-      props.labels?.emptyDescription,
-      props.labels?.emptyIcon,
-      props.labels?.emptyTitle,
-      props.labels?.errorDescription,
-      props.labels?.errorTitle,
-      props.labels?.retryLabel,
       props.retryLabel
     ]
   );
@@ -182,33 +276,32 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
       canExpand: props.canExpand
     })
   );
-  const hasSelection = Boolean(props.selection);
-  const selectableRowModels = hasSelection
-    ? rowModels.filter(
-        (rowModel) =>
-          props.selection?.isRowSelectable?.(rowModel.original) ?? true
-      )
-    : [];
-  const hasSelectableRows = selectableRowModels.length > 0;
-  const headerCheckboxChecked = props.selection?.isAllVisibleRowsSelected
+
+  const selection = props.selection;
+  const hasSelection = Boolean(selection);
+  const hasSelectableRows =
+    hasSelection &&
+    rowModels.some(
+      (rowModel) => selection?.isRowSelectable?.(rowModel.original) ?? true
+    );
+  const headerCheckboxChecked = selection?.isAllVisibleRowsSelected
     ? true
-    : props.selection?.isSomeVisibleRowsSelected
+    : selection?.isSomeVisibleRowsSelected
       ? 'indeterminate'
       : false;
   const visibleColumnsWithSelection =
     visibleColumnsCount + (hasSelection ? 1 : 0);
 
+  const rowActivationOptions = {
+    suppressRowActivationAfterMenuDismissRef: dataTableRowMenuDismissSuppression,
+    shouldIgnoreRowClick: props.shouldIgnoreRowClick
+  };
+
   const tryRowActivation = (
     rowModel: RowRenderModel<TData>,
     event: MouseEvent<HTMLTableRowElement> | PointerEvent<HTMLTableRowElement>
   ) => {
-    if (
-      !shouldActivateDataTableRow(rowModel, event, {
-        suppressRowActivationAfterMenuDismissRef:
-          dataTableRowMenuDismissSuppression,
-        shouldIgnoreRowClick: props.shouldIgnoreRowClick
-      })
-    ) {
+    if (!shouldActivateDataTableRow(rowModel, event, rowActivationOptions)) {
       return;
     }
     props.onRowClick?.(rowModel.original);
@@ -225,10 +318,7 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
       }
       event.preventDefault();
       if (
-        !shouldActivateDataTableRowFromKeyboard(rowModel, {
-          suppressRowActivationAfterMenuDismissRef:
-            dataTableRowMenuDismissSuppression
-        })
+        !shouldActivateDataTableRowFromKeyboard(rowModel, rowActivationOptions)
       ) {
         return;
       }
@@ -241,15 +331,9 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
       return;
     }
 
-    const resolvedRowId = props.highlightedRowId;
-    const selector = `[data-row-id="${resolvedRowId}"]`;
-    const highlightedRow =
-      tableContainerRef.current?.querySelector<HTMLElement>(selector);
-
-    highlightedRow?.scrollIntoView({
-      behavior: 'smooth',
-      block: 'nearest'
-    });
+    tableContainerRef.current
+      ?.querySelector<HTMLElement>(`[data-row-id="${props.highlightedRowId}"]`)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }, [props.highlightVersion, props.highlightedRowId]);
 
   const emptyColSpan = Math.max(visibleColumnsWithSelection, 1);
@@ -312,77 +396,18 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
                     checked={headerCheckboxChecked}
                     disabled={!hasSelectableRows}
                     onCheckedChange={(checked) =>
-                      props.selection?.onToggleAllVisibleRows(checked === true)
+                      selection?.onToggleAllVisibleRows(checked === true)
                     }
                   />
                 </div>
               </th>
             )}
-            {headerRow.headers.map((headerModel) => {
-              const baseClasses = cn(
-                HEADER_BASE_CLASSES,
-                headerModel.alignClasses.text,
-                props.headerCellClassName,
-                headerModel.canSort && 'p-0 cursor-pointer'
-              );
-
-              if (headerModel.isPlaceholder) {
-                return (
-                  <TableHead
-                    key={headerModel.header.id}
-                    className={baseClasses}
-                    style={{
-                      width: headerModel.width,
-                      minWidth: headerModel.minWidth,
-                      maxWidth: headerModel.width ?? headerModel.minWidth
-                    }}
-                  />
-                );
-              }
-
-              const headerContent = (
-                <DataTableHeaderContent
-                  header={headerModel.header}
-                  alignClasses={headerModel.alignClasses}
-                />
-              );
-
-              if (headerModel.canDrag) {
-                return (
-                  <DraggableTableHeader
-                    key={headerModel.header.id}
-                    id={headerModel.header.column.id}
-                    className={cn(
-                      baseClasses,
-                      'relative cursor-grab active:cursor-grabbing'
-                    )}
-                    style={{
-                      width: headerModel.width,
-                      minWidth: headerModel.minWidth,
-                      maxWidth: headerModel.width ?? headerModel.minWidth
-                    }}
-                    columnSort={headerModel.columnSort}
-                  >
-                    {headerContent}
-                  </DraggableTableHeader>
-                );
-              }
-
-              return (
-                <TableHead
-                  key={headerModel.header.id}
-                  className={baseClasses}
-                  style={{
-                    width: headerModel.width,
-                    minWidth: headerModel.minWidth,
-                    maxWidth: headerModel.width ?? headerModel.minWidth
-                  }}
-                  data-sort={headerModel.columnSort}
-                >
-                  {headerContent}
-                </TableHead>
-              );
-            })}
+            {headerRow.headers.map((headerModel) =>
+              renderDataTableHeaderCell({
+                headerModel,
+                headerCellClassName: props.headerCellClassName
+              })
+            )}
           </TableRow>
         ))}
       </TableHeader>
@@ -391,36 +416,25 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
       >
         {rowModels.length > 0 ? (
           rowModels.map((rowModel) => {
-            const resolvedRowId = props.getRowId?.(rowModel.original);
+            const rowId = props.getRowId?.(rowModel.original);
             const isHighlighted =
-              resolvedRowId !== undefined &&
-              resolvedRowId === props.highlightedRowId;
+              rowId !== undefined && rowId === props.highlightedRowId;
             const rowActivationPress = rowModel.isClickable
               ? mouseImmediatePress.bindPress(
-                  (event) =>
-                    tryRowActivation(
-                      rowModel,
-                      event as
-                        | MouseEvent<HTMLTableRowElement>
-                        | PointerEvent<HTMLTableRowElement>
-                    ),
+                  (event) => tryRowActivation(rowModel, event),
                   (event) =>
                     shouldPrepareDataTableRowActivation(
                       rowModel,
-                      event as PointerEvent<HTMLTableRowElement>,
-                      {
-                        suppressRowActivationAfterMenuDismissRef:
-                          dataTableRowMenuDismissSuppression,
-                        shouldIgnoreRowClick: props.shouldIgnoreRowClick
-                      }
+                      event,
+                      rowActivationOptions
                     )
                 )
               : null;
             const rowElement = (
               <TableRow
-                data-row-id={resolvedRowId}
+                data-row-id={rowId}
                 data-state={
-                  props.selection?.isRowSelected(rowModel.original)
+                  selection?.isRowSelected(rowModel.original)
                     ? 'selected'
                     : undefined
                 }
@@ -444,7 +458,7 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
                 onKeyDown={getRowKeyDownHandler(rowModel)}
                 onMouseEnter={() => props.onRowHover?.(rowModel.original)}
               >
-                {props.selection && (
+                {hasSelection && (
                   <td
                     data-slot="table-cell"
                     className={cn(
@@ -456,15 +470,12 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
                   >
                     <div className="flex min-w-0 w-full items-center justify-center">
                       <Checkbox
-                        checked={props.selection.isRowSelected(
-                          rowModel.original
-                        )}
+                        checked={selection?.isRowSelected(rowModel.original)}
                         disabled={
-                          props.selection.isRowSelectable(rowModel.original) ===
-                          false
+                          selection?.isRowSelectable(rowModel.original) === false
                         }
                         onCheckedChange={(checked) =>
-                          props.selection?.onToggleRow(
+                          selection?.onToggleRow(
                             rowModel.original,
                             checked === true
                           )
@@ -479,22 +490,8 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
                   const width =
                     columnSizing.widths[cell.column.id] ?? fallbackColumnWidth;
                   const minWidth = columnSizing.minWidths[cell.column.id];
-                  const maxWidth = width ?? minWidth;
-                  const cellContent =
-                    props.rowActions && cell.column.id === 'actions' ? (
-                      <DataTableRowActionsCell
-                        row={rowModel.original}
-                        rowActions={props.rowActions}
-                        actions={rowModel.rowActionItems}
-                      />
-                    ) : (
-                      renderTruncatedDataTableText(
-                        flexRender(
-                          cell.column.columnDef.cell,
-                          cell.getContext()
-                        )
-                      )
-                    );
+                  const isActionsCell =
+                    props.rowActions && cell.column.id === 'actions';
 
                   return (
                     <TableCell
@@ -502,11 +499,28 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
                       className={cn(
                         CELL_BASE_CLASSES,
                         alignClasses.text,
-                        cell.column.id === 'actions' && 'px-1 py-1'
+                        isActionsCell && 'px-1 py-1'
                       )}
-                      style={{ width, minWidth, maxWidth }}
+                      style={{
+                        width,
+                        minWidth,
+                        maxWidth: width ?? minWidth
+                      }}
                     >
-                      {cellContent}
+                      {isActionsCell && props.rowActions ? (
+                        <DataTableRowActionsCell
+                          row={rowModel.original}
+                          rowActions={props.rowActions}
+                          actions={rowModel.rowActionItems}
+                        />
+                      ) : isActionsCell ? null : (
+                        renderTruncatedDataTableText(
+                          flexRender(
+                            cell.column.columnDef.cell,
+                            cell.getContext()
+                          )
+                        )
+                      )}
                     </TableCell>
                   );
                 })}
@@ -583,11 +597,7 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
     </Table>
   );
 
-  if (!isDndEnabled) {
-    return tableContent;
-  }
-
-  return (
+  return isDndEnabled ? (
     <DndContext
       sensors={sensors}
       collisionDetection={closestCenter}
@@ -603,6 +613,8 @@ function DataTableCoreComponent<TData>(props: DataTableCorePropsType<TData>) {
         {tableContent}
       </SortableContext>
     </DndContext>
+  ) : (
+    tableContent
   );
 }
 
@@ -610,45 +622,20 @@ function areDataTableCorePropsEqual<TData>(
   previous: DataTableCorePropsType<TData>,
   next: DataTableCorePropsType<TData>
 ): boolean {
-  return (
-    previous.dataTable.table === next.dataTable.table &&
-    previous.dataTable.tableRenderState === next.dataTable.tableRenderState &&
-    previous.containerClassName === next.containerClassName &&
-    previous.headerClassName === next.headerClassName &&
-    previous.headerRowClassName === next.headerRowClassName &&
-    previous.headerCellClassName === next.headerCellClassName &&
-    previous.labels === next.labels &&
-    previous.isSourceEmpty === next.isSourceEmpty &&
-    previous.emptyStateKind === next.emptyStateKind &&
-    previous.emptyTitle === next.emptyTitle &&
-    previous.emptyDescription === next.emptyDescription &&
-    previous.criteriaEmptyTitle === next.criteriaEmptyTitle &&
-    previous.criteriaEmptyDescription === next.criteriaEmptyDescription &&
-    previous.errorTitle === next.errorTitle &&
-    previous.errorDescription === next.errorDescription &&
-    previous.retryLabel === next.retryLabel &&
-    previous.emptyIcon === next.emptyIcon &&
-    previous.onRetry === next.onRetry &&
-    previous.onRowClick === next.onRowClick &&
-    previous.isRowClickable === next.isRowClickable &&
-    previous.shouldIgnoreRowClick === next.shouldIgnoreRowClick &&
-    previous.getRowClassName === next.getRowClassName &&
-    previous.isRowExpanded === next.isRowExpanded &&
-    previous.canExpand === next.canExpand &&
-    previous.renderExpandedRow === next.renderExpandedRow &&
-    previous.onRowHover === next.onRowHover &&
-    previous.onColumnReorder === next.onColumnReorder &&
-    previous.selection === next.selection &&
-    previous.rowActions === next.rowActions &&
-    previous.hideEmptyState === next.hideEmptyState &&
-    previous.suppressRowInteractions === next.suppressRowInteractions &&
-    previous.highlightedRowId === next.highlightedRowId &&
-    previous.highlightedRowClassName === next.highlightedRowClassName &&
-    previous.suppressHighlightedRowTransition ===
-      next.suppressHighlightedRowTransition &&
-    previous.highlightVersion === next.highlightVersion &&
-    previous.getRowId === next.getRowId
-  );
+  if (
+    previous.dataTable.table !== next.dataTable.table ||
+    previous.dataTable.tableRenderState !== next.dataTable.tableRenderState
+  ) {
+    return false;
+  }
+
+  for (const key of DATA_TABLE_CORE_COMPARE_KEYS) {
+    if (previous[key] !== next[key]) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 export const DataTableCore = memo(

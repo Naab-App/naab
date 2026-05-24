@@ -13,19 +13,13 @@ export function ErrorMessageBlock(props: ErrorMessageBlockProps) {
     <div
       dir={getTextDirection(props.message)}
       className={cn(
-        'relative w-full min-w-0 bg-background-surface p-3 pe-20',
-        props.className
+        'relative w-full min-w-0 bg-background-surface p-3 pe-20 text-start font-mono text-xs whitespace-pre-wrap wrap-break-word',
+        props.className,
+        props.contentClassName
       )}
     >
       <ErrorMessageActions message={props.message} />
-      <p
-        className={cn(
-          'm-0 text-start font-mono text-xs whitespace-pre-wrap wrap-break-word',
-          props.contentClassName
-        )}
-      >
-        {props.message}
-      </p>
+      {props.message}
     </div>
   );
 }

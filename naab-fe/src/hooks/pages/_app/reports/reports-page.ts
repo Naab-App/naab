@@ -1,6 +1,7 @@
 import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
 import type {
-  ExportEntityType,
+  ExportJobResponse,
   GetExportJobsQueryParams
 } from '@/lib/convex/data/reports';
 import { hooks as reportsHooks } from '@/lib/convex/data/reports';
@@ -8,6 +9,7 @@ import { useNavigate, useSearch } from '@tanstack/react-router';
 import { useServerAdvancedFilters } from '@/hooks/common/server-advanced-filters';
 import { useTableFilterFields } from '@/hooks/common/table-filter-fields';
 import { useUrlFilterSync } from '@/hooks/common/url-filter-sync';
+import { useUrlHighlight } from '@/hooks/common/url-highlight';
 import {
   DEFAULT_TAB_FILTER,
   type ReportsTabFilter,
@@ -19,6 +21,10 @@ interface ReportsPagePropsHook {
   onOpenExportDialog: () => void;
 }
 
+type ReportsTableRow = ExportJobResponse;
+
+export type ReportsPageHook = ReturnType<typeof useReportsPage>;
+
 export function useReportsPage(props: ReportsPagePropsHook) {
   const navigate = useNavigate();
   const { tab, filters, highlightId } = useSearch({ from: '/_app/reports' });
@@ -26,7 +32,7 @@ export function useReportsPage(props: ReportsPagePropsHook) {
   const [search, setSearch] = useState('');
   const deferredSearch = useDeferredValue(search);
   const reportsColumns = useReportsColumns();
-  const reportFilterFields = useTableFilterFields(reportsColumns, []);
+  const reportFilterFields = useTableFilterFields(reportsColumns);
 
   const { onFiltersChange: handleFiltersChange } = useUrlFilterSync({
     to: '/reports'
@@ -39,19 +45,19 @@ export function useReportsPage(props: ReportsPagePropsHook) {
     onFiltersChange: handleFiltersChange
   });
 
-  const exportsQueryParams = useMemo(() => {
-    const params: GetExportJobsQueryParams = {};
-    if (tabFilter !== 'all') {
-      params.entityType = tabFilter as ExportEntityType;
-    }
-    if (deferredSearch) {
-      params.search = deferredSearch;
-    }
-    if (tableFilters.serializedFilter) {
-      params.filter = tableFilters.serializedFilter;
+  const exportsQueryParams = useMemo((): GetExportJobsQueryParams | undefined => {
+    const entityType = tabFilter === 'all' ? undefined : tabFilter;
+    const searchParam = deferredSearch || undefined;
+    const filter = tableFilters.serializedFilter;
+    if (!entityType && !searchParam && !filter) {
+      return undefined;
     }
 
-    return Object.keys(params).length > 0 ? params : undefined;
+    return {
+      ...(entityType ? { entityType } : {}),
+      ...(searchParam ? { search: searchParam } : {}),
+      ...(filter ? { filter } : {})
+    };
   }, [deferredSearch, tableFilters.serializedFilter, tabFilter]);
 
   const exportsQuery = reportsHooks.useGetExportJobs(exportsQueryParams, {
@@ -77,7 +83,7 @@ export function useReportsPage(props: ReportsPagePropsHook) {
 
   const reportsTable = useReportsTable({
     onOpenExportDialog: props.onOpenExportDialog,
-    exportJobs: exportsQuery.data?.data ?? [],
+    exportJobs: exportsQuery.data.data,
     isQueryLoading: exportsQuery.isLoading,
     tabFilter,
     onTabFilterChange: handleTabFilterChange,
@@ -85,23 +91,59 @@ export function useReportsPage(props: ReportsPagePropsHook) {
     onSearchChange: setSearch
   });
 
-  const handleHighlightHandled = useCallback(() => {
-    navigate({
-      to: '/reports',
-      search: { tab, filters, highlightId: undefined },
-      replace: true
-    });
-  }, [filters, navigate, tab]);
+  const highlight = useUrlHighlight({ to: '/reports', highlightId });
 
-  return {
-    reportsTable,
-    isSourceEmpty:
-      exportsSourceQuery.isFetched && exportsSourceQuery.data.meta.total === 0,
-    isError: exportsQuery.isError,
-    onRetry: () => {
-      void exportsQuery.refetch();
-    },
-    highlightedRowId: highlightId,
-    onHighlightHandled: handleHighlightHandled
-  };
+  const isSourceEmpty =
+    exportsSourceQuery.isFetched && exportsSourceQuery.data.meta.total === 0;
+  const isError = exportsQuery.isError;
+  const onRetry = useCallback(() => {
+    void exportsQuery.refetch();
+  }, [exportsQuery.refetch]);
+
+  const dataTablePageProps = useMemo(
+    (): DataTablePageProps<ReportsTableRow, unknown, ReportsTabFilter> => ({
+      tableId: 'reports',
+      columns: reportsTable.columns,
+      data: reportsTable.data,
+      isLoading: reportsTable.isLoading,
+      isFetching: reportsTable.isFetching,
+      tabs: reportsTable.tabs,
+      action: reportsTable.action,
+      rowActions: reportsTable.rowActions,
+      labels: reportsTable.labels,
+      isSourceEmpty,
+      isError,
+      onRetry,
+      advancedFilters: reportsTable.advancedFilters,
+      onSearchChange: reportsTable.onSearchChange,
+      tabFilter: reportsTable.tabFilter,
+      onTabFilterChange: reportsTable.handleTabFilterChange,
+      highlightedRowId: highlight.highlightedRowId,
+      onHighlightHandled: highlight.onHighlightHandled,
+      searchResetToken: highlight.highlightedRowId,
+      getRowId: (row) => row.id,
+      manualTabFilter: true
+    }),
+    [
+      highlight.highlightedRowId,
+      highlight.onHighlightHandled,
+      isError,
+      isSourceEmpty,
+      onRetry,
+      reportsTable.action,
+      reportsTable.advancedFilters,
+      reportsTable.columns,
+      reportsTable.data,
+      reportsTable.handleTabFilterChange,
+      reportsTable.isFetching,
+      reportsTable.isLoading,
+      reportsTable.labels,
+      reportsTable.onSearchChange,
+      reportsTable.rowActions,
+      reportsTable.tabFilter,
+      reportsTable.tabs
+    ]
+  );
+
+  return { dataTablePageProps };
 }

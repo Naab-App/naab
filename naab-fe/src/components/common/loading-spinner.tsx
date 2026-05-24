@@ -1,5 +1,4 @@
-import type { RefAttributes } from 'react';
-import { type IconProps, SpinnerIcon } from '@phosphor-icons/react';
+import { SpinnerIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { cn } from '@/utils/common/cn';
 
@@ -25,26 +24,27 @@ const loadingSpinnerVariants = cva('animate-spin', {
   },
   defaultVariants: {
     color: 'default',
-    size: 'md'
+    size: 'md',
+    removePadding: false
   }
 });
 
-export type LoadingSpinnerProps = Omit<IconProps, 'ref'> &
-  RefAttributes<SVGSVGElement> &
-  VariantProps<typeof loadingSpinnerVariants>;
+export type LoadingSpinnerProps = VariantProps<typeof loadingSpinnerVariants> & {
+  className?: string;
+};
 
 export function LoadingSpinner(props: LoadingSpinnerProps) {
   return (
     <SpinnerIcon
+      weight="regular"
       className={cn(
         loadingSpinnerVariants({
           color: props.color,
           size: props.size,
-          removePadding: props.removePadding ?? false
+          removePadding: props.removePadding
         }),
         props.className
       )}
-      weight="regular"
     />
   );
 }

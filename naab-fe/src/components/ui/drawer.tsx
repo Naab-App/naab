@@ -1,96 +1,58 @@
 import * as React from 'react';
 import { XIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
+import { useTranslation } from 'react-i18next';
 import { Drawer as DrawerPrimitive } from 'vaul';
 import { FloatingLayerProvider } from '@/components/ui/floating-layer';
+import type { DialogId } from '@/stores/dialogs/store';
 import { useDialogsStore } from '@/stores/dialogs/store';
 import { cn } from '@/utils/common/cn';
 import { handleOpenOverlayAutoFocus } from '@/utils/common/open-overlay-autofocus';
 
 const InDrawerContext = React.createContext(false);
 
+const DEFAULT_DISMISS_DIALOGS_ON_OPEN: DialogId[] = ['mobileSidebar'];
+
+const BOTTOM_DRAWER_VAUL_AFTER_STYLE =
+  "[data-vaul-drawer][data-vaul-drawer-direction='bottom']::after{background-color:inherit;height:200vh}";
+
 export function useInDrawer() {
   return React.useContext(InDrawerContext);
 }
 
-type DrawerSide = 'top' | 'bottom' | 'left' | 'right';
-
-interface RgbaColor {
-  red: number;
-  green: number;
-  blue: number;
-  alpha: number;
+interface DrawerProps extends React.ComponentProps<typeof DrawerPrimitive.Root> {
+  dismissDialogsOnOpen?: DialogId[];
 }
 
-function parseRgbaColor(colorValue: string): RgbaColor | null {
-  const channels = colorValue.match(/[\d.]+/g);
-
-  if (!channels || channels.length < 3) {
-    return null;
-  }
-
-  const red = Number(channels[0]);
-  const green = Number(channels[1]);
-  const blue = Number(channels[2]);
-  const alpha = channels[3] !== undefined ? Number(channels[3]) : 1;
-
-  if ([red, green, blue, alpha].some((value) => Number.isNaN(value))) {
-    return null;
-  }
-
-  return { red, green, blue, alpha };
-}
-
-function findFirstOpaqueBackgroundNode(node: HTMLElement): HTMLElement | null {
-  const queue = Array.from(node.children) as HTMLElement[];
-
-  while (queue.length > 0) {
-    const candidateNode = queue.shift();
-    if (!candidateNode) {
-      break;
-    }
-
-    const backgroundColor = parseRgbaColor(
-      window.getComputedStyle(candidateNode).backgroundColor
-    );
-
-    if (backgroundColor && backgroundColor.alpha > 0.01) {
-      return candidateNode;
-    }
-
-    queue.push(...(Array.from(candidateNode.children) as HTMLElement[]));
-  }
-
-  return null;
-}
-
-function Drawer(props: React.ComponentProps<typeof DrawerPrimitive.Root>) {
+function Drawer(props: DrawerProps) {
+  const {
+    dismissDialogsOnOpen = DEFAULT_DISMISS_DIALOGS_ON_OPEN,
+    onOpenChange,
+    ...rootProps
+  } = props;
   const closeFn = useDialogsStore((state) => state.close);
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
-      if (nextOpen) {
-        closeFn('mobileSidebar');
+      if (nextOpen && dismissDialogsOnOpen.length > 0) {
+        for (const dialogId of dismissDialogsOnOpen) {
+          closeFn(dialogId);
+        }
       }
 
-      props.onOpenChange?.(nextOpen);
+      onOpenChange?.(nextOpen);
     },
-    [closeFn, props]
+    [closeFn, dismissDialogsOnOpen, onOpenChange]
   );
 
-  return <DrawerPrimitive.Root {...props} onOpenChange={handleOpenChange} />;
+  return (
+    <DrawerPrimitive.Root {...rootProps} onOpenChange={handleOpenChange} />
+  );
 }
 
 const DrawerTrigger = DrawerPrimitive.Trigger;
 const DrawerPortal = DrawerPrimitive.Portal;
-
-const DrawerClose = React.forwardRef<
-  React.ElementRef<typeof DrawerPrimitive.Close>,
-  React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Close>
->((props, ref) => {
-  return <DrawerPrimitive.Close ref={ref} {...props} />;
-});
-DrawerClose.displayName = DrawerPrimitive.Close.displayName;
+const DrawerClose = DrawerPrimitive.Close;
 
 function DrawerOverlay(
   props: React.ComponentProps<typeof DrawerPrimitive.Overlay>
@@ -158,22 +120,40 @@ interface DrawerContentProps
 function DrawerHandle(
   props: React.ComponentPropsWithoutRef<typeof DrawerPrimitive.Handle>
 ) {
-  const { className, style, ...handleProps } = props;
+  const { className, ...handleProps } = props;
 
   return (
     <div
       data-slot="drawer-handle"
-      className="flex shrink-0 items-center justify-center pt-3 pb-1.5"
-      style={{
-        backgroundColor: 'var(--drawer-handle-bg, var(--background))'
-      }}
+      className="flex shrink-0 items-center justify-center bg-inherit pt-3 pb-1.5"
     >
       <DrawerPrimitive.Handle
         className={cn('h-1.5 w-12 rounded-full bg-foreground/20', className)}
-        style={style}
         {...handleProps}
       />
     </div>
+  );
+}
+
+function DrawerAccessibilityAnnouncer(props: {
+  title?: React.ReactNode;
+  description?: React.ReactNode;
+}) {
+  if (props.title == null && props.description == null) {
+    return null;
+  }
+
+  return (
+    <>
+      {props.title != null ? (
+        <DrawerTitle className="sr-only">{props.title}</DrawerTitle>
+      ) : null}
+      {props.description != null || props.title != null ? (
+        <DrawerDescription className="sr-only">
+          {props.description ?? props.title}
+        </DrawerDescription>
+      ) : null}
+    </>
   );
 }
 
@@ -196,77 +176,12 @@ const DrawerContent = React.forwardRef<
     ...primitiveContentProps
   } = contentProps;
 
+  const { t } = useTranslation();
   const isBottomDrawer = side === 'bottom';
   const showDragHandle = showDragHandleProp ?? isBottomDrawer;
   const disableSwipe = disableSwipeProp ?? !isBottomDrawer;
-  const contentRef =
-    React.useRef<React.ElementRef<typeof DrawerPrimitive.Content>>(null);
   const [floatingLayerContainer, setFloatingLayerContainer] =
     React.useState<HTMLDivElement | null>(null);
-
-  const hasExplicitBackgroundClass = React.useMemo(() => {
-    if (!className) {
-      return false;
-    }
-
-    return /(?:^|\s)bg-[^\s]+/.test(className);
-  }, [className]);
-
-  const setContentRef = React.useCallback(
-    (node: React.ElementRef<typeof DrawerPrimitive.Content> | null) => {
-      contentRef.current = node;
-
-      if (typeof ref === 'function') {
-        ref(node);
-
-        return;
-      }
-
-      if (ref) {
-        ref.current = node;
-      }
-    },
-    [ref]
-  );
-
-  const updateHandleBackground = React.useCallback(() => {
-    const contentNode = contentRef.current;
-    if (!contentNode) {
-      return;
-    }
-
-    const sourceNode = hasExplicitBackgroundClass
-      ? contentNode
-      : (findFirstOpaqueBackgroundNode(contentNode) ?? contentNode);
-    const sourceBackground = parseRgbaColor(
-      window.getComputedStyle(sourceNode).backgroundColor
-    );
-
-    if (!sourceBackground || sourceBackground.alpha <= 0.01) {
-      contentNode.style.removeProperty('--drawer-handle-bg');
-
-      return;
-    }
-
-    contentNode.style.setProperty(
-      '--drawer-handle-bg',
-      `rgb(${sourceBackground.red} ${sourceBackground.green} ${sourceBackground.blue})`
-    );
-  }, [hasExplicitBackgroundClass]);
-
-  React.useEffect(() => {
-    if (!isBottomDrawer || !showDragHandle) {
-      return;
-    }
-
-    const frameId = window.requestAnimationFrame(() => {
-      updateHandleBackground();
-    });
-
-    return () => {
-      window.cancelAnimationFrame(frameId);
-    };
-  }, [isBottomDrawer, showDragHandle, updateHandleBackground]);
 
   const handleCloseAutoFocus = React.useCallback(
     (event: Event) => {
@@ -292,43 +207,34 @@ const DrawerContent = React.forwardRef<
         className="pointer-events-none fixed inset-0 z-60"
       />
       <DrawerPrimitive.Content
-        ref={setContentRef}
+        ref={ref}
         data-slot="drawer-content"
         data-vaul-no-drag={disableSwipe ? '' : undefined}
-        className={cn(
-          drawerVariants({ side: side as DrawerSide, fitContent }),
-          className
-        )}
+        className={cn(drawerVariants({ side, fitContent }), className)}
         {...primitiveContentProps}
         onCloseAutoFocus={handleCloseAutoFocus}
         onOpenAutoFocus={handleOpenAutoFocus}
       >
-        {isBottomDrawer && (
-          <style>{`[data-vaul-drawer][data-vaul-drawer-direction='bottom']::after{background-color:inherit;height:200vh}`}</style>
-        )}
-        {showCloseButton && (
+        {isBottomDrawer ? (
+          <style>{BOTTOM_DRAWER_VAUL_AFTER_STYLE}</style>
+        ) : null}
+        {showCloseButton ? (
           <DrawerPrimitive.Close
             type="button"
             data-slot="drawer-close"
             className="ring-offset-background focus:ring-ring absolute top-4 end-4 z-30 rounded-xs opacity-70 transition-opacity hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none cursor-pointer [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
           >
             <XIcon className="size-5" />
-            <span className="sr-only">Close</span>
+            <span className="sr-only">{t('common.close')}</span>
           </DrawerPrimitive.Close>
-        )}
+        ) : null}
         <InDrawerContext.Provider value={true}>
           <FloatingLayerProvider container={floatingLayerContainer}>
-            {showDragHandle && isBottomDrawer && <DrawerHandle />}
-            {accessibilityTitle != null ? (
-              <DrawerTitle className="sr-only">
-                {accessibilityTitle}
-              </DrawerTitle>
-            ) : null}
-            {accessibilityDescription != null || accessibilityTitle != null ? (
-              <DrawerDescription className="sr-only">
-                {accessibilityDescription ?? accessibilityTitle}
-              </DrawerDescription>
-            ) : null}
+            {showDragHandle && isBottomDrawer ? <DrawerHandle /> : null}
+            <DrawerAccessibilityAnnouncer
+              title={accessibilityTitle}
+              description={accessibilityDescription}
+            />
             {children}
           </FloatingLayerProvider>
         </InDrawerContext.Provider>

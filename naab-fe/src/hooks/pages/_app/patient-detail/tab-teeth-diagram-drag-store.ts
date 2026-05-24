@@ -53,22 +53,3 @@ export function useTreatmentDragStoreSnapshot(store: TreatmentDragStore) {
     store.getSnapshot
   );
 }
-
-export function useTreatmentDropDisabledSnapshot(
-  store: TreatmentDragStore,
-  toothNumber: number,
-  getIsTreatmentDropDisabled: (
-    toothNumber: number,
-    treatmentId: string
-  ) => boolean
-) {
-  const getSnapshot = () => {
-    const activeTreatment = store.getSnapshot();
-
-    return activeTreatment
-      ? getIsTreatmentDropDisabled(toothNumber, activeTreatment.id)
-      : false;
-  };
-
-  return useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
-}

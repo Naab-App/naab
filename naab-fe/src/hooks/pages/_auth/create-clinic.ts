@@ -69,6 +69,15 @@ export function useCreateClinic() {
   });
 
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const mergeClinicNameInputRef = useCallback(
+    (fieldRef: (element: HTMLInputElement | null) => void) => {
+      return (element: HTMLInputElement | null) => {
+        inputRef.current = element;
+        fieldRef(element);
+      };
+    },
+    []
+  );
   const clinicsQuery = clinicHooks.useGetClinics();
   const hasSeenLoadedClinicListRef = useRef(false);
   const previousHasPendingInvitationsRef = useRef(false);
@@ -181,6 +190,7 @@ export function useCreateClinic() {
     form,
     onSubmit,
     inputRef,
+    mergeClinicNameInputRef,
     isValid,
     isLoading,
     profile,

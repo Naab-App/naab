@@ -17,45 +17,15 @@ import { v } from 'convex/values';
 import { literalUnion } from './validators';
 
 export {
-  ALLERGY_DANGER_LEVELS,
-  DEFAULT_EXPORT_LIST_LIMIT,
-  DEFAULT_TREATMENT_COLOR,
-  DENTITION_MODES,
-  EXPENSE_CATEGORIES,
-  EXPORT_JOB_DURATIONS,
-  EXPORT_JOB_ENTITY_TYPES,
-  EXPORT_JOB_FORMATS,
-  EXPORT_JOB_STATUSES,
-  LEDGER_ENTRY_TYPES,
-  MAX_EXPORT_LIST_LIMIT,
-  PATIENT_GENDERS,
-  PAYMENT_METHODS,
-  PRESCRIPTION_STATUSES,
-  RECENTLY_ADDED_WINDOW_MS,
-  TREATMENT_PLAN_STATUSES,
-  VISIT_STATUSES,
   getDentitionForPatient,
   getDentitionForVisit,
   isValidToothNumberForDentition
 } from '@naab/shared/clinical';
 
 export type {
-  AdultToothNumber,
   AllergyDangerLevel,
-  ChildToothNumber,
   DentitionMode,
-  ExportJobDuration,
-  ExportJobEntityType,
-  ExportJobFormat,
-  ExportJobStatus,
-  ExpenseCategory,
-  LedgerEntryType,
-  PatientGender,
-  PaymentMethod,
-  PrescriptionStatus,
-  ToothNumber,
-  TreatmentPlanStatus,
-  VisitStatus
+  PatientGender
 } from '@naab/shared/clinical';
 
 export const patientGenderValidator = literalUnion(PATIENT_GENDERS);

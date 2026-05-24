@@ -68,6 +68,12 @@ export const subscriptionTransitionKindValidator = literalUnion(
 
 export const TRIAL_ENDING_NOTIFICATION_DAYS = [7, 3, 1] as const;
 
+export function isTrialEndingNotificationDay(
+  days: number,
+): days is (typeof TRIAL_ENDING_NOTIFICATION_DAYS)[number] {
+  return (TRIAL_ENDING_NOTIFICATION_DAYS as readonly number[]).includes(days);
+}
+
 export const SUBSCRIPTION_PLANS: readonly SubscriptionPlanCatalogItem[] =
   SUBSCRIPTION_PLAN_IDS.map((planId) => ({
     id: planId,

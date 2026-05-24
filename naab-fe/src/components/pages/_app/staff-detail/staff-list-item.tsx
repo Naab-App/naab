@@ -15,16 +15,15 @@ interface StaffListItemProps {
 
 export function StaffListItem(props: StaffListItemProps) {
   const { t } = useTranslation();
-  const { staffListItem } = props;
-  const { member } = staffListItem;
+  const member = props.staffListItem.member;
 
   return (
     <button
       type="button"
-      onClick={staffListItem.onClick}
+      onClick={props.staffListItem.onClick}
       className={cn(
         'w-full flex items-center gap-3 px-3 cursor-pointer py-2.5 rounded-lg transition-colors text-start',
-        staffListItem.isSelected
+        props.staffListItem.isSelected
           ? 'bg-primary/10 border border-primary/20'
           : 'hover:bg-background-surface border border-transparent'
       )}
@@ -34,14 +33,16 @@ export function StaffListItem(props: StaffListItemProps) {
         imageUrl={member.image}
         color={member.color}
         size="sm"
-        variant={staffListItem.isSelected ? 'default' : 'soft'}
+        variant={props.staffListItem.isSelected ? 'default' : 'soft'}
       />
       <div className="min-w-0">
         <TruncateText
           as="p"
           className={cn(
             'font-medium text-sm',
-            staffListItem.isSelected ? 'text-primary' : 'text-text-primary'
+            props.staffListItem.isSelected
+              ? 'text-primary'
+              : 'text-text-primary'
           )}
         >
           {member.name}

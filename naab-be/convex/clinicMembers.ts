@@ -36,7 +36,7 @@ import {
   notifyClinicAdminsOfStaffChange,
   notifyClinicInvited,
 } from "./model/notifications";
-import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
+import { normalizeSearchTerm } from "./model/searchText";
 import { refreshStaffMemberSearchText } from "./model/staffSearch";
 import { formatUserDisplayName } from "./model/users";
 
@@ -76,20 +76,22 @@ async function buildStaffRow(
       .collect(),
   ]);
 
-  const overrideDetails = await Promise.all(
-    overrides.map(async (override) => {
-      const permission = await ctx.db.get(override.permissionId);
-      if (!permission) {
-        return null;
-      }
+  const overrideDetails = (
+    await Promise.all(
+      overrides.map(async (override) => {
+        const permission = await ctx.db.get(override.permissionId);
+        if (!permission) {
+          return null;
+        }
 
-      return {
-        id: override._id,
-        permission: permission.name,
-        effect: override.effect,
-      };
-    }),
-  );
+        return {
+          id: override._id,
+          permission: permission.name,
+          effect: override.effect,
+        };
+      }),
+    )
+  ).filter(isDefined);
 
   return {
     memberId: member._id,
@@ -105,7 +107,7 @@ async function buildStaffRow(
     dentistId: dentist?._id ?? null,
     color: dentist?.color ?? null,
     commissionRate: dentist?.commissionRate ?? null,
-    overrides: overrideDetails.filter(isDefined),
+    overrides: overrideDetails,
   };
 }
 
@@ -135,7 +137,7 @@ function getStaffName(row: StaffListRow): string {
     return displayName;
   }
 
-  return row.user?.email?.trim() ?? "";
+  return row.user.email?.trim() ?? "";
 }
 
 function getStaffEmail(row: StaffListRow): string {
@@ -174,20 +176,6 @@ function matchesStaffRole(
   }
 
   return toStaffRole(row.role) === role;
-}
-
-function matchesStaffSearch(
-  row: StaffListRow,
-  search: string | undefined,
-): boolean {
-  const needle = normalizeSearchTerm(search);
-  if (needle === null) {
-    return true;
-  }
-
-  return [getStaffName(row), getStaffEmail(row), toStaffRole(row.role)].some(
-    (value) => searchTextIncludes(value, needle),
-  );
 }
 
 function matchesStaffFilterRule(
@@ -243,8 +231,7 @@ function compareStaffRows(
       const diff = (left.commissionRate ?? 0) - (right.commissionRate ?? 0);
       return sortOrder === "asc" ? diff : -diff;
     }
-    case "createdAt":
-    default: {
+    case "createdAt": {
       const diff = getStaffCreatedAt(left) - getStaffCreatedAt(right);
       return sortOrder === "asc" ? diff : -diff;
     }
@@ -287,7 +274,6 @@ export const list = clinicQuery({
     const filtered = rows.filter(
       (row) =>
         matchesStaffRole(row, args.role) &&
-        (searchTerm !== null || matchesStaffSearch(row, args.search)) &&
         matchesFilterNode(row, filterNode, matchesStaffFilterRule),
     );
 
@@ -295,7 +281,7 @@ export const list = clinicQuery({
     const sortOrder =
       args.sortOrder ?? (args.sortBy === undefined ? "desc" : "asc");
 
-    return [...filtered].sort((left, right) =>
+    return filtered.sort((left, right) =>
       compareStaffRows(left, right, sortBy, sortOrder),
     );
   },

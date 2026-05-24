@@ -1,77 +1,72 @@
-import type { ReactNode } from 'react';
-import type { SettingsTab } from '@/@types/pages/_app/settings';
 import { useTranslation } from 'react-i18next';
-import { type Tab, Tabs } from '@/components/common/custom-tabs';
+import type { SettingsTab } from '@/@types/pages/_app/settings';
+import { Tabs } from '@/components/common/custom-tabs';
 import { TabAppearance } from '@/components/pages/_app/settings/tab-appearance/tab-appearance';
 import { TabBilling } from '@/components/pages/_app/settings/tab-billing/tab-billing';
 import { TabClinic } from '@/components/pages/_app/settings/tab-clinic/tab-clinic';
 import { TabProfile } from '@/components/pages/_app/settings/tab-profile/tab-profile';
-import type { BillingHook } from '@/hooks/pages/_app/settings/billing';
-import type { ClinicSettingsHook } from '@/hooks/pages/_app/settings/clinic-settings';
-import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
-import type { SettingsHook } from '@/hooks/pages/_app/settings/settings';
+import {
+  type SettingsTabsParams,
+  useSettingsTabs
+} from '@/hooks/pages/_app/settings/settings-tabs';
 
-interface SettingsTabsProps {
-  settings: SettingsHook;
-  profile: ProfileHook;
-  clinic: ClinicSettingsHook;
-  billing: BillingHook;
+interface SettingsTabsProps extends SettingsTabsParams {}
+
+interface SettingsTabContentProps {
+  params: SettingsTabsParams;
+  activeTab: SettingsTab;
+  canAccessBilling: boolean;
 }
 
-export function SettingsTabs(props: SettingsTabsProps) {
+function SettingsComingSoon() {
   const { t } = useTranslation();
-  const tabs: Tab[] = [
-    { label: t('settings.tabs.profile'), value: 'profile' },
-    { label: t('settings.tabs.clinic'), value: 'clinic' },
-    { label: t('settings.tabs.appearance'), value: 'appearance' },
-    ...(props.settings.canAccessBilling
-      ? [{ label: t('settings.tabs.billing'), value: 'billing' as const }]
-      : [])
-  ];
-  const handleTabChange = (value: string) => {
-    if (value === props.settings.activeTab) {
-      return;
-    }
-    const nextTab = value as SettingsTab;
-    props.settings.setActiveTab(nextTab);
-  };
-  const profileTab = <TabProfile profile={props.profile} />;
-  const comingSoon = (
+
+  return (
     <div className="py-8 text-center text-text-secondary">
       {t('settings.comingSoon')}
     </div>
   );
-  const tabContentByValue: Record<SettingsTab, ReactNode> = {
-    profile: profileTab,
-    clinic: <TabClinic clinic={props.clinic} />,
-    appearance: <TabAppearance settings={props.settings} />,
-    notifications: comingSoon,
-    security: comingSoon,
-    billing: props.settings.canAccessBilling ? (
-      <TabBilling billing={props.billing} />
-    ) : (
-      profileTab
-    )
-  };
+}
+
+function SettingsTabContent(props: SettingsTabContentProps) {
+  switch (props.activeTab) {
+    case 'clinic':
+      return <TabClinic clinic={props.params.clinic} />;
+    case 'appearance':
+      return <TabAppearance settings={props.params.settings} />;
+    case 'billing':
+      return props.canAccessBilling ? (
+        <TabBilling billing={props.params.billing} />
+      ) : (
+        <SettingsComingSoon />
+      );
+    case 'notifications':
+    case 'security':
+      return <SettingsComingSoon />;
+    default:
+      return <TabProfile profile={props.params.profile} />;
+  }
+}
+
+export function SettingsTabs(props: SettingsTabsProps) {
+  const settingsTabs = useSettingsTabs(props);
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <div className="shrink-0 px-4">
         <Tabs
-          tabs={tabs}
-          activeTab={props.settings.activeTab}
-          onTabChange={handleTabChange}
+          tabs={settingsTabs.tabs}
+          activeTab={settingsTabs.activeTab}
+          onTabChange={settingsTabs.handleTabChange}
           showAllTab={false}
         />
       </div>
-      <div
-        className={
-          props.settings.activeTab === 'appearance'
-            ? 'flex min-h-0 flex-1 flex-col overflow-hidden'
-            : 'min-h-0 flex-1 overflow-y-auto px-4 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden'
-        }
-      >
-        {tabContentByValue[props.settings.activeTab] ?? profileTab}
+      <div className={settingsTabs.contentPanelClassName}>
+        <SettingsTabContent
+          params={props}
+          activeTab={settingsTabs.activeTab}
+          canAccessBilling={settingsTabs.canAccessBilling}
+        />
       </div>
     </div>
   );

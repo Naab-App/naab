@@ -1,5 +1,4 @@
 import { create } from 'zustand';
-import { setFieldIfChanged } from '@/stores/zustand-utils';
 
 type ExpansionMode = 'toggle' | 'pathname';
 
@@ -15,13 +14,8 @@ interface SidebarNavState {
   ) => void;
 }
 
-function areExpandedKeysEqual(previous: string[], next: string[]) {
-  return (
-    previous === next ||
-    (previous.length === next.length &&
-      previous.every((key, index) => key === next[index]))
-  );
-}
+const equalKeys = (a: string[], b: string[]) =>
+  a === b || (a.length === b.length && a.every((k, i) => k === b[i]));
 
 export const useSidebarNavStore = create<SidebarNavState>((set) => ({
   expandedKeys: [],
@@ -29,41 +23,27 @@ export const useSidebarNavStore = create<SidebarNavState>((set) => ({
   pathnameExpansionFromSidebar: false,
   pendingSidebarNavigation: false,
   markPendingSidebarNavigation: () =>
-    setFieldIfChanged(set, 'pendingSidebarNavigation', true),
+    set((s) => (s.pendingSidebarNavigation ? s : { pendingSidebarNavigation: true })),
   setExpandedKeysWithContext: (keys, context) => {
     set((state) => {
-      const nextKeys =
-        typeof keys === 'function' ? keys(state.expandedKeys) : keys;
-      const expandedKeys = areExpandedKeysEqual(state.expandedKeys, nextKeys)
+      const next = typeof keys === 'function' ? keys(state.expandedKeys) : keys;
+      const expandedKeys = equalKeys(state.expandedKeys, next)
         ? state.expandedKeys
-        : nextKeys;
-      const expandedKeysChanged = expandedKeys !== state.expandedKeys;
-
-      if (context.mode === 'toggle') {
-        if (
-          !expandedKeysChanged &&
-          state.expansionMode === 'toggle' &&
-          !state.pendingSidebarNavigation
-        ) {
-          return state;
-        }
-
-        return {
-          expandedKeys,
-          expansionMode: 'toggle',
-          pendingSidebarNavigation: false
-        };
-      }
-
-      const pathnameFromSidebar =
-        expandedKeysChanged || state.expansionMode !== 'pathname'
+        : next;
+      const keysChanged = expandedKeys !== state.expandedKeys;
+      const isToggle = context.mode === 'toggle';
+      const expansionMode: ExpansionMode = isToggle ? 'toggle' : 'pathname';
+      const pathnameExpansionFromSidebar = isToggle
+        ? state.pathnameExpansionFromSidebar
+        : keysChanged || state.expansionMode !== 'pathname'
           ? (context.pathnameFromSidebar ?? false)
           : state.pathnameExpansionFromSidebar;
 
       if (
-        !expandedKeysChanged &&
-        state.expansionMode === 'pathname' &&
-        state.pathnameExpansionFromSidebar === pathnameFromSidebar &&
+        !keysChanged &&
+        state.expansionMode === expansionMode &&
+        (isToggle ||
+          state.pathnameExpansionFromSidebar === pathnameExpansionFromSidebar) &&
         !state.pendingSidebarNavigation
       ) {
         return state;
@@ -71,8 +51,8 @@ export const useSidebarNavStore = create<SidebarNavState>((set) => ({
 
       return {
         expandedKeys,
-        expansionMode: 'pathname',
-        pathnameExpansionFromSidebar: pathnameFromSidebar,
+        expansionMode,
+        pathnameExpansionFromSidebar,
         pendingSidebarNavigation: false
       };
     });

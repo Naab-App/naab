@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { resolveLocale } from '@/integrations/i18n/config';
 import {
   type TimeZoneOption,
   getTimeZoneOptions
@@ -7,8 +8,22 @@ import {
 
 const MAX_RECENT = 3;
 const RECENT_STORAGE_KEY = 'naab:recent-time-zones';
+const INTL_LOCALE_BY_APP_LOCALE = {
+  ar: 'ar-EG',
+  en: 'en-US'
+} as const;
+
+function isLocalStorageAvailable(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.localStorage !== 'undefined'
+  );
+}
 
 function readRecentTimeZones(): string[] {
+  if (!isLocalStorageAvailable()) {
+    return [];
+  }
   try {
     const parsed: unknown = JSON.parse(
       window.localStorage.getItem(RECENT_STORAGE_KEY) ?? '[]'
@@ -22,18 +37,53 @@ function readRecentTimeZones(): string[] {
   }
 }
 
-function persistRecentTimeZones(timeZone: string): string[] {
-  const updated = [
-    timeZone,
-    ...readRecentTimeZones().filter((v) => v !== timeZone)
-  ].slice(0, MAX_RECENT);
+function writeRecentTimeZones(values: string[]): void {
+  if (!isLocalStorageAvailable()) {
+    return;
+  }
   try {
-    window.localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(updated));
+    window.localStorage.setItem(RECENT_STORAGE_KEY, JSON.stringify(values));
   } catch {
     /* storage unavailable */
   }
+}
 
-  return updated;
+function touchRecentTimeZone(recent: string[], timeZone: string): string[] {
+  return [timeZone, ...recent.filter((v) => v !== timeZone)].slice(
+    0,
+    MAX_RECENT
+  );
+}
+
+function buildTimeZoneSelectorOptions(
+  allOptions: TimeZoneOption[],
+  query: string,
+  recentValues: string[]
+): TimeZoneOption[] {
+  const normalizedQuery = query.trim().toLowerCase();
+  if (normalizedQuery) {
+    return allOptions.filter((o) => o.searchLabel.includes(normalizedQuery));
+  }
+
+  if (recentValues.length === 0) {
+    return allOptions;
+  }
+
+  const optionMap = new Map(allOptions.map((o) => [o.value, o]));
+  const recentOptions = recentValues
+    .map((v) => optionMap.get(v))
+    .filter((o): o is TimeZoneOption => o !== undefined);
+
+  if (recentOptions.length === 0) {
+    return allOptions;
+  }
+
+  const recentSet = new Set(recentOptions.map((o) => o.value));
+
+  return [
+    ...recentOptions,
+    ...allOptions.filter((o) => !recentSet.has(o.value))
+  ];
 }
 
 interface TimeZoneSelectorPropsHook {
@@ -47,8 +97,8 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
   const [query, setQuery] = useState('');
   const [recentValues, setRecentValues] = useState(readRecentTimeZones);
 
-  const isArabic = i18n.language.startsWith('ar');
-  const locale = isArabic ? 'ar-EG' : 'en-US';
+  const locale =
+    INTL_LOCALE_BY_APP_LOCALE[resolveLocale(i18n.language)];
 
   const allOptions = useMemo(() => getTimeZoneOptions({ locale }), [locale]);
 
@@ -57,31 +107,20 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
     [allOptions, props.value]
   );
 
-  const options = useMemo(() => {
-    const normalizedQuery = query.trim().toLowerCase();
-    if (normalizedQuery) {
-      return allOptions.filter((o) => o.searchLabel.includes(normalizedQuery));
-    }
-
-    const optionMap = new Map(allOptions.map((o) => [o.value, o]));
-    const recentOptions = recentValues
-      .map((v) => optionMap.get(v))
-      .filter((o): o is TimeZoneOption => o !== undefined);
-
-    if (recentOptions.length === 0) return allOptions;
-
-    const recentSet = new Set(recentOptions.map((o) => o.value));
-
-    return [
-      ...recentOptions,
-      ...allOptions.filter((o) => !recentSet.has(o.value))
-    ];
-  }, [allOptions, query, recentValues]);
+  const options = useMemo(
+    () => buildTimeZoneSelectorOptions(allOptions, query, recentValues),
+    [allOptions, query, recentValues]
+  );
 
   const handleSelect = useCallback(
     (timeZone: string) => {
       props.onChange(timeZone);
-      setRecentValues(persistRecentTimeZones(timeZone));
+      setRecentValues((prev) => {
+        const updated = touchRecentTimeZone(prev, timeZone);
+        writeRecentTimeZones(updated);
+
+        return updated;
+      });
       setIsOpen(false);
       setQuery('');
     },
@@ -95,7 +134,6 @@ export function useTimeZoneSelector(props: TimeZoneSelectorPropsHook) {
 
   return {
     isOpen,
-    isArabic,
     query,
     options,
     triggerLabel: selectedOption?.compactOffsetLabel ?? props.value,

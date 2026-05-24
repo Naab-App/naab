@@ -51,6 +51,18 @@ export interface OptimisticMutationSnapshot {
   rollback: () => void;
 }
 
+export async function runWithOptimisticSnapshot<T>(
+  snapshot: OptimisticMutationSnapshot,
+  action: () => Promise<T>
+): Promise<T> {
+  try {
+    return await action();
+  } catch (error) {
+    snapshot.rollback();
+    throw error;
+  }
+}
+
 export interface QueryCacheSnapshot {
   queryKey: QueryKey;
   data: unknown;

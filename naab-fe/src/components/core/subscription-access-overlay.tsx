@@ -8,36 +8,20 @@ import {
   isSubscriptionAccessBlocking,
   useSubscription
 } from '@/hooks/common/subscription';
-import { useSubscriptionEndedOverlayPreviewStore } from '@/stores/subscription-ended-overlay-preview';
-
-function getOverlayState(subscription: ReturnType<typeof useSubscription>) {
-  if (subscription.isTrialing && subscription.isTrialExpired) {
-    return 'trialExpired';
-  }
-
-  return 'subscriptionRequired';
-}
 
 export function SubscriptionAccessOverlay() {
   const { t } = useTranslation();
   const subscription = useSubscription();
   const session = useSession();
-  const previewEnded = useSubscriptionEndedOverlayPreviewStore(
-    (s) => s.previewSubscriptionEndedOverlay
-  );
-  const superAdminPreviewBlocksOtherStates =
-    session.data?.user.isSuperAdmin === true &&
-    previewEnded &&
-    !session.isLoading;
-  const isSuperAdmin =
+  const hideForSuperAdmin =
     session.data?.user.isSuperAdmin === true && !session.isLoading;
   const shouldShowOverlay =
-    !isSuperAdmin &&
-    !superAdminPreviewBlocksOtherStates &&
-    isSubscriptionAccessBlocking(subscription);
-
-  const state = getOverlayState(subscription);
-  const Icon = state === 'trialExpired' ? WarningCircleIcon : CreditCardIcon;
+    !hideForSuperAdmin && isSubscriptionAccessBlocking(subscription);
+  const stateKey =
+    subscription.isTrialing && subscription.isTrialExpired
+      ? 'trialExpired'
+      : 'subscriptionRequired';
+  const Icon = stateKey === 'trialExpired' ? WarningCircleIcon : CreditCardIcon;
 
   return (
     <AnimatePresence>
@@ -49,10 +33,10 @@ export function SubscriptionAccessOverlay() {
                 <Icon className="size-10 text-destructive" weight="duotone" />
               </div>
               <h2 className="text-xl font-semibold text-text-primary">
-                {t(`common.subscriptionAccessOverlay.${state}.title`)}
+                {t(`common.subscriptionAccessOverlay.${stateKey}.title`)}
               </h2>
               <p className="mt-3 max-w-xs text-center text-sm leading-relaxed text-text-secondary">
-                {t(`common.subscriptionAccessOverlay.${state}.description`)}
+                {t(`common.subscriptionAccessOverlay.${stateKey}.description`)}
               </p>
             </div>
           </BlockingOverlayCard>

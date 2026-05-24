@@ -1,13 +1,11 @@
 import { v } from "convex/values";
 import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
-import type { QueryCtx } from "./_generated/server";
 import {
   clinicMutation,
   clinicQuery,
   requireClinicPermission,
 } from "./functions";
-import type { BackendFilterRule } from "./lib/listing";
 import {
   exportJobDurationValidator,
   exportJobEntityTypeValidator,
@@ -15,135 +13,24 @@ import {
   exportJobStatusValidator,
 } from "./lib/clinical";
 import { AppError, ERROR_CODES } from "./lib/errors";
-import {
-  buildMeta,
-  clampLimit,
-  clampPage,
-  matchesFilterNode,
-  matchesStringRule,
-  parseFilterNode,
-} from "./lib/listing";
+import { buildMeta, clampLimit, clampPage } from "./lib/listing";
 import { PERMISSIONS } from "./lib/rbac/constants";
 import { invoiceScopeFor } from "./model/authz/dentist";
-import { getBranchPublicId, requireBranchByExternalId } from "./model/branches";
-import { now } from "./model/clinical/common";
-import { buildExportJobSearchText } from "./model/exportSearch";
+import { requireBranchByExternalId } from "./model/branches";
+import { now } from "./lib/time";
 import {
+  buildExportJobSearchText,
+  enrichExportJob,
+  listExportJobsPage,
   toPublicExportJobStatus,
-  type PublicExportJobStatus,
-} from "./model/exportStatus";
-import { normalizeSearchTerm, searchTextIncludes } from "./model/searchText";
+} from "./model/exportJobs";
 
 import {
   DEFAULT_EXPORT_LIST_LIMIT,
   MAX_EXPORT_LIST_LIMIT,
 } from "@naab/shared/clinical";
 
-export interface ExportJobDto {
-  id: Id<"exportJobs">;
-  organizationId: Id<"clinics">;
-  createdByUserId: Id<"users">;
-  createdByName: string | null;
-  entityType: Doc<"exportJobs">["entityType"];
-  format: Doc<"exportJobs">["format"];
-  status: PublicExportJobStatus;
-  duration: Doc<"exportJobs">["duration"];
-  branchId: string | null;
-  branchName: string | null;
-  fileName: string | null;
-  fileSizeBytes: number | null;
-  rowCount: number;
-  errorMessage: string | null;
-  startedAt: string | null;
-  finishedAt: string | null;
-  createdAt: string;
-  updatedAt: string;
-}
-
-function isoOrNull(value: number | undefined | null): string | null {
-  return typeof value === "number" ? new Date(value).toISOString() : null;
-}
-
-function iso(value: number): string {
-  return new Date(value).toISOString();
-}
-
-async function enrichExportJob(
-  ctx: Pick<QueryCtx, "db">,
-  job: Doc<"exportJobs">,
-): Promise<ExportJobDto> {
-  const [user, branch] = await Promise.all([
-    ctx.db.get(job.createdBy),
-    job.branchId ? ctx.db.get(job.branchId) : null,
-  ]);
-
-  const createdByName =
-    user && (user.firstName || user.lastName)
-      ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim()
-      : (user?.name ?? null);
-
-  return {
-    id: job._id,
-    organizationId: job.clinicId,
-    createdByUserId: job.createdBy,
-    createdByName:
-      createdByName && createdByName.length > 0 ? createdByName : null,
-    entityType: job.entityType,
-    format: job.format,
-    status: toPublicExportJobStatus(job.status),
-    duration: job.duration,
-    branchId: branch ? getBranchPublicId(branch) : null,
-    branchName: branch?.name ?? null,
-    fileName: job.fileName ?? null,
-    fileSizeBytes: job.fileSizeBytes ?? null,
-    rowCount: job.rowCount ?? 0,
-    errorMessage: job.errorMessage ?? null,
-    startedAt: isoOrNull(job.startedAt ?? null),
-    finishedAt: isoOrNull(job.finishedAt ?? null),
-    createdAt: iso(job.createdAt),
-    updatedAt: iso(job.updatedAt),
-  };
-}
-
-function normaliseSearch(term: string | undefined): string | null {
-  return normalizeSearchTerm(term);
-}
-
-function matchesSearch(job: ExportJobDto, search: string | null): boolean {
-  if (!search) {
-    return true;
-  }
-
-  const haystacks = [
-    job.createdByName ?? "",
-    job.branchName ?? "",
-    job.entityType,
-    job.format,
-    job.status,
-    job.duration,
-    job.fileName ?? "",
-  ];
-
-  return haystacks.some((value) => searchTextIncludes(value, search));
-}
-
-function matchesExportRule(
-  job: ExportJobDto,
-  rule: BackendFilterRule,
-): boolean {
-  switch (rule.field) {
-    case "entityType":
-      return matchesStringRule(job.entityType, rule.operator, rule.value);
-    case "format":
-      return matchesStringRule(job.format, rule.operator, rule.value);
-    case "status":
-      return matchesStringRule(job.status, rule.operator, rule.value);
-    case "createdByName":
-      return matchesStringRule(job.createdByName, rule.operator, rule.value);
-    default:
-      return true;
-  }
-}
+export type { ExportJobDto } from "./model/exportJobs";
 
 function requireEntityReadAccess(
   ctx: {
@@ -187,65 +74,19 @@ export const list = clinicQuery({
       MAX_EXPORT_LIST_LIMIT,
     );
     const page = clampPage(args.page);
-    const search = normaliseSearch(args.search);
-    const filterNode = parseFilterNode(args.filter);
-    const requestedStatus =
-      args.status === undefined
-        ? undefined
-        : toPublicExportJobStatus(args.status);
+    const { data, total } = await listExportJobsPage(ctx, ctx.clinicId, {
+      page,
+      limit,
+      entityType: args.entityType,
+      requestedStatus:
+        args.status === undefined
+          ? undefined
+          : toPublicExportJobStatus(args.status),
+      search: args.search,
+      filter: args.filter,
+    });
 
-    const rows = search
-      ? await ctx.db
-          .query("exportJobs")
-          .withSearchIndex("search_text", (q) =>
-            q.search("searchText", search).eq("clinicId", ctx.clinicId),
-          )
-          .collect()
-      : args.entityType
-        ? await ctx.db
-            .query("exportJobs")
-            .withIndex("by_clinic_and_entity_type", (q) =>
-              q.eq("clinicId", ctx.clinicId).eq("entityType", args.entityType!),
-            )
-            .order("desc")
-            .collect()
-        : await ctx.db
-            .query("exportJobs")
-            .withIndex("by_clinic_and_created_at", (q) =>
-              q.eq("clinicId", ctx.clinicId),
-            )
-            .order("desc")
-            .collect();
-
-    const statusFiltered = rows
-      .filter(
-        (row) =>
-          (args.entityType === undefined ||
-            row.entityType === args.entityType) &&
-          (requestedStatus === undefined ||
-            toPublicExportJobStatus(row.status) === requestedStatus),
-      )
-      .sort((left, right) => right.createdAt - left.createdAt);
-
-    const enriched = await Promise.all(
-      statusFiltered.map((row) => enrichExportJob(ctx, row)),
-    );
-
-    const matching = normalizeSearchTerm(args.search)
-      ? enriched
-      : enriched.filter((job) => matchesSearch(job, search));
-    const filtered = matching.filter((job) =>
-      matchesFilterNode(job, filterNode, matchesExportRule),
-    );
-
-    const total = filtered.length;
-    const offset = (page - 1) * limit;
-    const pageItems = filtered.slice(offset, offset + limit);
-
-    return {
-      data: pageItems,
-      meta: buildMeta(total, page, limit),
-    };
+    return { data, meta: buildMeta(total, page, limit) };
   },
 });
 
@@ -260,7 +101,7 @@ export const get = clinicQuery({
       throw new AppError(ERROR_CODES.EXPORT_JOB_NOT_FOUND);
     }
 
-    return await enrichExportJob(ctx, job);
+    return enrichExportJob(ctx, job);
   },
 });
 
@@ -333,26 +174,22 @@ export const create = clinicMutation({
       createdAt: timestamp,
       updatedAt: timestamp,
     });
-    const insertedJob = await ctx.db.get(exportJobId);
-    if (insertedJob) {
-      await ctx.db.patch(exportJobId, {
-        searchText: await buildExportJobSearchText(ctx, insertedJob),
-      });
-    }
-
-    await ctx.scheduler.runAfter(
-      0,
-      internal.internal.exports.processExportJob,
-      {
-        exportJobId,
-      },
-    );
 
     const job = await ctx.db.get(exportJobId);
     if (!job) {
       throw new AppError(ERROR_CODES.EXPORT_JOB_NOT_FOUND);
     }
 
-    return await enrichExportJob(ctx, job);
+    await ctx.db.patch(exportJobId, {
+      searchText: await buildExportJobSearchText(ctx, job),
+    });
+
+    await ctx.scheduler.runAfter(
+      0,
+      internal.internal.exports.processExportJob,
+      { exportJobId },
+    );
+
+    return enrichExportJob(ctx, job);
   },
 });

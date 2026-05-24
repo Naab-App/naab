@@ -31,11 +31,7 @@ export interface AttachmentAppearanceOptions {
 }
 
 export interface AttachmentAppearance {
-  kind: FileVisualKind;
   icon: ReactElement;
-  iconBgClassName: string;
-  iconColorClassName: string;
-  ringClassName: string;
   iconClassName: string;
   badgeClassName: string;
 }

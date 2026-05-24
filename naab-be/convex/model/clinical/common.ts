@@ -3,18 +3,21 @@ import type { MutationCtx, QueryCtx } from '../../_generated/server';
 
 type ReadCtx = Pick<QueryCtx, 'db'> | Pick<MutationCtx, 'db'>;
 
-export function now() {
-  return Date.now();
+type VisitSortFields = Pick<
+  Doc<'visits'>,
+  'scheduledAt' | 'createdAt' | '_creationTime'
+>;
+
+function compareVisits(left: VisitSortFields, right: VisitSortFields) {
+  return (
+    (left.scheduledAt ?? left.createdAt) - (right.scheduledAt ?? right.createdAt) ||
+    left.createdAt - right.createdAt ||
+    left._creationTime - right._creationTime
+  );
 }
 
 export function patientName(patient: Pick<Doc<'patients'>, 'fullName'>) {
   return patient.fullName.trim();
-}
-
-function getVisitStartSortTimestamp(
-  visit: Pick<Doc<'visits'>, 'scheduledAt' | 'createdAt'>
-) {
-  return visit.scheduledAt ?? visit.createdAt;
 }
 
 export async function listLiveVisitsForPlan(
@@ -28,20 +31,12 @@ export async function listLiveVisitsForPlan(
 
   return visits
     .filter((visit) => visit.deletedAt === undefined)
-    .sort(
-      (left, right) =>
-        getVisitStartSortTimestamp(left) - getVisitStartSortTimestamp(right) ||
-        left.createdAt - right.createdAt ||
-        left._creationTime - right._creationTime
-    );
+    .sort(compareVisits);
 }
 
 export function getTreatmentPlanSortCreatedAt(
   plan: Pick<Doc<'treatmentPlans'>, 'createdAt'>,
   visits: Array<Pick<Doc<'visits'>, 'createdAt'>>
 ) {
-  return visits.reduce(
-    (oldestCreatedAt, visit) => Math.min(oldestCreatedAt, visit.createdAt),
-    plan.createdAt
-  );
+  return Math.min(plan.createdAt, ...visits.map((visit) => visit.createdAt));
 }

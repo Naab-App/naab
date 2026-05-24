@@ -1,7 +1,6 @@
 import {
   useCallback,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState
@@ -58,9 +57,54 @@ function formatDisplayParts(value: string, maxDecimals: number) {
   };
 }
 
+function shouldArmReplaceFirstDigit(
+  previousSessionId: number | undefined,
+  nextSessionId: number
+) {
+  if (previousSessionId === undefined) {
+    return nextSessionId > 0;
+  }
+
+  return previousSessionId !== nextSessionId;
+}
+
+function getNextValueAfterKey(
+  key: string,
+  current: string,
+  options: { maxDecimals: number; maxValue?: number; replaceFirstDigit: boolean }
+): string | null {
+  let working = current;
+  if (options.replaceFirstDigit) {
+    working = '';
+  }
+
+  if (DECIMAL_KEYS.has(key)) {
+    if (working.includes('.')) return null;
+
+    return working === '' ? '0.' : `${working}.`;
+  }
+
+  if (!DIGIT_PATTERN.test(key)) return null;
+
+  const decimalIndex = working.indexOf('.');
+  if (
+    decimalIndex !== -1 &&
+    working.length - decimalIndex - 1 >= options.maxDecimals
+  ) {
+    return null;
+  }
+
+  return clampToMaxValue(
+    normalizeLeadingZeros(`${working}${key}`),
+    options.maxValue,
+    options.maxDecimals
+  );
+}
+
 export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
   const initialValue = props.initialValue ?? '';
   const maxDecimals = props.maxDecimals ?? 2;
+  const maxValue = props.maxValue;
   const isControlled = props.initialValue !== undefined;
   const [internalValue, setInternalValue] = useState(initialValue);
   const onChangeRef = useRef(props.onChange);
@@ -71,27 +115,18 @@ export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
   valueRef.current = value;
 
   useEffect(() => {
-    if (props.replaceFirstDigitSessionId === undefined) {
-      return;
-    }
+    const sessionId = props.replaceFirstDigitSessionId;
+    if (sessionId === undefined) return;
 
     const previousSessionId = replaceFirstDigitSessionIdRef.current;
-    replaceFirstDigitSessionIdRef.current = props.replaceFirstDigitSessionId;
+    replaceFirstDigitSessionIdRef.current = sessionId;
 
-    if (previousSessionId === undefined) {
-      if (props.replaceFirstDigitSessionId > 0) {
-        replaceFirstDigitPendingRef.current = true;
-      }
-
-      return;
-    }
-
-    if (previousSessionId !== props.replaceFirstDigitSessionId) {
+    if (shouldArmReplaceFirstDigit(previousSessionId, sessionId)) {
       replaceFirstDigitPendingRef.current = true;
     }
   }, [props.replaceFirstDigitSessionId]);
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     onChangeRef.current = props.onChange;
   }, [props.onChange]);
 
@@ -143,37 +178,22 @@ export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
         return;
       }
 
-      let current = valueRef.current;
-      if (replaceFirstDigitPendingRef.current) {
+      const replaceFirstDigit = replaceFirstDigitPendingRef.current;
+      if (replaceFirstDigit) {
         replaceFirstDigitPendingRef.current = false;
-        current = '';
       }
 
-      if (DECIMAL_KEYS.has(key)) {
-        if (!current.includes('.')) {
-          commitValue(current === '' ? '0.' : `${current}.`);
-        }
+      const nextValue = getNextValueAfterKey(key, valueRef.current, {
+        maxDecimals,
+        maxValue,
+        replaceFirstDigit
+      });
 
-        return;
-      }
+      if (nextValue === null) return;
 
-      const decimalIndex = current.indexOf('.');
-      if (
-        decimalIndex !== -1 &&
-        current.length - decimalIndex - 1 >= maxDecimals
-      ) {
-        return;
-      }
-
-      commitValue(
-        clampToMaxValue(
-          normalizeLeadingZeros(`${current}${key}`),
-          props.maxValue,
-          maxDecimals
-        )
-      );
+      commitValue(nextValue);
     },
-    [clear, commitValue, maxDecimals, props.maxValue]
+    [clear, commitValue, maxDecimals, maxValue]
   );
 
   useEffect(() => {
@@ -190,7 +210,6 @@ export function useVirtualNumberInput(props: VirtualNumberInputPropsHook = {}) {
   return {
     value,
     setValue: commitValue,
-    displayValue: `${displayParts.integerPart}.${displayParts.enteredDecimals}${displayParts.paddingDecimals}`,
     displayParts,
     isEmpty: value === '' || value === '0',
     numericValue: Number.parseFloat(value) || 0,

@@ -2,7 +2,7 @@ import * as React from 'react';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useDirection } from '@/hooks/common/direction';
 
-type PanelId = string;
+export type PanelId = string;
 
 interface TriggerEntry {
   ref: React.RefObject<HTMLElement | null>;
@@ -77,22 +77,6 @@ function resolveDynamicPopoverState(
         direction: state.direction,
         isTemporarilyHidden: false
       };
-    case 'TOGGLE':
-      if (state.activePanel === action.panelId) {
-        return {
-          activePanel: null,
-          previousPanel: state.activePanel,
-          direction: state.direction,
-          isTemporarilyHidden: false
-        };
-      }
-
-      return {
-        activePanel: action.panelId,
-        previousPanel: state.activePanel,
-        direction: action.direction,
-        isTemporarilyHidden: false
-      };
     case 'HIDE_TEMPORARILY':
       return {
         ...state,
@@ -162,7 +146,9 @@ export function DynamicPopover(props: DynamicPopoverProps) {
   );
 
   const close = React.useCallback(() => {
-    (document.activeElement as HTMLElement)?.blur();
+    if (document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
     dispatch({ type: 'CLOSE' });
     onPanelChangeRef.current?.(null);
   }, []);

@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { useHotkey } from '@tanstack/react-hotkeys';
 import { CommandPalette } from '@/components/core/command-palette/command-palette';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -15,7 +14,7 @@ const EDITABLE_SELECTOR =
   'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"], [role="searchbox"], [role="combobox"]';
 const RESERVED_KEYS_SELECTOR = '[data-dms-reserved-keys]';
 
-function getKeyboardEventTarget(event: KeyboardEvent) {
+function getKeyboardTarget(event: KeyboardEvent): HTMLElement | null {
   if (event.target instanceof HTMLElement) {
     return event.target;
   }
@@ -25,35 +24,24 @@ function getKeyboardEventTarget(event: KeyboardEvent) {
     : null;
 }
 
-function isEditableElement(element: HTMLElement | null) {
-  if (!element) {
+function isLetterOrNumberKey(event: KeyboardEvent) {
+  if (event.repeat || event.metaKey) {
     return false;
   }
 
-  return element.closest(EDITABLE_SELECTOR) !== null;
-}
-
-function isTypeToSearchKey(event: KeyboardEvent) {
-  if (event.repeat) {
-    return false;
-  }
-
-  const isAltGraph = event.getModifierState?.('AltGraph') ?? false;
-  if (event.metaKey) {
-    return false;
-  }
-
-  if (!isAltGraph && (event.ctrlKey || event.altKey)) {
+  const altGraph = event.getModifierState('AltGraph');
+  if (!altGraph && (event.ctrlKey || event.altKey)) {
     return false;
   }
 
   return LETTER_OR_NUMBER_KEY_PATTERN.test(event.key);
 }
 
-function isKeyReservedInDom(key: string) {
-  const zones = document.querySelectorAll<HTMLElement>(RESERVED_KEYS_SELECTOR);
+function isDomKeyReserved(key: string) {
   const lowerKey = key.toLowerCase();
-  for (const zone of zones) {
+  for (const zone of document.querySelectorAll<HTMLElement>(
+    RESERVED_KEYS_SELECTOR
+  )) {
     const reserved =
       zone.dataset.dmsReservedKeys?.toLowerCase().split(',') ?? [];
     if (reserved.includes(lowerKey)) {
@@ -71,13 +59,9 @@ export function CommandPaletteManager() {
   useHotkey(
     'Mod+K',
     (event: KeyboardEvent) => {
-      if (event.isComposing) {
-        return;
-      }
-
-      flushSync(() => {
+      if (!event.isComposing) {
         requestToggleCommandPalette();
-      });
+      }
     },
     {
       preventDefault: true,
@@ -115,16 +99,12 @@ export function CommandPaletteManager() {
       return;
     }
 
-    if (!shouldMountPalette) {
-      return;
-    }
-
     const timeoutId = window.setTimeout(() => {
       setShouldMountPalette(false);
     }, UNMOUNT_AFTER_CLOSE_MS);
 
     return () => window.clearTimeout(timeoutId);
-  }, [isOpen, shouldMountPalette]);
+  }, [isOpen]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -138,21 +118,16 @@ export function CommandPaletteManager() {
         return;
       }
 
-      const target = getKeyboardEventTarget(event);
-      if (isEditableElement(target)) {
+      const target = getKeyboardTarget(event);
+      if (
+        target?.closest(EDITABLE_SELECTOR) ||
+        !isLetterOrNumberKey(event) ||
+        isDomKeyReserved(event.key)
+      ) {
         return;
       }
 
-      if (!isTypeToSearchKey(event)) {
-        return;
-      }
-
-      if (isKeyReservedInDom(event.key)) {
-        return;
-      }
-
-      const didOpen = requestOpenCommandPalette({ initialQuery: event.key });
-      if (!didOpen) {
+      if (!requestOpenCommandPalette({ initialQuery: event.key })) {
         return;
       }
 

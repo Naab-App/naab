@@ -1,58 +1,52 @@
 import type { DownloadPrescriptionOptions } from '@/@types/pages/_app/patient-detail/download-prescription';
 import type { PrescriptionPDFData } from '@/@types/pages/_app/patient-detail/prescription-pdf/prescription-pdf';
-import { type Locale, i18n } from '@/integrations/i18n/config';
-import { formatIsraelPalestinePhoneForLocalListDisplay } from '@/utils/common/normalize-israel-palestine-phone';
-import type { PdfRenderContext } from '@/utils/common/pdf-document-pipeline';
+import { formatIsraelPalestinePhoneForLocalListDisplay } from '@naab/shared/phone';
+import {
+  buildPdfPreviewCacheKey,
+  type PdfRenderContext
+} from '@/utils/common/pdf-document-pipeline';
+
+const PATIENT_GENDER_LABEL_KEYS = {
+  male: 'patientDetail.patientInformation.gender.male',
+  female: 'patientDetail.patientInformation.gender.female',
+  other: 'patientDetail.patientInformation.gender.other',
+  unknown: 'patientDetail.patientInformation.gender.unknown'
+} as const;
+
+type PatientGenderKey = keyof typeof PATIENT_GENDER_LABEL_KEYS;
 
 function getPatientGenderLabel(
   gender: string | null | undefined,
-  locale: Locale
+  t: PdfRenderContext['t']
 ): string | null {
   if (!gender) {
     return null;
   }
 
-  const normalizedGender = gender.toLowerCase();
-  const t = i18n.getFixedT(locale);
-
-  if (normalizedGender === 'male') {
-    return t('patientDetail.patientInformation.gender.male');
-  }
-
-  if (normalizedGender === 'female') {
-    return t('patientDetail.patientInformation.gender.female');
-  }
-
-  if (normalizedGender === 'other') {
-    return t('patientDetail.patientInformation.gender.other');
-  }
-
-  if (normalizedGender === 'unknown') {
-    return t('patientDetail.patientInformation.gender.unknown');
+  const normalized = gender.toLowerCase();
+  if (normalized in PATIENT_GENDER_LABEL_KEYS) {
+    return t(
+      PATIENT_GENDER_LABEL_KEYS[normalized as PatientGenderKey]
+    );
   }
 
   return gender.charAt(0).toUpperCase() + gender.slice(1);
 }
 
-function getPatientInfoLine(options: {
-  age?: number | null;
-  gender?: string | null;
-  locale: Locale;
-}): string | null {
+function getPatientInfoLine(
+  t: PdfRenderContext['t'],
+  age: number | null | undefined,
+  gender: string | null | undefined
+): string | null {
   const parts: string[] = [];
 
-  if (options.age) {
+  if (age != null) {
     parts.push(
-      i18n.getFixedT(options.locale)(
-        'patientDetail.prescriptions.pdf.ageYears',
-        {
-          count: options.age
-        }
-      )
+      t('patientDetail.prescriptions.pdf.ageYears', { count: age })
     );
   }
 
-  const genderLabel = getPatientGenderLabel(options.gender, options.locale);
+  const genderLabel = getPatientGenderLabel(gender, t);
   if (genderLabel) {
     parts.push(genderLabel);
   }
@@ -60,12 +54,34 @@ function getPatientInfoLine(options: {
   return parts.length > 0 ? parts.join(' / ') : null;
 }
 
+export function getPrescriptionPreviewCacheKey(
+  options: DownloadPrescriptionOptions,
+  locale: Locale
+): string {
+  const { prescription } = options;
+
+  return buildPdfPreviewCacheKey(locale, {
+    prescriptionId: prescription.id,
+    clinicalDiagnosis: prescription.clinicalDiagnosis,
+    notes: prescription.notes,
+    status: prescription.status,
+    dentistName: prescription.dentistName,
+    medications: prescription.medications ?? [],
+    createdAt: prescription.createdAt,
+    updatedAt: prescription.updatedAt,
+    patientName: options.patientName,
+    patientPhone: options.patientPhone ?? null,
+    patientAge: options.patientAge ?? null,
+    patientGender: options.patientGender ?? null
+  });
+}
+
 export function mapPrescriptionToPdfData(
   ctx: PdfRenderContext,
   options: DownloadPrescriptionOptions
 ): PrescriptionPDFData {
-  const effectivePrescription = options.prescription;
-  const medicationCount = effectivePrescription.medications?.length ?? 0;
+  const prescription = options.prescription;
+  const medications = prescription.medications ?? [];
   const t = ctx.t;
 
   return {
@@ -93,25 +109,23 @@ export function mapPrescriptionToPdfData(
     patientPhone: options.patientPhone
       ? formatIsraelPalestinePhoneForLocalListDisplay(options.patientPhone)
       : options.patientPhone,
-    patientAge: options.patientAge,
-    patientGender: options.patientGender,
-    patientInfo: getPatientInfoLine({
-      age: options.patientAge,
-      gender: options.patientGender,
-      locale: ctx.locale
-    }),
-    dentistName: effectivePrescription.dentistName ?? '',
+    patientInfo: getPatientInfoLine(
+      t,
+      options.patientAge,
+      options.patientGender
+    ),
+    dentistName: prescription.dentistName ?? '',
     clinicName:
       ctx.clinic?.name ??
       t('patientDetail.prescriptions.pdf.defaultClinicName'),
     clinicLogo: ctx.clinicLogo,
-    clinicalDiagnosis: effectivePrescription.clinicalDiagnosis,
-    notes: effectivePrescription.notes,
-    status: effectivePrescription.status,
+    clinicalDiagnosis: prescription.clinicalDiagnosis,
+    notes: prescription.notes,
+    status: prescription.status,
     medicationCountLabel: t('patientDetail.prescriptions.medicationCount', {
-      count: medicationCount
+      count: medications.length
     }),
-    medications: effectivePrescription.medications ?? [],
-    prescriptionDate: new Date(effectivePrescription.createdAt)
+    medications,
+    prescriptionDate: new Date(prescription.createdAt)
   };
 }

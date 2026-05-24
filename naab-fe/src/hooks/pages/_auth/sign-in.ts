@@ -233,6 +233,8 @@ export function useSignIn() {
     setIsGoogleLoading
   });
 
+  const isLoading = isEmailLoading || isGoogleLoading;
+
   return {
     form,
     onSubmit,
@@ -240,6 +242,7 @@ export function useSignIn() {
     onGoogleLoginError,
     isEmailLoading,
     isGoogleLoading,
+    isLoading,
     shouldAutoFocusPassword: !!prefilledEmailFromState
   };
 }

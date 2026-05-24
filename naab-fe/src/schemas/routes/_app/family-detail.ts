@@ -3,14 +3,20 @@ import {
   optionalEnumSearchParam
 } from '@/schemas/common/search-params';
 
-export const familyDetailSearchSchema = createSearchValidator({
-  tab: optionalEnumSearchParam(['all', 'outstanding', 'recentVisits'])
-});
+const FAMILY_DETAIL_MEMBER_TAB_VALUES = [
+  'all',
+  'outstanding',
+  'recentVisits'
+] as const;
 
-export type FamilyDetailMemberTabFilter = NonNullable<
-  ReturnType<typeof familyDetailSearchSchema>['tab']
->;
+export type FamilyDetailMemberTabFilter =
+  (typeof FAMILY_DETAIL_MEMBER_TAB_VALUES)[number];
+
 export type FamilyDetailMemberSpecificTabFilter = Exclude<
   FamilyDetailMemberTabFilter,
   'all'
 >;
+
+export const familyDetailSearchSchema = createSearchValidator({
+  tab: optionalEnumSearchParam(FAMILY_DETAIL_MEMBER_TAB_VALUES)
+});

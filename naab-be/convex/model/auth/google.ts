@@ -1,15 +1,14 @@
 import type { GoogleProfile } from '@auth/core/providers/google';
-import { decodeProtectedHeader, importJWK, jwtVerify } from 'jose';
+import { createAccount } from '@convex-dev/auth/server';
+import { decodeProtectedHeader, importJWK, jwtVerify, type JWK } from 'jose';
+import { internal } from '../../_generated/api';
 import { AppError, ERROR_CODES } from '../../lib/errors';
-
-interface GoogleCertJwk {
-  kid: string;
-  alg: string;
-  kty: string;
-  use: string;
-  n: string;
-  e: string;
-}
+import { assertUserCanAuthenticate } from '../users';
+import {
+  readAuthStringParam,
+  type AuthorizeCtx,
+  type AuthProviderParams
+} from './params';
 
 function readGoogleClientId(): string {
   const clientId =
@@ -22,9 +21,7 @@ function readGoogleClientId(): string {
   return clientId;
 }
 
-export async function verifyGoogleIdToken(
-  idToken: string
-): Promise<GoogleProfile> {
+async function verifyGoogleIdToken(idToken: string): Promise<GoogleProfile> {
   const { kid, alg: jwtAlg } = decodeProtectedHeader(idToken);
 
   if (!kid || !jwtAlg) {
@@ -36,7 +33,9 @@ export async function verifyGoogleIdToken(
     throw new AppError(ERROR_CODES.GOOGLE_CERTS_UNAVAILABLE);
   }
 
-  const { keys } = (await response.json()) as { keys?: GoogleCertJwk[] };
+  const { keys } = (await response.json()) as {
+    keys?: (JWK & { kid: string })[];
+  };
   if (!Array.isArray(keys)) {
     throw new AppError(ERROR_CODES.GOOGLE_CERTS_UNAVAILABLE);
   }
@@ -46,8 +45,7 @@ export async function verifyGoogleIdToken(
     throw new AppError(ERROR_CODES.INVALID_GOOGLE_CREDENTIAL);
   }
 
-  const publicKey = await importJWK(jwk, jwk.alg);
-  const { payload } = await jwtVerify(idToken, publicKey, {
+  const { payload } = await jwtVerify(idToken, await importJWK(jwk, jwk.alg), {
     algorithms: [jwtAlg],
     issuer: ['https://accounts.google.com', 'accounts.google.com'],
     audience: readGoogleClientId(),
@@ -55,63 +53,67 @@ export async function verifyGoogleIdToken(
     clockTolerance: 5
   });
 
-  if (typeof payload.email !== 'string') {
-    throw new AppError(ERROR_CODES.INVALID_GOOGLE_CREDENTIAL);
-  }
-
-  if (typeof payload.sub !== 'string') {
+  if (typeof payload.email !== 'string' || typeof payload.sub !== 'string') {
     throw new AppError(ERROR_CODES.INVALID_GOOGLE_CREDENTIAL);
   }
 
   return payload as GoogleProfile;
 }
 
-export function buildGoogleProfile(profile: GoogleProfile) {
+export function mapGoogleSignInAccount(profile: GoogleProfile) {
   const email = profile.email.trim().toLowerCase();
   const firstName = profile.given_name?.trim() || undefined;
   const lastName = profile.family_name?.trim() || undefined;
-  const mappedProfile: {
-    id: string;
-    email: string;
-    emailVerified: boolean;
-    firstName?: string;
-    lastName?: string;
-    name: string;
-    pictureUrl?: string;
-  } = {
-    id: profile.sub,
-    email,
-    emailVerified: profile.email_verified,
-    name:
-      (firstName && lastName && `${firstName} ${lastName}`) ||
-      profile.name?.trim() ||
-      firstName ||
-      email
-  };
-
-  if (firstName) {
-    mappedProfile.firstName = firstName;
-  }
-  if (lastName) {
-    mappedProfile.lastName = lastName;
-  }
-
+  const name =
+    (firstName && lastName && `${firstName} ${lastName}`) ||
+    profile.name?.trim() ||
+    firstName ||
+    email;
   const pictureUrl = profile.picture?.trim();
-  if (pictureUrl) {
-    mappedProfile.pictureUrl = pictureUrl;
-  }
-
-  return mappedProfile;
-}
-
-export function splitGoogleAccountProfile(
-  profile: ReturnType<typeof buildGoogleProfile>
-) {
-  const { id, pictureUrl, ...userProfile } = profile;
 
   return {
-    accountId: id,
+    accountId: profile.sub,
     pictureUrl: pictureUrl ?? null,
-    userProfile
+    userProfile: {
+      email,
+      emailVerified: profile.email_verified,
+      name,
+      ...(firstName && { firstName }),
+      ...(lastName && { lastName })
+    }
   };
+}
+
+export async function authorizeGoogleSignIn(
+  params: AuthProviderParams,
+  ctx: AuthorizeCtx
+) {
+  const idToken = readAuthStringParam(params, 'idToken');
+  if (!idToken) {
+    throw new AppError(ERROR_CODES.GOOGLE_ID_TOKEN_REQUIRED);
+  }
+
+  const { accountId, pictureUrl, userProfile } = mapGoogleSignInAccount(
+    await verifyGoogleIdToken(idToken)
+  );
+  const { user } = await createAccount(ctx, {
+    provider: 'google',
+    account: { id: accountId },
+    profile: userProfile,
+    shouldLinkViaEmail: userProfile.emailVerified
+  });
+  assertUserCanAuthenticate(user);
+
+  if (pictureUrl && !user.image && !user.imageStorageId) {
+    await ctx.scheduler.runAfter(
+      0,
+      internal.internal.userAvatars.importGoogleAvatar,
+      {
+        userId: user._id,
+        pictureUrl
+      }
+    );
+  }
+
+  return { userId: user._id };
 }

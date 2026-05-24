@@ -29,11 +29,12 @@ const editorVariants = cva(
         error: 'border-error/90 hover:border-error focus:border-error'
       }
     },
-    defaultVariants: {
-      variant: 'default'
-    }
+    defaultVariants: { variant: 'default' }
   }
 );
+
+const ITEM_CLASS =
+  'relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-start text-sm transition-colors [&_svg]:text-inherit';
 
 type EditorVariantProps = VariantProps<typeof editorVariants>;
 
@@ -50,14 +51,6 @@ interface VariableTextareaProps extends EditorVariantProps {
   'data-invalid'?: boolean | 'true' | 'false';
 }
 
-function clampListIndex(selectedIndex: number, length: number): number {
-  if (length <= 0) {
-    return 0;
-  }
-
-  return Math.max(0, Math.min(selectedIndex, length - 1));
-}
-
 interface FloatingListProps {
   items: DropdownListItem[];
   selectedIndex: number;
@@ -68,48 +61,70 @@ interface FloatingListProps {
   emptyText?: string;
   motionKey: string;
   resetKey: string;
-  onListElement?: (element: HTMLElement | null) => void;
   navigationSource: 'pointer' | 'keyboard';
 }
 
+function clampIndex(index: number, length: number): number {
+  return length <= 0 ? 0 : Math.max(0, Math.min(index, length - 1));
+}
+
+function rowEmphasis(
+  showSlab: boolean,
+  navigationSource: 'pointer' | 'keyboard',
+  selectedIndex: number,
+  index: number,
+  pointerHighlighted: boolean
+): boolean {
+  if (!showSlab) {
+    return selectedIndex === index;
+  }
+  if (navigationSource === 'keyboard') {
+    return selectedIndex === index;
+  }
+  return pointerHighlighted || selectedIndex === index;
+}
+
+function rowClassName(showSlab: boolean, emphasized: boolean): string {
+  if (showSlab) {
+    return cn(
+      ITEM_CLASS,
+      emphasized ? 'text-secondary-foreground' : 'text-text-secondary'
+    );
+  }
+  return cn(
+    ITEM_CLASS,
+    emphasized ? 'bg-secondary text-text-primary' : 'text-text-secondary'
+  );
+}
+
+function stopEvent(event: React.SyntheticEvent): void {
+  event.preventDefault();
+  event.stopPropagation();
+}
+
 function FloatingList(props: FloatingListProps) {
-  const touchScreen = useTouchScreen();
-  const showSlabLayer = !touchScreen.hasTouchCapability;
+  const showSlab = !useTouchScreen().hasTouchCapability;
   const [listContainerElement, setListContainerElement] =
     React.useState<HTMLElement | null>(null);
-
-  const mergedScrollRef = React.useCallback(
-    (node: HTMLDivElement | null) => {
-      setListContainerElement(node);
-      props.onListElement?.(node);
-    },
-    [props.onListElement]
-  );
-
-  const getItemKey = React.useCallback((item: DropdownListItem) => item.id, []);
-
   const itemCount = props.items.length;
-  const clampedIndex = clampListIndex(props.selectedIndex, itemCount);
-
+  const selectedIndex = clampIndex(props.selectedIndex, itemCount);
   const floatingHighlight = useFloatingListHighlight<DropdownListItem>({
     isOpen: itemCount > 0,
     items: props.items,
-    getItemKey,
+    getItemKey: (item) => item.id,
     listContainerElement,
     resetKey: props.resetKey,
-    initialIndex: clampedIndex
+    initialIndex: selectedIndex
   });
 
   React.useLayoutEffect(() => {
     if (itemCount === 0) {
       return;
     }
-
-    const ix = clampListIndex(props.selectedIndex, itemCount);
-    floatingHighlight.requestHighlightForIndex(ix, {
-      scroll: true,
-      reason: 'keyboard'
-    });
+    floatingHighlight.requestHighlightForIndex(
+      clampIndex(props.selectedIndex, itemCount),
+      { scroll: true, reason: 'keyboard' }
+    );
   }, [
     floatingHighlight.requestHighlightForIndex,
     itemCount,
@@ -129,13 +144,12 @@ function FloatingList(props: FloatingListProps) {
       }}
     >
       {props.header}
-      {props.items.length > 0 ? (
+      {itemCount > 0 ? (
         <div
-          ref={mergedScrollRef}
+          ref={setListContainerElement}
           data-variable-dropdown-scroll=""
           onWheel={(event) => {
-            event.preventDefault();
-            event.stopPropagation();
+            stopEvent(event);
             event.currentTarget.scrollTop += event.deltaY;
           }}
           className="hide-scrollbar relative min-h-0 max-h-64 overflow-y-auto overscroll-contain rounded-md"
@@ -143,7 +157,7 @@ function FloatingList(props: FloatingListProps) {
           <FloatingListHighlightLayer
             motionKey={props.motionKey}
             roundedClassName="rounded-md"
-            show={showSlabLayer}
+            show={showSlab}
             slab={floatingHighlight.slabHighlight}
           >
             {props.items.map((item, index) => (
@@ -154,47 +168,30 @@ function FloatingList(props: FloatingListProps) {
                 onRequestHighlight={() => props.onHover(index)}
               >
                 {(ctx) => {
-                  const isEmphasizedRow = showSlabLayer
-                    ? props.navigationSource === 'keyboard'
-                      ? clampedIndex === index
-                      : ctx.isHighlighted || clampedIndex === index
-                    : clampedIndex === index;
-                  const iconMuted = !isEmphasizedRow;
+                  const emphasized = rowEmphasis(
+                    showSlab,
+                    props.navigationSource,
+                    selectedIndex,
+                    index,
+                    ctx.isHighlighted
+                  );
+                  const accentClass = emphasized
+                    ? 'text-inherit'
+                    : 'text-text-tertiary';
 
                   return (
                     <button
                       type="button"
-                      className={cn(
-                        'relative z-10 flex w-full cursor-pointer items-center gap-2.5 rounded-md px-3 py-2 text-start text-sm transition-colors [&_svg]:text-inherit',
-                        showSlabLayer &&
-                          isEmphasizedRow &&
-                          'text-secondary-foreground',
-                        showSlabLayer &&
-                          !isEmphasizedRow &&
-                          'text-text-secondary',
-                        !showSlabLayer &&
-                          clampedIndex === index &&
-                          'bg-secondary text-text-primary',
-                        !showSlabLayer &&
-                          clampedIndex !== index &&
-                          'text-text-secondary'
-                      )}
-                      onMouseDown={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
-                      }}
+                      className={rowClassName(showSlab, emphasized)}
+                      onMouseDown={stopEvent}
                       onClick={(event) => {
-                        event.preventDefault();
-                        event.stopPropagation();
+                        stopEvent(event);
                         props.onSelect(index);
                       }}
                     >
                       {item.icon ? (
                         <span
-                          className={cn(
-                            'shrink-0 [&_svg]:text-inherit',
-                            iconMuted ? 'text-text-tertiary' : 'text-inherit'
-                          )}
+                          className={cn('shrink-0 [&_svg]:text-inherit', accentClass)}
                         >
                           {item.icon}
                         </span>
@@ -206,7 +203,7 @@ function FloatingList(props: FloatingListProps) {
                         <CaretRightIcon
                           className={cn(
                             'ms-auto size-3.5 shrink-0 rtl:rotate-180',
-                            iconMuted ? 'text-text-tertiary' : 'text-inherit'
+                            accentClass
                           )}
                         />
                       ) : null}
@@ -229,7 +226,11 @@ function FloatingList(props: FloatingListProps) {
 function VariableTextarea(props: VariableTextareaProps) {
   const { t } = useTranslation();
   const resolvedVariant = isDataInvalid(props) ? 'error' : props.variant;
-
+  const editorClassName = cn(
+    editorVariants({ variant: resolvedVariant }),
+    props.disabled && 'cursor-not-allowed opacity-50',
+    props.className
+  );
   const vt = useVariableTextarea({
     value: props.value,
     onChange: props.onChange,
@@ -242,52 +243,51 @@ function VariableTextarea(props: VariableTextareaProps) {
     }
   }, [props.autoFocus, vt.editorRef]);
 
-  const followUpHeader = React.useMemo(() => {
-    if (vt.dropdown.mode !== 'followUp') {
-      return undefined;
-    }
+  const dropdownResetKey = `${vt.dropdown.mode}:${vt.dropdown.followUpVariableId ?? ''}:${vt.dropdown.query}:${vt.dropdownItems.map((item) => item.id).join('|')}`;
+  const toolbarFollowUpResetKey = `${vt.toolbarFollowUp.variableId ?? ''}:${vt.toolbarFollowUpItems.map((item) => item.id).join('|')}`;
+  const floatingLists: FloatingListProps[] = [];
 
-    return (
-      <div className="mb-1 border-b border-border-subtle px-2.5 py-1.5 text-xs font-medium text-text-tertiary">
-        {t('variableTextarea.selectVisit')}
-      </div>
-    );
-  }, [vt.dropdown.mode, t]);
+  if (vt.dropdown.isOpen) {
+    floatingLists.push({
+      emptyText:
+        vt.dropdown.query.trim() && props.variables.length > 0
+          ? t('common.dataTable.criteriaEmptyDescription')
+          : t('variableTextarea.noResults'),
+      header:
+        vt.dropdown.mode === 'followUp' ? (
+          <div className="mb-1 border-b border-border-subtle px-2.5 py-1.5 text-xs font-medium text-text-tertiary">
+            {t('variableTextarea.selectVisit')}
+          </div>
+        ) : undefined,
+      items: vt.dropdownItems,
+      motionKey: 'variable-textarea-at-dropdown',
+      navigationSource: vt.dropdownFloatingListNavigationSource,
+      onHover: vt.setDropdownSelectedIndex,
+      onSelect: vt.selectItem,
+      position: vt.dropdown.position,
+      resetKey: dropdownResetKey,
+      selectedIndex: vt.dropdown.selectedIndex
+    });
+  }
 
-  const dropdownResetKey = React.useMemo(
-    () =>
-      `${vt.dropdown.mode}:${vt.dropdown.followUpVariableId ?? ''}:${vt.dropdown.query}:${vt.dropdownItems.map((i) => i.id).join('|')}`,
-    [
-      vt.dropdown.mode,
-      vt.dropdown.followUpVariableId,
-      vt.dropdown.query,
-      vt.dropdownItems
-    ]
-  );
-
-  const toolbarFollowUpResetKey = React.useMemo(
-    () =>
-      `${vt.toolbarFollowUp.variableId ?? ''}:${vt.toolbarFollowUpItems.map((i) => i.id).join('|')}`,
-    [vt.toolbarFollowUp.variableId, vt.toolbarFollowUpItems]
-  );
-
-  const handleToolbarWheel = React.useCallback(
-    (e: React.WheelEvent<HTMLDivElement>) => {
-      const element = e.currentTarget;
-      if (element.scrollWidth <= element.clientWidth) {
-        return;
-      }
-      const delta =
-        Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-      if (delta === 0) {
-        return;
-      }
-      e.preventDefault();
-      e.stopPropagation();
-      element.scrollLeft += delta;
-    },
-    []
-  );
+  if (vt.toolbarFollowUp.isOpen) {
+    floatingLists.push({
+      emptyText: t('variableTextarea.noResults'),
+      items: vt.toolbarFollowUpItems,
+      motionKey: 'variable-textarea-toolbar-follow-up',
+      navigationSource: vt.toolbarFloatingListNavigationSource,
+      onHover: vt.setToolbarFollowUpSelectedIndex,
+      onSelect: (index) => {
+        const item = vt.toolbarFollowUpItems[index];
+        if (item) {
+          vt.selectToolbarFollowUpItem(item);
+        }
+      },
+      position: vt.toolbarFollowUp.anchorRect,
+      resetKey: toolbarFollowUpResetKey,
+      selectedIndex: vt.toolbarFollowUp.selectedIndex
+    });
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -296,13 +296,8 @@ function VariableTextarea(props: VariableTextareaProps) {
           ref={vt.editorRef}
           contentEditable={!props.disabled && props.previewValue === undefined}
           suppressContentEditableWarning
-          role="textbox"
           data-slot="variable-textarea"
-          className={cn(
-            editorVariants({ variant: resolvedVariant }),
-            props.disabled && 'cursor-not-allowed opacity-50',
-            props.className
-          )}
+          className={editorClassName}
           onInput={vt.handleInput}
           onMouseDown={vt.handleMouseDown}
           onKeyDown={vt.handleKeyDown}
@@ -315,8 +310,7 @@ function VariableTextarea(props: VariableTextareaProps) {
           <div
             data-slot="variable-textarea-preview"
             className={cn(
-              editorVariants({ variant: resolvedVariant }),
-              props.className,
+              editorClassName,
               'pointer-events-none absolute inset-0 z-10'
             )}
           >
@@ -338,41 +332,41 @@ function VariableTextarea(props: VariableTextareaProps) {
             {props.placeholder}
           </span>
         ) : null}
-        {vt.dropdown.isOpen
-          ? createPortal(
-              <FloatingList
-                emptyText={
-                  vt.dropdown.query.trim() && props.variables.length > 0
-                    ? t('common.dataTable.criteriaEmptyDescription')
-                    : t('variableTextarea.noResults')
-                }
-                header={followUpHeader}
-                items={vt.dropdownItems}
-                motionKey="variable-textarea-at-dropdown"
-                navigationSource={vt.dropdownFloatingListNavigationSource}
-                onHover={vt.setDropdownSelectedIndex}
-                onSelect={vt.selectItem}
-                position={vt.dropdown.position}
-                resetKey={dropdownResetKey}
-                selectedIndex={vt.dropdown.selectedIndex}
-              />,
-              document.body
-            )
-          : null}
+        {floatingLists.map((listProps) =>
+          createPortal(
+            <FloatingList key={listProps.motionKey} {...listProps} />,
+            document.body
+          )
+        )}
       </div>
       <div
         data-variable-toolbar=""
         className="hide-scrollbar flex gap-1.5 overflow-x-auto px-1 pb-0.5"
-        onWheel={handleToolbarWheel}
+        onWheel={(event) => {
+          const element = event.currentTarget;
+          if (element.scrollWidth <= element.clientWidth) {
+            return;
+          }
+          const delta =
+            Math.abs(event.deltaX) > Math.abs(event.deltaY)
+              ? event.deltaX
+              : event.deltaY;
+          if (delta === 0) {
+            return;
+          }
+          event.preventDefault();
+          event.stopPropagation();
+          element.scrollLeft += delta;
+        }}
       >
         {props.variables.map((variable) => (
           <button
             key={variable.id}
             type="button"
             className="flex shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-border-default bg-background-base px-3 py-1.5 text-sm font-medium text-text-secondary transition-colors hover:bg-secondary hover:text-text-primary"
-            onClick={(e) => {
-              e.preventDefault();
-              vt.insertVariableFromToolbar(variable.id, e.currentTarget);
+            onClick={(event) => {
+              event.preventDefault();
+              vt.insertVariableFromToolbar(variable.id, event.currentTarget);
             }}
           >
             {variable.icon}
@@ -380,30 +374,6 @@ function VariableTextarea(props: VariableTextareaProps) {
           </button>
         ))}
       </div>
-      {vt.toolbarFollowUp.isOpen
-        ? createPortal(
-            <FloatingList
-              emptyText={t('variableTextarea.noResults')}
-              items={vt.toolbarFollowUpItems.map((item) => ({
-                id: item.id,
-                label: item.label
-              }))}
-              motionKey="variable-textarea-toolbar-follow-up"
-              navigationSource={vt.toolbarFloatingListNavigationSource}
-              onHover={vt.setToolbarFollowUpSelectedIndex}
-              onSelect={(index) => {
-                const item = vt.toolbarFollowUpItems[index];
-                if (item) {
-                  vt.selectToolbarFollowUpItem(item);
-                }
-              }}
-              position={vt.toolbarFollowUp.anchorRect}
-              resetKey={toolbarFollowUpResetKey}
-              selectedIndex={vt.toolbarFollowUp.selectedIndex}
-            />,
-            document.body
-          )
-        : null}
     </div>
   );
 }

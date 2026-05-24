@@ -1,5 +1,1 @@
-export {
-  InputComboboxMultiSelect as TagCombobox,
-  type InputComboboxMultiSelectRenderOptionContext as TagComboboxRenderOptionContext,
-  type InputComboboxMultiSelectRenderTagContext as TagComboboxRenderTagContext
-} from '@/components/ui/input-combobox-multi-select';
+export { InputComboboxMultiSelect as TagCombobox } from '@/components/ui/input-combobox-multi-select';

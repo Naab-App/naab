@@ -19,41 +19,70 @@ import { IconButtonTooltipGroup } from '@/components/ui/icon-button';
 import { cn } from '@/utils/common/cn';
 import { isVisitPatientAttendanceToggleable } from '@/utils/common/visit-status';
 
+const ICON_CLASS = 'size-3.5';
+
+const OVERLAY_ACTIONS_CLASS = cn(
+  'absolute -top-1 end-0 z-30 flex items-center gap-0.5 rounded-lg',
+  'border bg-background/95 px-0.5 py-0.5 shadow-md backdrop-blur-sm',
+  'opacity-0 transition-opacity duration-150',
+  'group-hover/badge:opacity-100 hover:opacity-100 has-[:focus-visible]:opacity-100',
+  'pointer-events-none group-hover/badge:pointer-events-auto hover:pointer-events-auto has-[:focus-visible]:pointer-events-auto'
+);
+
+function hasQuickActionHandlers(calendar: CalendarContextValue): boolean {
+  return !!(
+    calendar.onViewPatientPress ||
+    calendar.onShowDetails ||
+    calendar.onPatientArrivalChange ||
+    calendar.onPayInvoicePress
+  );
+}
+
+function getCalendarEventQuickActionFlags(
+  event: CalendarEvent,
+  calendar: CalendarContextValue
+) {
+  const hasPatient = !!event.patientId;
+  const hasVisitId = !!event.visitId;
+  const hasPayableInvoice =
+    !!event.invoiceId && !isOptimisticInvoiceId(event.invoiceId);
+
+  return {
+    showDetails: !!(calendar.onShowDetails && hasVisitId),
+    toggleArrival:
+      !!calendar.onPatientArrivalChange &&
+      hasVisitId &&
+      isVisitPatientAttendanceToggleable(event.status) &&
+      !event.isReadOnly,
+    payInvoice:
+      !!calendar.onPayInvoicePress &&
+      hasPayableInvoice &&
+      event.invoiceStatus !== 'paid',
+    viewPatient: !!(calendar.onViewPatientPress && hasPatient)
+  };
+}
+
+function hasAnyQuickActionFlag(
+  flags: ReturnType<typeof getCalendarEventQuickActionFlags>
+): boolean {
+  return (
+    flags.showDetails ||
+    flags.toggleArrival ||
+    flags.payInvoice ||
+    flags.viewPatient
+  );
+}
+
 export function hasCalendarEventQuickActions(
   event: CalendarEvent,
   calendar: CalendarContextValue
 ): boolean {
-  const isDragging = calendar.activeEventId !== null;
-  const hasHandlers =
-    calendar.onViewPatientPress ||
-    calendar.onShowDetails ||
-    calendar.onPatientArrivalChange ||
-    calendar.onPayInvoicePress;
-
-  if (isDragging || !hasHandlers) {
+  if (calendar.activeEventId !== null || !hasQuickActionHandlers(calendar)) {
     return false;
   }
 
-  const hasPatient = !!event.patientId;
-  const hasVisitId = !!event.visitId;
-  const status = event.status;
-  const isReadOnly = event.isReadOnly;
-
-  const canTogglePatientArrival =
-    !!calendar.onPatientArrivalChange &&
-    hasVisitId &&
-    isVisitPatientAttendanceToggleable(status) &&
-    !isReadOnly;
-
-  const hasPayableInvoice =
-    !!event.invoiceId && !isOptimisticInvoiceId(event.invoiceId);
-  const canPayInvoice = hasPayableInvoice && event.invoiceStatus !== 'paid';
-
-  return (
-    !!(calendar.onShowDetails && hasVisitId) ||
-    canTogglePatientArrival ||
-    !!(calendar.onPayInvoicePress && canPayInvoice) ||
-    !!(calendar.onViewPatientPress && hasPatient)
+  return hasAnyQuickActionFlag(
+    getCalendarEventQuickActionFlags(event, calendar)
   );
 }
 
@@ -71,79 +100,44 @@ export const EventHoverActions = memo(function EventHoverActions(
   const variant = props.variant ?? 'overlay';
   const [tooltipHandle] = useState(createDynamicTooltipHandle);
 
-  const isDragging = calendar.activeEventId !== null;
-  const hasActions =
-    calendar.onViewPatientPress ||
-    calendar.onShowDetails ||
-    calendar.onPatientArrivalChange ||
-    calendar.onPayInvoicePress;
-
-  if (isDragging || !hasActions) {
+  if (calendar.activeEventId !== null || !hasQuickActionHandlers(calendar)) {
     return null;
   }
 
-  const hasPatient = !!props.event.patientId;
-  const hasVisitId = !!props.event.visitId;
-  const status = props.event.status;
-  const isReadOnly = props.event.isReadOnly;
+  const flags = getCalendarEventQuickActionFlags(props.event, calendar);
+  if (!hasAnyQuickActionFlag(flags)) {
+    return null;
+  }
+
   const patientArrived = calendar.getEffectivePatientArrived(props.event);
+  const buttonSize = variant === 'sheet' ? 'comfortable' : 'compact';
 
-  const canTogglePatientArrival =
-    !!calendar.onPatientArrivalChange &&
-    hasVisitId &&
-    isVisitPatientAttendanceToggleable(status) &&
-    !isReadOnly;
-
-  const hasPayableInvoice =
-    !!props.event.invoiceId && !isOptimisticInvoiceId(props.event.invoiceId);
-  const canPayInvoice =
-    hasPayableInvoice && props.event.invoiceStatus !== 'paid';
-
-  const closeTooltip = () => {
+  const runAction = (action: () => void) => {
     tooltipHandle.close();
-  };
-
-  const handleViewPatient = () => {
-    closeTooltip();
     props.onAction?.();
-    calendar.onViewPatientPress?.(props.event);
-  };
-
-  const handleShowDetails = () => {
-    closeTooltip();
-    props.onAction?.();
-    calendar.onShowDetails?.(props.event);
+    action();
   };
 
   const handlePatientArrivalToggle = () => {
-    closeTooltip();
-    const currentArrived = calendar.getEffectivePatientArrived(props.event);
-    const next = !currentArrived;
+    tooltipHandle.close();
+    const next = !patientArrived;
     calendar.setPendingPatientArrival(props.event.id, next);
     props.onAction?.();
     calendar.onPatientArrivalChange?.(props.event, next);
   };
 
-  const handlePayInvoice = () => {
-    closeTooltip();
-    props.onAction?.();
-    calendar.onPayInvoicePress?.(props.event);
-  };
-
-  const buttonSize = variant === 'sheet' ? 'comfortable' : 'compact';
-
   const content = (
     <>
-      {calendar.onShowDetails && hasVisitId && (
+      {flags.showDetails && (
         <EventHoverActionButton
           label={t('bigCalendar.navigateToVisit.confirm')}
-          icon={<ToothIcon className="size-3.5" weight="bold" />}
-          onClick={handleShowDetails}
+          icon={<ToothIcon className={ICON_CLASS} weight="bold" />}
+          onClick={() => runAction(() => calendar.onShowDetails?.(props.event))}
           size={buttonSize}
           immediatePress
         />
       )}
-      {canTogglePatientArrival && (
+      {flags.toggleArrival && (
         <EventHoverActionButton
           label={
             patientArrived
@@ -152,9 +146,9 @@ export const EventHoverActions = memo(function EventHoverActions(
           }
           icon={
             patientArrived ? (
-              <XIcon className="size-3.5" weight="bold" />
+              <XIcon className={ICON_CLASS} weight="bold" />
             ) : (
-              <ChecksIcon className="size-3.5" weight="bold" />
+              <ChecksIcon className={ICON_CLASS} weight="bold" />
             )
           }
           className={
@@ -166,19 +160,23 @@ export const EventHoverActions = memo(function EventHoverActions(
           size={buttonSize}
         />
       )}
-      {calendar.onPayInvoicePress && canPayInvoice && (
+      {flags.payInvoice && (
         <EventHoverActionButton
           label={t('bigCalendar.eventActions.payInvoice')}
-          icon={<ReceiptIcon className="size-3.5" weight="bold" />}
-          onClick={handlePayInvoice}
+          icon={<ReceiptIcon className={ICON_CLASS} weight="bold" />}
+          onClick={() =>
+            runAction(() => calendar.onPayInvoicePress?.(props.event))
+          }
           size={buttonSize}
         />
       )}
-      {calendar.onViewPatientPress && hasPatient && (
+      {flags.viewPatient && (
         <EventHoverActionButton
           label={t('bigCalendar.eventActions.viewPatient')}
-          icon={<UserIcon className="size-3.5" weight="bold" />}
-          onClick={handleViewPatient}
+          icon={<UserIcon className={ICON_CLASS} weight="bold" />}
+          onClick={() =>
+            runAction(() => calendar.onViewPatientPress?.(props.event))
+          }
           size={buttonSize}
           immediatePress
         />
@@ -199,13 +197,7 @@ export const EventHoverActions = memo(function EventHoverActions(
   return (
     <IconButtonTooltipGroup handle={tooltipHandle} side="top">
       <div
-        className={cn(
-          'absolute -top-1 end-0 z-30 flex items-center gap-0.5 rounded-lg',
-          'border bg-background/95 px-0.5 py-0.5 shadow-md backdrop-blur-sm',
-          'opacity-0 transition-opacity duration-150',
-          'group-hover/badge:opacity-100 hover:opacity-100 has-[:focus-visible]:opacity-100',
-          'pointer-events-none group-hover/badge:pointer-events-auto hover:pointer-events-auto has-[:focus-visible]:pointer-events-auto'
-        )}
+        className={OVERLAY_ACTIONS_CLASS}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => e.stopPropagation()}
       >

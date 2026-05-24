@@ -1,13 +1,14 @@
 'use client';
 
-import * as React from 'react';
 import {
   createContext,
   useCallback,
   useContext,
   useId,
+  useMemo,
   useRef,
-  useState
+  useState,
+  type RefObject
 } from 'react';
 import { Menu as MenuPrimitive } from '@base-ui/react/menu';
 import {
@@ -25,7 +26,7 @@ import { hapticFromPointerEvent } from '@/utils/common/haptics';
 interface MenuHighlightContextValue {
   slab: FloatingSlabState | null;
   setSlab: (state: FloatingSlabState | null) => void;
-  containerRef: React.RefObject<HTMLDivElement | null>;
+  containerRef: RefObject<HTMLDivElement | null>;
 }
 
 const MenuHighlightContext = createContext<MenuHighlightContextValue | null>(
@@ -51,7 +52,7 @@ function useMenuItemHighlight(
 
     highlightContext.setSlab({
       layout: getFloatingSlabLayout(itemRef.current, container),
-      itemKey: String(itemKey),
+      itemKey,
       variant
     });
   }, [highlightContext, itemKey, variant]);
@@ -83,30 +84,25 @@ function Menu(props: MenuPrimitive.Root.Props) {
 
 function MenuTrigger(props: MenuPrimitive.Trigger.Props) {
   const {
-    onClick: onClickProp,
-    onPointerDown: onPointerDownProp,
+    onClick,
+    onPointerDown,
+    disabled,
     ...rest
   } = props;
-
-  const handleClick = useCallback(
-    (event: React.MouseEvent<HTMLButtonElement>) => {
-      onClickProp?.(event as never);
-    },
-    [onClickProp]
-  );
 
   return (
     <MenuPrimitive.Trigger
       data-slot="menu-trigger"
       {...rest}
+      disabled={disabled}
       onPointerDown={(e) => {
-        onPointerDownProp?.(e);
-        if (e.defaultPrevented || rest.disabled) {
+        onPointerDown?.(e);
+        if (e.defaultPrevented || disabled) {
           return;
         }
         hapticFromPointerEvent(e);
       }}
-      onClick={handleClick}
+      onClick={onClick}
     />
   );
 }
@@ -136,7 +132,7 @@ function MenuPopup(
   const [slab, setSlab] = useState<FloatingSlabState | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const contextValue = React.useMemo(
+  const contextValue = useMemo(
     () => ({ slab, setSlab, containerRef }),
     [slab]
   );
@@ -201,25 +197,15 @@ function MenuItem(
 
   const itemKey = useId();
   const menuHighlight = useMenuHighlight();
-  const { itemRef, onMouseEnter } = useMenuItemHighlight(
-    itemKey,
-    variant === 'destructive' ? 'destructive' : 'default'
-  );
+  const { itemRef, onMouseEnter } = useMenuItemHighlight(itemKey, variant);
   const isUnderSlab = isSlabOverItem(menuHighlight?.slab, itemKey);
-
-  const handleMouseEnter: MenuPrimitive.Item.Props['onMouseEnter'] = (e) => {
-    onMouseEnter();
-    onMouseEnterProp?.(e);
-  };
 
   return (
     <MenuPrimitive.Item
       ref={itemRef}
       className={cn(
         'relative z-10 flex min-h-10 cursor-pointer select-none items-center gap-2.5 rounded-lg px-3 py-2 text-sm text-text-primary outline-none transition-colors duration-200 data-disabled:pointer-events-none data-highlighted:text-secondary-foreground data-inset:ps-10 data-[variant=destructive]:text-destructive data-[variant=destructive]:data-highlighted:text-destructive data-disabled:opacity-50 [&_div]:text-inherit [&_p]:text-inherit [&_span]:text-inherit [&_svg:not([class*="size-"])]:size-5 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-inherit',
-        isUnderSlab &&
-          variant === 'destructive' &&
-          'text-destructive data-[variant=destructive]:text-destructive',
+        isUnderSlab && variant === 'destructive' && 'text-destructive',
         isUnderSlab && variant !== 'destructive' && 'text-secondary-foreground',
         className
       )}
@@ -227,7 +213,10 @@ function MenuItem(
       data-slot="menu-item"
       data-variant={variant}
       disabled={disabled}
-      onMouseEnter={handleMouseEnter}
+      onMouseEnter={(e) => {
+        onMouseEnter();
+        onMouseEnterProp?.(e);
+      }}
       onPointerDown={(e) => {
         onPointerDownProp?.(e);
         if (e.defaultPrevented || disabled) {

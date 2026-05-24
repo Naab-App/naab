@@ -22,8 +22,6 @@ interface FormContentProps {
 
 export function FormContent(props: FormContentProps) {
   const { t } = useTranslation();
-  const isLoading = props.signIn.isEmailLoading || props.signIn.isGoogleLoading;
-  const shouldAutoFocusPassword = props.signIn.shouldAutoFocusPassword;
 
   return (
     <Form<SignInFormSchema>
@@ -45,8 +43,8 @@ export function FormContent(props: FormContentProps) {
                   size="lg"
                   placeholder={t('signIn.formContent.emailPlaceholder')}
                   autoComplete="email"
-                  autoFocus={!shouldAutoFocusPassword}
-                  disabled={isLoading}
+                  autoFocus={!props.signIn.shouldAutoFocusPassword}
+                  disabled={props.signIn.isLoading}
                   {...field}
                 />
               </FormControl>
@@ -65,9 +63,9 @@ export function FormContent(props: FormContentProps) {
                   id="password"
                   placeholder={t('signIn.formContent.passwordPlaceholder')}
                   autoComplete="current-password"
-                  autoFocus={shouldAutoFocusPassword}
+                  autoFocus={props.signIn.shouldAutoFocusPassword}
                   size="lg"
-                  disabled={isLoading}
+                  disabled={props.signIn.isLoading}
                   {...field}
                 />
               </FormControl>
@@ -97,10 +95,9 @@ export function FormContent(props: FormContentProps) {
       </Button>
       <AuthGoogleButton
         label={t('signIn.formContent.googleButton')}
-        logoAlt={t('signIn.formContent.googleLogoAlt')}
         separatorLabel={t('signIn.formContent.separator')}
         googleText="signin_with"
-        disabled={isLoading}
+        disabled={props.signIn.isLoading}
         loading={props.signIn.isGoogleLoading}
         onSuccess={props.signIn.onGoogleLogin}
         onError={props.signIn.onGoogleLoginError}

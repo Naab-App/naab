@@ -6,7 +6,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import type { UseDeleteInvoiceDialogHook } from '@/hooks/pages/_app/sales/delete-invoice-dialog';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
-import { invoiceNumberOrDash } from '@/utils/common/format-invoice-display';
+import { invoiceNumberOrDash } from '@naab/shared/invoice-display';
 
 interface DeleteInvoiceDialogProps {
   deleteInvoiceDialog: UseDeleteInvoiceDialogHook;

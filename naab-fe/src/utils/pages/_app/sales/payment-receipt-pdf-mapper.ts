@@ -1,7 +1,7 @@
 import type { PaymentPDFData } from '@/@types/pages/_app/sales/payment-pdf/payment-pdf';
 import type { PreviewPaymentReceiptOptions } from '@/@types/pages/_app/sales/preview-payment';
-import { getDirection } from '@/integrations/i18n/config';
-import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
+import { type Locale, getDirection } from '@/integrations/i18n/config';
+import { formatInvoiceDisplayId } from '@naab/shared/invoice-display';
 import {
   type PdfRenderContext,
   buildPdfPreviewCacheKey
@@ -19,23 +19,17 @@ export function mapPaymentReceiptToPdfData(
   ctx: PdfRenderContext,
   options: PreviewPaymentReceiptOptions
 ): PaymentPDFData {
-  const effectiveInvoice = options.invoice;
+  const invoice = options.invoice;
+  const paymentHint = options.paymentHint;
   const t = ctx.t;
-  const payments = options.invoice.payments ?? [];
   const selectedPayment = selectInvoicePaymentForReceipt(
-    payments,
-    options.paymentHint
+    invoice.payments ?? [],
+    paymentHint
   );
-  const { amountApplied, remainingBalance } = resolveReceiptAmounts({
-    invoice: effectiveInvoice,
-    selectedPayment,
-    paymentHint: options.paymentHint
-  });
-  const paymentDate = resolvePaymentReceiptDate({
-    invoice: effectiveInvoice,
-    selectedPayment,
-    paymentHint: options.paymentHint
-  });
+  const receiptContext = { invoice, selectedPayment, paymentHint };
+  const { amountApplied, remainingBalance } =
+    resolveReceiptAmounts(receiptContext);
+  const paymentDate = resolvePaymentReceiptDate(receiptContext);
 
   return {
     language: ctx.locale,
@@ -56,12 +50,10 @@ export function mapPaymentReceiptToPdfData(
     },
     clinicName: ctx.clinic?.name ?? t('sales.paymentPdf.defaultClinicName'),
     clinicLogo: ctx.clinicLogo,
-    patientName: resolveReceiptPatientName(effectiveInvoice),
-    invoiceNumber: formatInvoiceDisplayId(
-      String(effectiveInvoice.invoiceNumber)
-    ),
+    patientName: resolveReceiptPatientName(invoice),
+    invoiceNumber: formatInvoiceDisplayId(String(invoice.invoiceNumber)),
     paymentMethodLabel: resolveInvoicePaymentMethodLabel(
-      selectedPayment?.paymentMethod ?? options.paymentHint?.paymentMethod,
+      selectedPayment?.paymentMethod ?? paymentHint?.paymentMethod,
       t
     ),
     receiptNumber: getInvoicePaymentReceiptNumber(selectedPayment),
@@ -74,7 +66,7 @@ export function mapPaymentReceiptToPdfData(
 
 export function getPaymentReceiptPreviewCacheKey(
   options: PreviewPaymentReceiptOptions,
-  locale: string
+  locale: Locale
 ): string {
   return buildPdfPreviewCacheKey(locale, {
     invoice: options.invoice,

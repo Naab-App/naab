@@ -4,8 +4,13 @@ import type {
   NotificationMetadataRecord
 } from '@/@types/core/utils/notifications';
 import type { NotificationResponse } from '@/lib/convex/data/notifications';
-import { NOTIFICATION_I18N_TYPE_KEYS } from '@naab/shared/notifications';
+import { notificationI18nTypeKey } from '@naab/shared/notifications';
 import { getTrimmedName } from '@/utils/common/trimmed-string';
+
+const STAFF_NOTIFICATION_TYPES = new Set([
+  'staff_added',
+  'staff_removed'
+]);
 
 function getMetadataRecord(
   notification: Pick<NotificationResponse, 'metadata'>
@@ -19,9 +24,7 @@ function getMetadataString(
   notification: Pick<NotificationResponse, 'metadata'>,
   key: string
 ): string | null {
-  const value = getMetadataRecord(notification)?.[key];
-
-  return getTrimmedName(value);
+  return getTrimmedName(getMetadataRecord(notification)?.[key]);
 }
 
 function getMetadataNumber(
@@ -81,15 +84,14 @@ export function getNotificationCopy(
   const count = getMetadataNumber(notification, 'count');
 
   switch (notification.type) {
-    case 'payment_received': {
+    case 'payment_received':
       return copyWithOptionalMetadata(
         notification,
         options,
-        'paymentReceived',
+        notificationI18nTypeKey(notification.type),
         patientName,
         'patientName'
       );
-    }
 
     case 'visit_assigned':
     case 'visit_shifted':
@@ -97,46 +99,50 @@ export function getNotificationCopy(
     case 'visit_no_show_by_other':
     case 'staff_added':
     case 'staff_removed': {
-      const isStaffNotification = notification.type.startsWith('staff_');
+      const isStaff = STAFF_NOTIFICATION_TYPES.has(notification.type);
 
       return copyWithOptionalMetadata(
         notification,
         options,
-        NOTIFICATION_I18N_TYPE_KEYS[notification.type] ?? notification.type,
-        isStaffNotification ? affectedUserName : patientName,
-        isStaffNotification ? 'name' : 'patientName'
+        notificationI18nTypeKey(notification.type),
+        isStaff ? affectedUserName : patientName,
+        isStaff ? 'name' : 'patientName'
       );
     }
 
-    case 'clinic_invited':
+    case 'clinic_invited': {
+      const type = notificationI18nTypeKey(notification.type);
+
       return translatedCopy(
         options,
-        'clinicInvited',
+        type,
         inviterName && clinicName
-          ? options.t(notificationKey('clinicInvited', 'description'), {
+          ? options.t(notificationKey(type, 'description'), {
               inviterName,
               clinicName
             })
           : notification.body
       );
+    }
 
-    case 'visits_bulk_shifted':
+    case 'visits_bulk_shifted': {
+      const type = notificationI18nTypeKey(notification.type);
+
       return {
         title:
           count !== null
-            ? options.t(notificationKey('visitsBulkShifted', 'title'), {
-                count
-              })
+            ? options.t(notificationKey(type, 'title'), { count })
             : notification.title,
-        body: options.t(notificationKey('visitsBulkShifted', 'description'))
+        body: options.t(notificationKey(type, 'description'))
       };
+    }
 
     case 'permission_changed':
     case 'export_ready': {
       const type =
         notification.type === 'permission_changed'
           ? 'permissionChanged'
-          : 'exportReady';
+          : notificationI18nTypeKey(notification.type);
 
       return translatedCopy(
         options,

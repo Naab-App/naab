@@ -18,20 +18,6 @@ function isEphemeralImageSrc(src: string): boolean {
   return src.startsWith('blob:') || src.startsWith('data:');
 }
 
-function shouldKeepPreviousImage(
-  normalizedSrc: string | null,
-  resolvedSrc: string | null,
-  keepPreviousWhileLoading: boolean
-): normalizedSrc is string {
-  return !!(
-    normalizedSrc &&
-    keepPreviousWhileLoading &&
-    resolvedSrc &&
-    resolvedSrc !== normalizedSrc &&
-    !isImageSrcCached(normalizedSrc)
-  );
-}
-
 export function markImageSrcLoaded(src: string | null | undefined): void {
   const normalizedSrc = normalizeImageSrc(src);
   if (normalizedSrc && !isEphemeralImageSrc(normalizedSrc)) {
@@ -39,18 +25,9 @@ export function markImageSrcLoaded(src: string | null | undefined): void {
   }
 }
 
-function decodeImageSrc(
-  src: string,
-  loadedSrc: string | null | undefined = src
-): Promise<void> {
-  if (typeof window === 'undefined') {
-    markImageSrcLoaded(loadedSrc);
-
-    return Promise.resolve();
-  }
-
+function decodeImageSrc(src: string): Promise<void> {
   return new Promise<void>((resolve) => {
-    const image = new window.Image();
+    const image = new Image();
     let settled = false;
     const settle = () => {
       if (settled) return;
@@ -60,12 +37,9 @@ function decodeImageSrc(
       resolve();
     };
     const handleLoad = () => {
-      markImageSrcLoaded(loadedSrc);
+      markImageSrcLoaded(src);
       if (typeof image.decode === 'function') {
-        void image
-          .decode()
-          .catch(() => undefined)
-          .finally(settle);
+        void image.decode().catch(() => undefined).finally(settle);
 
         return;
       }
@@ -82,22 +56,16 @@ function decodeImageSrc(
 
 function loadImageSrc(src: string | null | undefined): Promise<void> {
   const normalizedSrc = normalizeImageSrc(src);
-  if (
-    !normalizedSrc ||
-    isEphemeralImageSrc(normalizedSrc) ||
-    isImageSrcCached(normalizedSrc)
-  ) {
+  if (!normalizedSrc || isImageSrcCached(normalizedSrc)) {
     return Promise.resolve();
   }
 
   const existingLoad = inFlightImageLoads.get(normalizedSrc);
   if (existingLoad) return existingLoad;
 
-  const loadPromise = decodeImageSrc(normalizedSrc, normalizedSrc).finally(
-    () => {
-      inFlightImageLoads.delete(normalizedSrc);
-    }
-  );
+  const loadPromise = decodeImageSrc(normalizedSrc).finally(() => {
+    inFlightImageLoads.delete(normalizedSrc);
+  });
   inFlightImageLoads.set(normalizedSrc, loadPromise);
 
   return loadPromise;
@@ -121,31 +89,31 @@ export function useCachedImageSrc(
   const [resolvedSrc, setResolvedSrc] = useState<string | null>(
     () => normalizedSrc
   );
-  const keepPrevious = shouldKeepPreviousImage(
-    normalizedSrc,
-    resolvedSrc,
-    keepPreviousWhileLoading
-  );
+  const keepPrevious =
+    keepPreviousWhileLoading &&
+    !!normalizedSrc &&
+    !!resolvedSrc &&
+    resolvedSrc !== normalizedSrc &&
+    !isImageSrcCached(normalizedSrc);
 
   useLayoutEffect(() => {
-    if (!keepPrevious) setResolvedSrc(normalizedSrc);
+    if (!keepPrevious) {
+      setResolvedSrc(normalizedSrc);
+    }
   }, [keepPrevious, normalizedSrc]);
 
   useEffect(() => {
-    if (!keepPrevious) return;
-    if (typeof window === 'undefined') {
-      setResolvedSrc(normalizedSrc);
+    if (!keepPrevious || !normalizedSrc) return;
 
-      return;
-    }
-
-    let isCancelled = false;
+    let cancelled = false;
     void loadImageSrc(normalizedSrc).finally(() => {
-      if (!isCancelled) setResolvedSrc(normalizedSrc);
+      if (!cancelled) {
+        setResolvedSrc(normalizedSrc);
+      }
     });
 
     return () => {
-      isCancelled = true;
+      cancelled = true;
     };
   }, [keepPrevious, normalizedSrc]);
 

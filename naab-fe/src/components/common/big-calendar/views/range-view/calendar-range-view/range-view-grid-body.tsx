@@ -58,38 +58,29 @@ export function RangeViewGridBody(props: RangeViewGridBodyProps) {
       >
         {props.rangeDates.map((day, dayIndex) => {
           const dayKey = props.rangeDateKeys[dayIndex];
-          const allDaySegments =
-            props.segmentsByDayKey.get(dayKey) ?? EMPTY_SEGMENTS;
           const visibleDaySegments =
             props.stableVisibleSegmentsByDayKey.get(dayKey) ?? EMPTY_SEGMENTS;
-          const timelineDay = props.rangeTimelineDays[dayIndex] ?? day;
-          const isResizeTarget =
-            props.dragType === 'resize' &&
+          const resizingInColumn =
             props.resizingEventId !== null &&
             visibleDaySegments.some(
               (segment) => segment.id === props.resizingEventId
             );
-          const columnResizeDeltaMinutes = isResizeTarget
-            ? props.resizeDeltaMinutes
-            : 0;
-          const isResizeTopTarget =
-            props.dragType === 'resize-top' &&
+          const resizingTopInColumn =
             props.resizingTopEventId !== null &&
             visibleDaySegments.some(
               (segment) => segment.id === props.resizingTopEventId
             );
-          const columnResizeTopDeltaMinutes = isResizeTopTarget
-            ? props.resizeTopDeltaMinutes
-            : 0;
 
           return (
             <RangeDayColumn
-              key={day.toISOString()}
+              key={dayKey}
               day={day}
               dayKey={dayKey}
-              timelineDay={timelineDay}
+              timelineDay={props.rangeTimelineDays[dayIndex] ?? day}
               hours={props.hours}
-              allSegments={allDaySegments}
+              allSegments={
+                props.segmentsByDayKey.get(dayKey) ?? EMPTY_SEGMENTS
+              }
               visibleSegments={visibleDaySegments}
               workingHours={props.workingHours}
               timeZone={props.selectedTimeZone}
@@ -99,9 +90,17 @@ export function RangeViewGridBody(props: RangeViewGridBodyProps) {
               activeEventId={props.activeEvent?.id ?? null}
               dragType={props.dragType}
               resizingEventId={props.resizingEventId}
-              resizeDeltaMinutes={columnResizeDeltaMinutes}
+              resizeDeltaMinutes={
+                props.dragType === 'resize' && resizingInColumn
+                  ? props.resizeDeltaMinutes
+                  : 0
+              }
               resizingTopEventId={props.resizingTopEventId}
-              resizeTopDeltaMinutes={columnResizeTopDeltaMinutes}
+              resizeTopDeltaMinutes={
+                props.dragType === 'resize-top' && resizingTopInColumn
+                  ? props.resizeTopDeltaMinutes
+                  : 0
+              }
               disableDragDrop={props.disableDragDrop}
               onTimeSlotClick={props.onTimeSlotClick}
               onTimeSlotRangeSelect={props.onTimeSlotRangeSelect}

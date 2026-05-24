@@ -10,22 +10,26 @@ export interface FullScreenButtonProps {
 
 export function FullScreenButton(props: FullScreenButtonProps) {
   const { t } = useTranslation();
-  const tooltipText = props.isFullScreen
-    ? t('common.tooltips.exitFullscreen')
-    : t('common.tooltips.enterFullscreen');
 
   return (
     <IconButton
       variant="outline"
       size="equal"
-      icon={
-        props.isFullScreen ? (
-          <ArrowsInSimpleIcon className="size-5 text-secondary-foreground" />
-        ) : (
-          <ArrowsOutSimpleIcon className="size-5 text-text-secondary" />
+      icon={props.isFullScreen ? ArrowsInSimpleIcon : ArrowsOutSimpleIcon}
+      iconProps={{
+        weight: 'regular',
+        className: cn(
+          'size-5',
+          props.isFullScreen
+            ? 'text-secondary-foreground'
+            : 'text-text-secondary'
         )
+      }}
+      tooltip={
+        props.isFullScreen
+          ? t('common.tooltips.exitFullscreen')
+          : t('common.tooltips.enterFullscreen')
       }
-      tooltip={tooltipText}
       className={cn(
         'size-10',
         props.isFullScreen &&

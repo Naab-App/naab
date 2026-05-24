@@ -1,4 +1,3 @@
-import { useTranslation } from 'react-i18next';
 import {
   FormControl,
   FormField,
@@ -8,13 +7,14 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import type { CreateClinicHook } from '@/hooks/pages/_auth/create-clinic';
+import { useClinicNameInput } from '@/hooks/pages/_auth/create-clinic/clinic-name-input';
 
 interface ClinicNameInputProps {
   createClinic: CreateClinicHook;
 }
 
 export function ClinicNameInput(props: ClinicNameInputProps) {
-  const { t } = useTranslation();
+  const clinicNameInput = useClinicNameInput();
 
   return (
     <FormField
@@ -23,16 +23,13 @@ export function ClinicNameInput(props: ClinicNameInputProps) {
       render={({ field }) => (
         <FormItem>
           <FormLabel className="text-sm font-medium text-text-secondary">
-            {t('createClinic.form.label')}
+            {clinicNameInput.label}
           </FormLabel>
           <FormControl>
             <Input
               {...field}
-              ref={(element) => {
-                props.createClinic.inputRef.current = element;
-                field.ref(element);
-              }}
-              placeholder={t('createClinic.form.placeholder')}
+              ref={props.createClinic.mergeClinicNameInputRef(field.ref)}
+              placeholder={clinicNameInput.placeholder}
               size="xl"
               autoFocus
               autoComplete="off"

@@ -717,9 +717,6 @@ const forcedEntryImporters = [
   normalize(join(repoRoot, 'src/utils/core/route-intent-warmup.ts')),
   normalize(join(repoRoot, 'src/components/common/tag-combobox/tag-combobox.tsx')),
   normalize(
-    join(repoRoot, 'src/components/pages/_app/staff-detail/permission-constants.ts')
-  ),
-  normalize(
     join(
       repoRoot,
       'src/components/pages/_app/side-bar/navigation-links/navigation-link/navigation-link.tsx'

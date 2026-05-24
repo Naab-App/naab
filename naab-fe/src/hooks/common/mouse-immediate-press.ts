@@ -1,28 +1,29 @@
 import { type MouseEvent, type PointerEvent, useCallback, useRef } from 'react';
 import { useTouchScreen } from '@/hooks/common/touch-screen';
 
-function noopPointerHandler<E extends Element>(_event: PointerEvent<E>): void {}
-
-const pointerNoops = {
-  onPointerDown: noopPointerHandler,
-  onPointerUp: noopPointerHandler,
-  onPointerCancel: noopPointerHandler
+const touchPointerHandlers = {
+  onPointerDown: () => {},
+  onPointerUp: () => {},
+  onPointerCancel: () => {}
 } as const;
 
 export type MouseImmediatePressEvent<T extends Element = Element> =
   | PointerEvent<T>
   | MouseEvent<T>;
 
+const isMousePress = (event: PointerEvent<Element>) =>
+  event.pointerType === 'mouse' && event.button === 0;
+
 export function useMouseImmediatePress() {
   const touchScreen = useTouchScreen();
-  const skipNextClickRef = useRef(false);
-  const pointerUpCleanupTimeoutRef = useRef<number | null>(null);
+  const suppressNextClickRef = useRef(false);
+  const suppressResetTimeoutRef = useRef<number | null>(null);
 
-  const clearPointerUpCleanup = useCallback(() => {
-    const id = pointerUpCleanupTimeoutRef.current;
+  const clearSuppressReset = useCallback(() => {
+    const id = suppressResetTimeoutRef.current;
     if (id === null) return;
     window.clearTimeout(id);
-    pointerUpCleanupTimeoutRef.current = null;
+    suppressResetTimeoutRef.current = null;
   }, []);
 
   const bindPress = useCallback(
@@ -31,21 +32,20 @@ export function useMouseImmediatePress() {
       canHandleMouseImmediatePress?: (event: PointerEvent<Element>) => boolean
     ) => {
       if (touchScreen.isPrimaryTouch) {
-        return { ...pointerNoops, onClick: onPress };
+        return { ...touchPointerHandlers, onClick: onPress };
       }
 
       return {
         onPointerDown: (event: PointerEvent<Element>) => {
           if (
-            event.pointerType !== 'mouse' ||
-            event.button !== 0 ||
+            !isMousePress(event) ||
             (canHandleMouseImmediatePress &&
               !canHandleMouseImmediatePress(event))
           ) {
             return;
           }
-          clearPointerUpCleanup();
-          skipNextClickRef.current = true;
+          clearSuppressReset();
+          suppressNextClickRef.current = true;
           try {
             event.currentTarget.setPointerCapture(event.pointerId);
           } catch {
@@ -54,15 +54,14 @@ export function useMouseImmediatePress() {
           onPress(event);
         },
         onPointerUp: (event: PointerEvent<Element>) => {
-          if (event.pointerType !== 'mouse' || !skipNextClickRef.current)
-            return;
+          if (!isMousePress(event) || !suppressNextClickRef.current) return;
           if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
             event.currentTarget.releasePointerCapture(event.pointerId);
           }
-          clearPointerUpCleanup();
-          pointerUpCleanupTimeoutRef.current = window.setTimeout(() => {
-            pointerUpCleanupTimeoutRef.current = null;
-            skipNextClickRef.current = false;
+          clearSuppressReset();
+          suppressResetTimeoutRef.current = window.setTimeout(() => {
+            suppressResetTimeoutRef.current = null;
+            suppressNextClickRef.current = false;
           }, 0);
         },
         onPointerCancel: (event: PointerEvent<Element>) => {
@@ -72,23 +71,22 @@ export function useMouseImmediatePress() {
           ) {
             event.currentTarget.releasePointerCapture(event.pointerId);
           }
-          clearPointerUpCleanup();
-          skipNextClickRef.current = false;
+          clearSuppressReset();
+          suppressNextClickRef.current = false;
         },
         onClick: (event: MouseEvent<Element>) => {
-          if (!skipNextClickRef.current) {
+          if (!suppressNextClickRef.current) {
             onPress(event);
-
             return;
           }
-          skipNextClickRef.current = false;
-          clearPointerUpCleanup();
+          suppressNextClickRef.current = false;
+          clearSuppressReset();
           event.preventDefault();
           event.stopPropagation();
         }
       };
     },
-    [clearPointerUpCleanup, touchScreen.isPrimaryTouch]
+    [clearSuppressReset, touchScreen.isPrimaryTouch]
   );
 
   return { bindPress };

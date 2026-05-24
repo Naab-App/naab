@@ -4,8 +4,7 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { deriveFilterFields } from '@/components/common/data-table/advanced-filters/derive-filter-fields';
 
 export function useTableFilterFields<TData, TValue = unknown>(
-  columns: ColumnDef<TData, TValue>[],
-  data: TData[] = []
+  columns: ColumnDef<TData, TValue>[]
 ): FilterFieldDefinition[] {
-  return useMemo(() => deriveFilterFields(columns, data), [columns, data]);
+  return useMemo(() => deriveFilterFields(columns, []), [columns]);
 }

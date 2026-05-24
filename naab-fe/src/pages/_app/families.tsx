@@ -8,7 +8,7 @@ export function FamiliesPage() {
 
   return (
     <>
-      <FamiliesTable {...familiesPage} />
+      <FamiliesTable familiesPage={familiesPage} />
       <FamilyDialog familyDialog={families.familyDialog} />
     </>
   );

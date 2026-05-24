@@ -10,42 +10,39 @@ import {
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
 import { cn } from '@/utils/common/cn';
 
+const menuTriggerClassName = cn(
+  'flex size-8 shrink-0 items-center justify-center rounded-md',
+  'text-text-tertiary transition-colors hover:bg-background-elevated hover:text-text-primary'
+);
+
 interface GroupActionsMenuProps {
-  advancedFilters: AdvancedFiltersResultHook;
+  advancedFilters: Pick<
+    AdvancedFiltersResultHook,
+    'removeItem' | 'duplicateItem'
+  >;
   groupId: string;
   parentGroupId: string;
 }
 
 export function GroupActionsMenu(props: GroupActionsMenuProps) {
   const { t } = useTranslation();
+  const itemIds = [props.groupId, props.parentGroupId] as const;
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        className={cn(
-          'flex items-center justify-center size-8 rounded-md shrink-0',
-          'text-text-tertiary hover:text-text-primary hover:bg-background-elevated transition-colors'
-        )}
-      >
+      <DropdownMenuTrigger className={menuTriggerClassName}>
         <DotsThreeIcon weight="bold" className="size-4.5" />
       </DropdownMenuTrigger>
       <DropdownMenuContent>
         <DropdownMenuItem
           className="text-error"
-          onClick={() =>
-            props.advancedFilters.removeItem(props.groupId, props.parentGroupId)
-          }
+          onClick={() => props.advancedFilters.removeItem(...itemIds)}
         >
           <TrashIcon className="size-4" />
           <TruncateText>{t('common.advancedFilter.remove')}</TruncateText>
         </DropdownMenuItem>
         <DropdownMenuItem
-          onClick={() =>
-            props.advancedFilters.duplicateItem(
-              props.groupId,
-              props.parentGroupId
-            )
-          }
+          onClick={() => props.advancedFilters.duplicateItem(...itemIds)}
         >
           <CopyIcon className="size-4" />
           <TruncateText>{t('common.advancedFilter.duplicate')}</TruncateText>

@@ -22,6 +22,15 @@ const TIME_PARTS_FORMATTER_OPTIONS: Intl.DateTimeFormatOptions = {
   minute: '2-digit',
   hourCycle: 'h23'
 };
+const OFFSET_FORMATTER_OPTIONS: Intl.DateTimeFormatOptions = {
+  ...TIME_PARTS_FORMATTER_OPTIONS,
+  timeZoneName: 'shortOffset'
+};
+const LONG_NAME_FORMATTER_OPTIONS: Intl.DateTimeFormatOptions = {
+  ...DATE_PARTS_FORMATTER_OPTIONS,
+  ...TIME_PARTS_FORMATTER_OPTIONS,
+  timeZoneName: 'long'
+};
 const OFFSET_LABEL_REGEX = /^GMT([+-])(\d{1,2})(?::?(\d{2}))?$/;
 const NORMALIZED_OFFSET_LABEL_REGEX = /^GMT([+-])(\d{2}):(\d{2})$/;
 const MAX_TIME_ZONE_OPTIONS_CACHE_SIZE = 24;
@@ -41,12 +50,6 @@ const canonicalTimeZoneCache = new Map<string, string | null>();
 let cachedSupportedTimeZones: string[] | null = null;
 
 type DateTimePartMap = Partial<Record<Intl.DateTimeFormatPartTypes, string>>;
-
-function cacheSupportedTimeZones(timeZones: string[]): string[] {
-  cachedSupportedTimeZones = timeZones;
-
-  return [...timeZones];
-}
 
 function resolveTimeZone(timeZone?: string): string {
   return getCanonicalTimeZone(timeZone) ?? getSystemTimeZone();
@@ -149,6 +152,76 @@ function compactOffsetLabel(offsetLabel: string): string {
     : `GMT${sign}${hour}:${minutes}`;
 }
 
+function getTimeZoneOffsetLabel(
+  timeZone: string,
+  date: Date = new Date()
+): string {
+  return normalizeOffsetLabel(
+    getPartValue(
+      date,
+      timeZone,
+      OFFSET_FORMATTER_OPTIONS,
+      'timeZoneName',
+      DEFAULT_PARTS_LOCALE
+    )
+  );
+}
+
+function getTimeZoneCity(timeZone: string): string {
+  const city = timeZone.split('/').at(-1) ?? timeZone;
+
+  return city.replace(/_/g, ' ');
+}
+
+function getTimeZoneLongName(
+  timeZone: string,
+  date: Date = new Date(),
+  locale?: string
+): string {
+  const longName = getPartValue(
+    date,
+    timeZone,
+    LONG_NAME_FORMATTER_OPTIONS,
+    'timeZoneName',
+    resolveLocale(locale)
+  );
+
+  return longName || timeZone;
+}
+
+function getSupportedTimeZones(): string[] {
+  if (cachedSupportedTimeZones) {
+    return [...cachedSupportedTimeZones];
+  }
+
+  const supportedValuesOf = (
+    Intl as typeof Intl & {
+      supportedValuesOf?: (key: 'timeZone') => string[];
+    }
+  ).supportedValuesOf;
+
+  if (typeof supportedValuesOf === 'function') {
+    try {
+      const supported = supportedValuesOf('timeZone');
+      if (supported.length > 0) {
+        cachedSupportedTimeZones = supported;
+
+        return [...supported];
+      }
+    } catch {
+      /* fall through */
+    }
+  }
+
+  const systemTimeZone = getSystemTimeZone();
+  cachedSupportedTimeZones =
+    systemTimeZone === DEFAULT_TIME_ZONE
+      ? [DEFAULT_TIME_ZONE]
+      : [DEFAULT_TIME_ZONE, systemTimeZone];
+
+  return [...cachedSupportedTimeZones];
+}
+
 export function getDateKeyFromDate(date: Date): string {
   return `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(
     date.getDate()
@@ -190,94 +263,6 @@ export function getCanonicalTimeZone(
   }
 }
 
-function getSupportedTimeZones(): string[] {
-  if (cachedSupportedTimeZones) {
-    return [...cachedSupportedTimeZones];
-  }
-
-  const supportedValuesOf = (
-    Intl as unknown as {
-      supportedValuesOf?: (key: 'timeZone') => string[];
-    }
-  ).supportedValuesOf;
-
-  if (typeof supportedValuesOf === 'function') {
-    try {
-      const supported = supportedValuesOf('timeZone');
-      if (supported.length > 0) {
-        return cacheSupportedTimeZones(supported);
-      }
-    } catch {
-      void 0;
-    }
-  }
-
-  const systemTimeZone = getSystemTimeZone();
-
-  return cacheSupportedTimeZones(
-    systemTimeZone === DEFAULT_TIME_ZONE
-      ? [DEFAULT_TIME_ZONE]
-      : [DEFAULT_TIME_ZONE, systemTimeZone]
-  );
-}
-
-function getTimeZoneOffsetLabel(
-  timeZone: string,
-  date: Date = new Date()
-): string {
-  const offset = getPartValue(
-    date,
-    timeZone,
-    {
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-      timeZoneName: 'shortOffset'
-    },
-    'timeZoneName',
-    DEFAULT_PARTS_LOCALE
-  );
-
-  return normalizeOffsetLabel(offset);
-}
-
-function getTimeZoneOffsetMinutes(
-  timeZone: string,
-  date: Date = new Date()
-): number {
-  return offsetMinutesFromLabel(getTimeZoneOffsetLabel(timeZone, date));
-}
-
-function getTimeZoneCity(timeZone: string): string {
-  const city = timeZone.split('/').at(-1) ?? timeZone;
-
-  return city.replace(/_/g, ' ');
-}
-
-function getTimeZoneLongName(
-  timeZone: string,
-  date: Date = new Date(),
-  locale?: string
-): string {
-  const longName = getPartValue(
-    date,
-    timeZone,
-    {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      hourCycle: 'h23',
-      timeZoneName: 'long'
-    },
-    'timeZoneName',
-    resolveLocale(locale)
-  );
-
-  return longName || timeZone;
-}
-
 export function getDateKeyInTimeZone(date: Date, timeZone?: string): string {
   const parts = getDatePartsInTimeZone(date, timeZone);
 
@@ -314,23 +299,18 @@ export function createDateInTimeZone(
   parts: TimeZoneDateParts & { hour: number; minute: number },
   timeZone: string
 ): Date {
-  const toUtcTime = () =>
-    Date.UTC(
-      parts.year,
-      parts.month - 1,
-      parts.day,
-      parts.hour,
-      parts.minute,
-      0,
-      0
-    );
-  const baseUtc = toUtcTime();
+  const baseUtc = Date.UTC(
+    parts.year,
+    parts.month - 1,
+    parts.day,
+    parts.hour,
+    parts.minute
+  );
   let resolvedUtc = baseUtc;
 
   for (let attempt = 0; attempt < 3; attempt += 1) {
-    const offsetMinutes = getTimeZoneOffsetMinutes(
-      timeZone,
-      new Date(resolvedUtc)
+    const offsetMinutes = offsetMinutesFromLabel(
+      getTimeZoneOffsetLabel(timeZone, new Date(resolvedUtc))
     );
     const nextUtc = baseUtc - offsetMinutes * 60_000;
 
@@ -364,9 +344,7 @@ export function getWeekdayIndexInTimeZone(
   const weekdayShort = getPartValue(
     date,
     timeZone,
-    {
-      weekday: 'short'
-    },
+    { weekday: 'short' },
     'weekday',
     DEFAULT_PARTS_LOCALE
   );

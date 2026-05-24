@@ -16,7 +16,7 @@ export function SubscriptionPlans(props: SubscriptionPlansProps) {
 
   return (
     <ScrollableCardStrip className="gap-3 md:gap-4 pb-2 md:pb-0 md:grid md:grid-cols-3 md:overflow-visible md:snap-none">
-      {props.billing.plans.map((plan, index) => (
+      {props.billing.plans.map((plan) => (
         <div
           key={plan.id}
           className="min-w-[300px] md:min-w-0 flex-shrink-0 md:flex-shrink pe-1"
@@ -24,7 +24,6 @@ export function SubscriptionPlans(props: SubscriptionPlansProps) {
           <PlanCardCompact
             plan={plan}
             onPlanAction={props.billing.handlePlanAction}
-            isCompactMobile={index < 2}
           />
         </div>
       ))}

@@ -1,4 +1,3 @@
-import { memo } from 'react';
 import type {
   CalendarDoctor,
   CalendarEvent
@@ -15,38 +14,35 @@ interface DoctorHeaderRowProps {
   isRtl?: boolean;
 }
 
-export const DoctorHeaderRow = memo(function DoctorHeaderRow(
-  props: DoctorHeaderRowProps
-) {
+export function DoctorHeaderRow(props: DoctorHeaderRowProps) {
+  const columnOffsetMultiplier = props.isRtl ? -1 : 1;
+  const labelStyle = {
+    maxWidth: `${Math.max(0, props.columnWidth - 64)}px`
+  };
+
   return (
     <div
       className="relative h-14 shrink-0"
       style={{ width: `${props.totalWidth}px` }}
     >
       {props.doctors.map((doctor, doctorIndex) => {
-        const doctorEvents = props.eventsByDoctorId.get(doctor.id);
-        const hasNoVisits = !doctorEvents || doctorEvents.length === 0;
-        const isArchived = doctor.isArchived === true;
-        const isLastColumn = doctorIndex === props.doctors.length - 1;
-        const offsetMultiplier = props.isRtl ? -1 : 1;
-        const columnOffset = doctorIndex * props.columnWidth * offsetMultiplier;
-        const textMaxWidth = Math.max(0, props.columnWidth - 64);
+        const hasNoVisits = !props.eventsByDoctorId.get(doctor.id)?.length;
 
         return (
           <div
             key={doctor.id}
             className={cn(
               'absolute top-0 flex h-14 items-center overflow-hidden px-3 py-2',
-              !isLastColumn && 'border-e',
-              hasNoVisits
-                ? 'bg-muted/50'
-                : isArchived
-                  ? 'bg-muted/30'
-                  : 'bg-background-surface/50'
+              doctorIndex < props.doctors.length - 1 && 'border-e',
+              hasNoVisits && 'bg-muted/50',
+              !hasNoVisits && doctor.isArchived && 'bg-muted/30',
+              !hasNoVisits && !doctor.isArchived && 'bg-background-surface/50'
             )}
             style={{
               width: `${props.columnWidth}px`,
-              transform: `translateX(${columnOffset}px)`
+              transform: `translateX(${
+                doctorIndex * props.columnWidth * columnOffsetMultiplier
+              }px)`
             }}
           >
             <div
@@ -66,14 +62,14 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
                 <TruncateText
                   as="p"
                   className="w-fit min-w-0 text-start text-sm font-medium text-text-primary"
-                  style={{ maxWidth: `${textMaxWidth}px` }}
+                  style={labelStyle}
                 >
                   {doctor.name}
                 </TruncateText>
                 <TruncateText
                   as="p"
                   className="w-fit min-w-0 text-start text-xs text-text-secondary"
-                  style={{ maxWidth: `${textMaxWidth}px` }}
+                  style={labelStyle}
                 >
                   {doctor.specialty}
                 </TruncateText>
@@ -84,4 +80,4 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
       })}
     </div>
   );
-});
+}

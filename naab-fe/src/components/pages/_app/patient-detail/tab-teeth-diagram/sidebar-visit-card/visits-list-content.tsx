@@ -215,7 +215,6 @@ function VisitsListContentComponent(props: VisitsListContentProps) {
                   invoicePaidAmount={item.invoicePaidAmount}
                   canViewInvoice={canViewInvoiceForTreatmentPlan(item)}
                   canPayInvoice={canPayInvoiceForTreatmentPlan(item)}
-                  treatmentPlanId={item.plan.id}
                   invoiceId={item.invoiceId}
                   invoiceStatus={item.invoiceStatus}
                   paymentInvoice={item.paymentInvoice}
@@ -322,6 +321,7 @@ function areVisitsListContentPropsEqual(
     previous.isCreatingTreatmentPlanFromVisit ===
       next.isCreatingTreatmentPlanFromVisit &&
     previous.isTreatmentPlansLoading === next.isTreatmentPlansLoading &&
+    previous.highlightedVisitId === next.highlightedVisitId &&
     previous.highlightedTreatmentPlanId === next.highlightedTreatmentPlanId &&
     previousProps.stockItemsMap === nextProps.stockItemsMap
   );

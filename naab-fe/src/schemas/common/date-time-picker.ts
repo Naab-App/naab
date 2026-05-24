@@ -15,49 +15,7 @@ function buildValidDate(year: number, month: number, day: number): Date | null {
 }
 
 const to12Hour = (hours: number) => hours % 12 || 12;
-
-export function parseDateInput(input: string): Date | null {
-  const match = input.match(/^(\d{2})\s*\/\s*(\d{2})\s*\/\s*(\d{4})$/);
-  if (!match) return null;
-
-  return buildValidDate(
-    parseInt(match[3], 10),
-    parseInt(match[1], 10) - 1,
-    parseInt(match[2], 10)
-  );
-}
-
-export function parseTimeInput(
-  input: string
-): { hours: number; minutes: number } | null {
-  const match = input.match(/^(\d{2})\s*:\s*(\d{2})\s*(AM|PM|ص|م)$/i);
-  if (!match) return null;
-  let hours = parseInt(match[1], 10);
-  const minutes = parseInt(match[2], 10);
-  const isPM = match[3].toUpperCase() === 'PM' || match[3] === 'م';
-  if (hours < 1 || hours > 12 || minutes < 0 || minutes > 59) return null;
-  if (isPM && hours !== 12) hours += 12;
-  else if (!isPM && hours === 12) hours = 0;
-
-  return { hours, minutes };
-}
-
-export function formatDateInput(date: Date): string {
-  const pad = (n: number) => n.toString().padStart(2, '0');
-
-  return `${pad(date.getMonth() + 1)} / ${pad(date.getDate())} / ${date.getFullYear()}`;
-}
-
-export function formatTimeInput(
-  hours: number,
-  minutes: number,
-  locale?: string
-): string {
-  const isArabic = locale?.startsWith('ar');
-  const ampm = hours >= 12 ? (isArabic ? 'م' : 'PM') : isArabic ? 'ص' : 'AM';
-
-  return `${pad2(to12Hour(hours))} : ${pad2(minutes)} ${ampm}`;
-}
+const pad2 = (n: number) => n.toString().padStart(2, '0');
 
 export function formatReadableDate(date: Date): string {
   return date.toLocaleDateString('en-US', {
@@ -102,10 +60,10 @@ const DATE_FORMATS = [
   'dd-MM-yyyy',
   'd',
   'dd'
-];
+] as const;
 
-const ARABIC_INDIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
-const EASTERN_ARABIC_INDIC_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+const ARABIC_INDIC = '٠١٢٣٤٥٦٧٨٩';
+const EASTERN_ARABIC_INDIC = '۰۱۲۳۴۵۶۷۸۹';
 
 const MONTH_ALIASES = [
   ['january', 'jan', 'يناير', 'كانون الثاني'],
@@ -120,20 +78,16 @@ const MONTH_ALIASES = [
   ['october', 'oct', 'اكتوبر', 'تشرين الاول'],
   ['november', 'nov', 'نوفمبر', 'تشرين الثاني'],
   ['december', 'dec', 'ديسمبر', 'كانون الاول']
-];
+] as const;
 
 const NORMALIZED_MONTH_ALIASES = MONTH_ALIASES.map((aliases) =>
   aliases.map(normalizeMonthInput)
 );
 
-function pad2(n: number) {
-  return n.toString().padStart(2, '0');
-}
-
 function toLatinDigits(input: string): string {
   return input
-    .replace(/[٠-٩]/g, (d) => String(ARABIC_INDIC_DIGITS.indexOf(d)))
-    .replace(/[۰-۹]/g, (d) => String(EASTERN_ARABIC_INDIC_DIGITS.indexOf(d)));
+    .replace(/[٠-٩]/g, (d) => String(ARABIC_INDIC.indexOf(d)))
+    .replace(/[۰-۹]/g, (d) => String(EASTERN_ARABIC_INDIC.indexOf(d)));
 }
 
 function normalizeMonthInput(input: string): string {
@@ -223,17 +177,6 @@ export function parseFlexibleDate(
   return null;
 }
 
-const TIME_PATTERNS = [
-  /^(\d{1,2}):(\d{2})\s*(am|pm|a|p)?$/i,
-  /^(\d{1,2})\.(\d{2})\s*(am|pm|a|p)?$/i,
-  /^(\d{3,4})\s*(am|pm|a|p)$/i,
-  /^(\d{1,2})\s*(am|pm|a|p)$/i,
-  /^(\d{1,2}):(\d{2})$/,
-  /^(\d{1,2})\.(\d{2})$/,
-  /^(\d{3,4})$/,
-  /^(\d{1,2})$/
-] as const;
-
 function parseCompactDigits(numStr: string) {
   return numStr.length === 3
     ? { hours: parseInt(numStr[0], 10), minutes: parseInt(numStr.slice(1), 10) }
@@ -261,29 +204,38 @@ function finalizeFlexibleTime(
 }
 
 function parseFlexibleTimeParts(
-  trimmed: string,
-  pattern: RegExp,
-  index: number
+  trimmed: string
 ): { hours: number; minutes: number; period?: string } | null {
-  const match = trimmed.match(pattern);
-  if (!match) return null;
-  if (index === 2 || index === 6) {
-    const { hours, minutes } = parseCompactDigits(match[1]);
+  const hm = trimmed.match(/^(\d{1,2})[:.](\d{2})\s*(am|pm|a|p)?$/i);
+  if (hm)
+    return {
+      hours: parseInt(hm[1], 10),
+      minutes: parseInt(hm[2], 10),
+      period: hm[3]
+    };
+  const compactPeriod = trimmed.match(/^(\d{3,4})\s*(am|pm|a|p)$/i);
+  if (compactPeriod) {
+    const { hours, minutes } = parseCompactDigits(compactPeriod[1]);
 
-    return { hours, minutes, period: match[2] };
+    return { hours, minutes, period: compactPeriod[2] };
   }
-  if (index === 3) {
-    return { hours: parseInt(match[1], 10), minutes: 0, period: match[2] };
-  }
-  if (index === 7) {
-    return { hours: parseInt(match[1], 10), minutes: 0 };
-  }
+  const hourPeriod = trimmed.match(/^(\d{1,2})\s*(am|pm|a|p)$/i);
+  if (hourPeriod)
+    return {
+      hours: parseInt(hourPeriod[1], 10),
+      minutes: 0,
+      period: hourPeriod[2]
+    };
+  const compact = trimmed.match(/^(\d{3,4})$/);
+  if (compact) {
+    const { hours, minutes } = parseCompactDigits(compact[1]);
 
-  return {
-    hours: parseInt(match[1], 10),
-    minutes: parseInt(match[2] || '0', 10),
-    period: match[3]
-  };
+    return { hours, minutes };
+  }
+  const hourOnly = trimmed.match(/^(\d{1,2})$/);
+  if (hourOnly) return { hours: parseInt(hourOnly[1], 10), minutes: 0 };
+
+  return null;
 }
 
 export function parseFlexibleTime(
@@ -291,11 +243,8 @@ export function parseFlexibleTime(
 ): { hours: number; minutes: number } | null {
   const trimmed = input.trim().toLowerCase();
   if (!trimmed) return null;
-  for (let i = 0; i < TIME_PATTERNS.length; i++) {
-    const parts = parseFlexibleTimeParts(trimmed, TIME_PATTERNS[i], i);
-    if (parts)
-      return finalizeFlexibleTime(parts.hours, parts.minutes, parts.period);
-  }
+  const parts = parseFlexibleTimeParts(trimmed);
+  if (!parts) return null;
 
-  return null;
+  return finalizeFlexibleTime(parts.hours, parts.minutes, parts.period);
 }

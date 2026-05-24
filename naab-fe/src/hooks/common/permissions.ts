@@ -1,17 +1,12 @@
-import { useMemo } from 'react';
-import type {
-  PermissionRequirement,
-  RowPermissionRequirement
-} from '@/@types/common/permissions';
+import { useCallback } from 'react';
+import type { PermissionRequirement } from '@/@types/common/permissions';
 import { clinics as clinicHooks } from '@/lib/convex/data/clinics';
 import { hooks as staffHooks } from '@/lib/convex/data/staff';
 import type { Permission } from '@/constants/core/permissions';
 import {
-  canAccess as canAccessPermissionRequirement,
-  canAccessRow as canAccessRowPermissionRequirement,
-  hasAllPermission,
-  hasAnyPermission,
-  hasPermission
+  canAccess as evaluateCanAccess,
+  hasAllPermission as evaluateHasAllPermission,
+  hasPermission as evaluateHasPermission
 } from '@/utils/core/permissions/permission-evaluator';
 
 interface UsePermissionsOptions {
@@ -31,27 +26,25 @@ export function usePermissions(options?: UsePermissionsOptions) {
   const role = permissionsData?.role ?? '';
   const dentistId = permissionsData?.dentistId ?? null;
   const dentistColor = permissionsData?.dentistColor ?? null;
-  const isDentist = dentistId !== null;
   const commissionRate = permissionsData?.commissionRate ?? 0;
   const isPermissionsReady =
     isEnabled && activeClinic != null && permissionsData !== undefined;
 
-  const permissionChecks = useMemo(() => {
-    const can = (permission: Permission) =>
-      hasPermission(permissionsData, permission);
-    const canAny = (permissions: readonly Permission[]) =>
-      hasAnyPermission(permissionsData, permissions);
-    const canAll = (permissions: readonly Permission[]) =>
-      hasAllPermission(permissionsData, permissions);
-    const canAccess = (requirement: PermissionRequirement | null | undefined) =>
-      canAccessPermissionRequirement(permissionsData, requirement);
-    const canAccessRow = <TData>(
-      row: TData,
-      requirement: RowPermissionRequirement<TData> | null | undefined
-    ) => canAccessRowPermissionRequirement(permissionsData, row, requirement);
-
-    return { can, canAny, canAll, canAccess, canAccessRow };
-  }, [permissionsData]);
+  const hasPermission = useCallback(
+    (permission: Permission) =>
+      evaluateHasPermission(permissionsData, permission),
+    [permissionsData]
+  );
+  const hasAllPermission = useCallback(
+    (permissions: readonly Permission[]) =>
+      evaluateHasAllPermission(permissionsData, permissions),
+    [permissionsData]
+  );
+  const canAccess = useCallback(
+    (requirement: PermissionRequirement | null | undefined) =>
+      evaluateCanAccess(permissionsData, requirement),
+    [permissionsData]
+  );
 
   return {
     permissionsData,
@@ -59,12 +52,10 @@ export function usePermissions(options?: UsePermissionsOptions) {
     isOwner,
     dentistId,
     dentistColor,
-    isDentist,
     commissionRate,
     isPermissionsReady,
-    ...permissionChecks,
-    hasPermission: permissionChecks.can,
-    hasAnyPermission: permissionChecks.canAny,
-    hasAllPermission: permissionChecks.canAll
+    hasPermission,
+    hasAllPermission,
+    canAccess
   };
 }

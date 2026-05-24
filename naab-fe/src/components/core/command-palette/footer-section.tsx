@@ -5,13 +5,6 @@ import { LoadingSpinner } from '@/components/common/loading-spinner';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 
-const ARROW_KEY_ID_MAP: Record<string, string> = {
-  ArrowLeft: 'arrowleft',
-  ArrowRight: 'arrowright',
-  ArrowUp: 'arrowup',
-  ArrowDown: 'arrowdown'
-};
-
 interface FooterSectionProps {
   backKey: string;
   canGoBack: boolean;
@@ -21,50 +14,17 @@ interface FooterSectionProps {
   subLevelItemIds: Set<string>;
 }
 
-interface FooterShortcutProps {
-  keyId: string;
-  label: string;
-}
-
-const FooterShortcut = memo(function FooterShortcut(
-  props: FooterShortcutProps
-) {
+function FooterShortcut(props: { keyIds: string[]; label: string }) {
   return (
     <div className="flex items-center gap-x-2">
       <KbdGroup>
-        <Kbd keyId={props.keyId} variant="outline" size="md" pressable />
+        {props.keyIds.map((keyId) => (
+          <Kbd key={keyId} keyId={keyId} variant="outline" size="md" pressable />
+        ))}
       </KbdGroup>
       <span>{props.label}</span>
     </div>
   );
-});
-
-const FooterNavigateShortcut = memo(function FooterNavigateShortcut(props: {
-  label: string;
-}) {
-  return (
-    <div className="flex items-center gap-x-2">
-      <KbdGroup>
-        <Kbd keyId="arrowup" variant="outline" size="md" pressable />
-        <Kbd keyId="arrowdown" variant="outline" size="md" pressable />
-      </KbdGroup>
-      <span>{props.label}</span>
-    </div>
-  );
-});
-
-function FooterOpenSubLevelShortcut(props: {
-  keyId: string;
-  label: string;
-  subLevelItemIds: Set<string>;
-}) {
-  const canOpenSubLevel = useCommandState((state) =>
-    props.subLevelItemIds.has(state.value)
-  );
-
-  return canOpenSubLevel ? (
-    <FooterShortcut keyId={props.keyId} label={props.label} />
-  ) : null;
 }
 
 export const FooterSection = memo(function FooterSection(
@@ -73,8 +33,9 @@ export const FooterSection = memo(function FooterSection(
   const translation = useTranslation();
   const { isMobile } = useBreakpoint();
   const isFetching = props.isFetchingVisibleResults || props.isFetchingNextPage;
-  const drillInKeyId = ARROW_KEY_ID_MAP[props.drillInKey] ?? 'arrowright';
-  const backKeyId = ARROW_KEY_ID_MAP[props.backKey] ?? 'arrowleft';
+  const canOpenSubLevel = useCommandState((state) =>
+    props.subLevelItemIds.has(state.value)
+  );
 
   if (isMobile) {
     return isFetching ? (
@@ -87,32 +48,32 @@ export const FooterSection = memo(function FooterSection(
   return (
     <div className="flex items-center justify-between border-t border-border-subtle px-5 py-3 text-xs bg-background-surface">
       <div className="flex items-center gap-x-4 text-text-tertiary">
-        <FooterNavigateShortcut
+        <FooterShortcut
+          keyIds={['arrowup', 'arrowdown']}
           label={translation.t('commandPalette.footer.navigate')}
         />
         <FooterShortcut
-          keyId="enter"
+          keyIds={['enter']}
           label={translation.t('commandPalette.footer.select')}
         />
         <FooterShortcut
-          keyId="escape"
+          keyIds={['escape']}
           label={translation.t('commandPalette.footer.close')}
         />
-        <FooterOpenSubLevelShortcut
-          keyId={drillInKeyId}
-          label={translation.t('commandPalette.footer.openSubLevel')}
-          subLevelItemIds={props.subLevelItemIds}
-        />
+        {canOpenSubLevel && (
+          <FooterShortcut
+            keyIds={[props.drillInKey.toLowerCase()]}
+            label={translation.t('commandPalette.footer.openSubLevel')}
+          />
+        )}
         {props.canGoBack && (
           <FooterShortcut
-            keyId={backKeyId}
+            keyIds={[props.backKey.toLowerCase()]}
             label={translation.t('commandPalette.footer.back')}
           />
         )}
       </div>
-      <div className="flex items-center">
-        {isFetching && <LoadingSpinner size="xxs" removePadding />}
-      </div>
+      {isFetching && <LoadingSpinner size="xxs" removePadding />}
     </div>
   );
 });

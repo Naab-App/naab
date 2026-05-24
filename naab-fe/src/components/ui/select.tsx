@@ -1,11 +1,20 @@
-import * as React from 'react';
 import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
-  useState
+  useState,
+  type AnimationEvent,
+  type ComponentProps,
+  type Dispatch,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  type RefObject,
+  type SetStateAction
 } from 'react';
 import { useTranslation } from 'react-i18next';
 import { CaretDownIcon, CaretUpIcon, CheckIcon } from '@phosphor-icons/react';
@@ -33,7 +42,7 @@ interface MobileSelectContextValue {
   onValueChange?: (value: string, label?: string) => void;
   selectedLabel?: string;
   registerItem: (value: string, label: string) => void;
-  setItemsForRegistration: (items: React.ReactNode) => void;
+  setItemsForRegistration: (items: ReactNode) => void;
 }
 
 const MobileSelectContext = createContext<MobileSelectContextValue | null>(
@@ -47,7 +56,6 @@ function useMobileSelect() {
 const DesktopSelectOpenContext = createContext<{
   open: boolean;
   setOpen: (open: boolean) => void;
-  onOpenChange?: (open: boolean) => void;
 } | null>(null);
 
 function useDesktopSelectOpen() {
@@ -56,10 +64,8 @@ function useDesktopSelectOpen() {
 
 interface SelectHighlightContextValue {
   slabHighlight: FloatingSlabState | null;
-  setSlabHighlight: React.Dispatch<
-    React.SetStateAction<FloatingSlabState | null>
-  >;
-  containerRef: React.RefObject<HTMLDivElement | null>;
+  setSlabHighlight: Dispatch<SetStateAction<FloatingSlabState | null>>;
+  containerRef: RefObject<HTMLDivElement | null>;
 }
 
 const SelectHighlightContext =
@@ -69,36 +75,17 @@ function useSelectHighlight() {
   return useContext(SelectHighlightContext);
 }
 
-function getSelectSlabLayout(itemEl: HTMLElement, containerEl: HTMLElement) {
-  const layout = getFloatingSlabLayout(itemEl, containerEl);
-  const style = getComputedStyle(containerEl);
-  const padStart = parseFloat(style.paddingInlineStart) || 0;
-  const padEnd = parseFloat(style.paddingInlineEnd) || 0;
-
+function buildSlabHighlightState(
+  itemEl: HTMLElement,
+  containerEl: HTMLElement,
+  itemKey: string,
+  instantTransition?: boolean
+): FloatingSlabState {
   return {
-    ...layout,
-    insetInlineStart: padStart,
-    width: Math.max(0, containerEl.clientWidth - padStart - padEnd)
+    layout: getFloatingSlabLayout(itemEl, containerEl),
+    itemKey,
+    ...(instantTransition !== undefined ? { instantTransition } : {})
   };
-}
-
-function useSelectItemHighlight(itemValue: string) {
-  const highlightContext = useSelectHighlight();
-  const itemRef = useRef<HTMLDivElement>(null);
-
-  const onMouseEnter = useCallback(() => {
-    if (!highlightContext || !itemRef.current) return;
-
-    const container = highlightContext.containerRef.current;
-    if (!container) return;
-
-    highlightContext.setSlabHighlight({
-      layout: getSelectSlabLayout(itemRef.current, container),
-      itemKey: String(itemValue)
-    });
-  }, [highlightContext, itemValue]);
-
-  return { itemRef, onMouseEnter };
 }
 
 const SELECT_TRIGGER_CLASS_NAME =
@@ -115,7 +102,7 @@ const SELECT_CONTENT_MATCH_TRIGGER_WIDTH_CLASS =
 const SELECT_CONTENT_INTRINSIC_WIDTH_CLASS =
   'w-max min-w-(--radix-select-trigger-width) max-w-(--radix-select-content-available-width)';
 
-function renderSelectTriggerContent(children: React.ReactNode) {
+function renderSelectTriggerContent(children: ReactNode) {
   if (typeof children === 'string') {
     return (
       <TruncateText className="min-w-0 flex-initial shrink text-start">
@@ -131,7 +118,7 @@ function renderSelectTriggerContent(children: React.ReactNode) {
   );
 }
 
-function renderSelectItemText(children: React.ReactNode) {
+function renderSelectItemText(children: ReactNode) {
   if (typeof children === 'string' || typeof children === 'number') {
     return (
       <TruncateText className="w-fit max-w-fit text-start">
@@ -143,7 +130,50 @@ function renderSelectItemText(children: React.ReactNode) {
   return children;
 }
 
-function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
+function useDismissSelectWhenDialogOpens(options: {
+  openDialogLayerCount: number;
+  isMobile: boolean;
+  mobileOpen: boolean;
+  desktopOpen: boolean;
+  onDismissMobile: () => void;
+  onDismissDesktop: () => void;
+}) {
+  const previousOpenDialogLayerCountRef = useRef(options.openDialogLayerCount);
+
+  useEffect(() => {
+    const previousOpenDialogLayerCount =
+      previousOpenDialogLayerCountRef.current;
+    previousOpenDialogLayerCountRef.current = options.openDialogLayerCount;
+
+    if (
+      options.openDialogLayerCount === 0 ||
+      options.openDialogLayerCount <= previousOpenDialogLayerCount
+    ) {
+      return;
+    }
+
+    if (options.isMobile) {
+      if (options.mobileOpen) {
+        options.onDismissMobile();
+      }
+
+      return;
+    }
+
+    if (options.desktopOpen) {
+      options.onDismissDesktop();
+    }
+  }, [
+    options.desktopOpen,
+    options.isMobile,
+    options.mobileOpen,
+    options.onDismissDesktop,
+    options.onDismissMobile,
+    options.openDialogLayerCount
+  ]);
+}
+
+function Select(props: ComponentProps<typeof SelectPrimitive.Root>) {
   const {
     children,
     value,
@@ -157,16 +187,15 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [selectedLabel, setSelectedLabel] = useState<string | undefined>();
   const [itemsForRegistration, setItemsForRegistration] =
-    useState<React.ReactNode>(null);
+    useState<ReactNode>(null);
   const itemLabelsRef = useRef<Map<string, string>>(new Map());
   const pendingValueRef = useRef<string | undefined>(value);
   const [desktopOpen, setDesktopOpen] = useState(false);
   const openDialogLayerCount = useDialogsStore(
     (state) => state.openDialogs.size + state.registeredDialogs.size
   );
-  const previousOpenDialogLayerCountRef = useRef(openDialogLayerCount);
 
-  React.useEffect(() => {
+  useEffect(() => {
     pendingValueRef.current = value;
     if (value && itemLabelsRef.current.has(value)) {
       setSelectedLabel(itemLabelsRef.current.get(value));
@@ -233,37 +262,22 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
     [controlledOpen, handleDesktopOpenChange, onOpenChange]
   );
 
-  React.useEffect(() => {
-    const previousOpenDialogLayerCount =
-      previousOpenDialogLayerCountRef.current;
-    previousOpenDialogLayerCountRef.current = openDialogLayerCount;
+  const dismissMobileSelect = useCallback(() => {
+    handleSetOpen(false);
+  }, [handleSetOpen]);
 
-    if (
-      openDialogLayerCount === 0 ||
-      openDialogLayerCount <= previousOpenDialogLayerCount
-    ) {
-      return;
-    }
+  const dismissDesktopSelect = useCallback(() => {
+    handleDesktopOpenChange(false);
+  }, [handleDesktopOpenChange]);
 
-    if (isMobile) {
-      if (mobileOpen) {
-        handleSetOpen(false);
-      }
-
-      return;
-    }
-
-    if (desktopOpenValue) {
-      handleDesktopOpenChange(false);
-    }
-  }, [
-    desktopOpenValue,
-    handleDesktopOpenChange,
-    handleSetOpen,
+  useDismissSelectWhenDialogOpens({
+    openDialogLayerCount,
     isMobile,
     mobileOpen,
-    openDialogLayerCount
-  ]);
+    desktopOpen: desktopOpenValue,
+    onDismissMobile: dismissMobileSelect,
+    onDismissDesktop: dismissDesktopSelect
+  });
 
   if (isMobile) {
     return (
@@ -281,11 +295,11 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
         <Drawer open={mobileOpen} onOpenChange={handleSetOpen}>
           {children}
         </Drawer>
-        {itemsForRegistration && (
+        {itemsForRegistration ? (
           <div style={{ display: 'none' }} data-no-focus>
             {itemsForRegistration}
           </div>
-        )}
+        ) : null}
       </MobileSelectContext.Provider>
     );
   }
@@ -294,8 +308,7 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
     <DesktopSelectOpenContext.Provider
       value={{
         open: desktopOpenValue,
-        setOpen: setOpenFromTrigger,
-        onOpenChange
+        setOpen: setOpenFromTrigger
       }}
     >
       <SelectPrimitive.Root
@@ -313,9 +326,7 @@ function Select(props: React.ComponentProps<typeof SelectPrimitive.Root>) {
   );
 }
 
-function SelectValue(
-  props: React.ComponentProps<typeof SelectPrimitive.Value>
-) {
+function SelectValue(props: ComponentProps<typeof SelectPrimitive.Value>) {
   const { placeholder, children, className, ...valueProps } = props;
   const mobileContext = useMobileSelect();
 
@@ -355,7 +366,7 @@ function SelectValue(
 }
 
 function SelectTrigger(
-  props: React.ComponentProps<typeof SelectPrimitive.Trigger> & {
+  props: ComponentProps<typeof SelectPrimitive.Trigger> & {
     size?: 'sm' | 'default';
     showChevron?: boolean;
   }
@@ -463,9 +474,7 @@ function SelectTrigger(
   );
 }
 
-type SelectContentProps = React.ComponentProps<
-  typeof SelectPrimitive.Content
-> & {
+type SelectContentProps = ComponentProps<typeof SelectPrimitive.Content> & {
   matchTriggerWidth?: boolean;
 };
 
@@ -498,7 +507,7 @@ function SelectContent(props: SelectContentProps) {
   const slabHighlightRef = useRef<FloatingSlabState | null>(null);
 
   const updateSlabHighlight = useCallback(
-    (state: React.SetStateAction<FloatingSlabState | null>) => {
+    (state: SetStateAction<FloatingSlabState | null>) => {
       setSlabHighlight((currentSlabHighlight) => {
         const nextSlabHighlight =
           typeof state === 'function' ? state(currentSlabHighlight) : state;
@@ -511,7 +520,7 @@ function SelectContent(props: SelectContentProps) {
     []
   );
 
-  const contextValue = React.useMemo(
+  const contextValue = useMemo(
     () => ({
       slabHighlight,
       setSlabHighlight: updateSlabHighlight,
@@ -559,16 +568,17 @@ function SelectContent(props: SelectContentProps) {
       return;
     }
 
-    const itemKey = String(itemValue);
-    const layout = getSelectSlabLayout(activeEl, container);
     preferCheckedOnOpenRef.current = false;
     keepPointerLeaveSlabRef.current = false;
 
-    updateSlabHighlight((currentSlabHighlight) => ({
-      layout,
-      itemKey,
-      instantTransition: currentSlabHighlight == null
-    }));
+    updateSlabHighlight((currentSlabHighlight) =>
+      buildSlabHighlightState(
+        activeEl,
+        container,
+        String(itemValue),
+        currentSlabHighlight == null
+      )
+    );
   }, [updateSlabHighlight]);
 
   useLayoutEffect(() => {
@@ -651,7 +661,7 @@ function SelectContent(props: SelectContentProps) {
     };
   }, [mobileContext, desktopSelectOpen?.open, syncSlabFromViewport]);
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (mobileContext) {
       mobileContext.setItemsForRegistration(children);
     }
@@ -674,7 +684,7 @@ function SelectContent(props: SelectContentProps) {
   );
 
   const handleAnimationEnd = useCallback(
-    (event: React.AnimationEvent<HTMLDivElement>) => {
+    (event: AnimationEvent<HTMLDivElement>) => {
       onAnimationEnd?.(event);
       if (!event.defaultPrevented) {
         syncSlabFromViewport();
@@ -771,7 +781,7 @@ function SelectContent(props: SelectContentProps) {
   );
 }
 
-type SelectItemProps = React.ComponentProps<typeof SelectPrimitive.Item> & {
+type SelectItemProps = ComponentProps<typeof SelectPrimitive.Item> & {
   itemLabel?: string;
 };
 
@@ -791,25 +801,30 @@ function SelectItem(props: SelectItemProps) {
   const mobileContext = useMobileSelect();
   const direction = useDirection();
   const highlightContext = useSelectHighlight();
-  const { itemRef, onMouseEnter } = useSelectItemHighlight(value);
+  const itemRef = useRef<HTMLDivElement>(null);
   const isUnderSlab = isSlabOverItem(
     highlightContext?.slabHighlight,
     String(value)
   );
 
-  const handleMouseEnter = (e: React.MouseEvent<HTMLDivElement>) => {
-    onMouseEnter();
+  const handleMouseEnter = (e: MouseEvent<HTMLDivElement>) => {
+    const container = highlightContext?.containerRef.current;
+    if (highlightContext && itemRef.current && container) {
+      highlightContext.setSlabHighlight(
+        buildSlabHighlightState(itemRef.current, container, String(value))
+      );
+    }
     onMouseEnterProp?.(e);
   };
 
   const labelText =
     itemLabel ?? (typeof children === 'string' ? children : undefined);
 
-  React.useLayoutEffect(() => {
+  useLayoutEffect(() => {
     if (mobileContext && labelText) {
       mobileContext.registerItem(value, labelText);
     }
-  }, [mobileContext, value, labelText]);
+  }, [labelText, mobileContext, value]);
 
   if (mobileContext) {
     const isSelected = mobileContext.value === value;
@@ -829,14 +844,14 @@ function SelectItem(props: SelectItemProps) {
           className
         )}
         onPointerDown={(event) => {
-          onPointerDownProp?.(event as never);
+          onPointerDownProp?.(event);
           if (event.defaultPrevented || disabled) {
             return;
           }
           hapticFromPointerEvent(event);
         }}
         onClick={(event) => {
-          onClickProp?.(event as never);
+          onClickProp?.(event);
           if (event.defaultPrevented || disabled) {
             return;
           }
@@ -847,7 +862,7 @@ function SelectItem(props: SelectItemProps) {
           {renderSelectItemText(children)}
         </span>
         <span className="flex size-5 shrink-0 items-center justify-center">
-          {isSelected && <CheckIcon className="size-5" weight="bold" />}
+          {isSelected ? <CheckIcon className="size-5" weight="bold" /> : null}
         </span>
       </button>
     );
@@ -895,7 +910,7 @@ function SelectItem(props: SelectItemProps) {
 }
 
 function SelectScrollUpButton(
-  props: React.ComponentProps<typeof SelectPrimitive.ScrollUpButton>
+  props: ComponentProps<typeof SelectPrimitive.ScrollUpButton>
 ) {
   const { className, ...scrollUpProps } = props;
 
@@ -914,7 +929,7 @@ function SelectScrollUpButton(
 }
 
 function SelectScrollDownButton(
-  props: React.ComponentProps<typeof SelectPrimitive.ScrollDownButton>
+  props: ComponentProps<typeof SelectPrimitive.ScrollDownButton>
 ) {
   const { className, ...scrollDownProps } = props;
 

@@ -1,6 +1,4 @@
-'use client';
-
-import { forwardRef, useCallback, useMemo, useRef } from 'react';
+import { forwardRef } from 'react';
 import { ChecksIcon, InfoIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { PasswordInput } from '@/components/common/password-input/password-input';
@@ -8,16 +6,10 @@ import {
   type PasswordStrengthRuleId,
   getPasswordStrengthState
 } from '@/components/common/password-input/password-strength';
-import { assignRef } from '@/utils/common/assign-ref';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
-import { shouldSkipInputContainerFocus } from '@/utils/common/input-adornment';
 
-type PasswordInputProps = React.ComponentProps<typeof PasswordInput>;
-
-type PasswordInputWithStrengthProps = PasswordInputProps & {
-  'data-invalid'?: boolean | 'true' | 'false';
-};
+type PasswordInputWithStrengthProps = React.ComponentProps<typeof PasswordInput>;
 
 const RULE_ORDER: PasswordStrengthRuleId[] = [
   'minLength',
@@ -36,74 +28,23 @@ export const PasswordInputWithStrength = forwardRef<
   PasswordInputWithStrengthProps
 >(function PasswordInputWithStrength(props, ref) {
   const { t } = useTranslation();
-  const inputRef = useRef<HTMLInputElement | null>(null);
-  const setInputRef = useCallback(
-    (node: HTMLInputElement | null) => {
-      inputRef.current = node;
-      assignRef(ref, node);
-    },
-    [ref]
-  );
-
   const {
     className: rootClassName,
-    'data-invalid': dataInvalidProp,
     value,
-    id,
-    'aria-describedby': ariaDescribedByProp,
+    'aria-describedby': _ariaDescribedBy,
     ...passwordInputProps
   } = props;
 
-  const passwordText = useMemo(() => {
-    return typeof value === 'string' ? value : '';
-  }, [value]);
-
-  const checks = useMemo(
-    () => getPasswordStrengthState(passwordText),
-    [passwordText]
-  );
-
-  const showInvalidChecklist = isDataInvalid({
-    'data-invalid': dataInvalidProp
-  });
-
-  const listId = id ? `${id}-password-strength` : undefined;
-  const ariaDescribedBy = [listId, ariaDescribedByProp]
-    .filter(Boolean)
-    .join(' ');
+  const passwordText = typeof value === 'string' ? value : '';
+  const checks = getPasswordStrengthState(passwordText);
+  const showInvalidChecklist = isDataInvalid(props);
 
   return (
-    <div
-      className={cn('flex flex-col gap-2', rootClassName)}
-      onClick={(event) => {
-        const target = event.target as HTMLElement;
-        if (target.closest('[data-password-strength-list]')) {
-          return;
-        }
-
-        if (
-          passwordInputProps.disabled ||
-          shouldSkipInputContainerFocus(event.target)
-        ) {
-          return;
-        }
-
-        inputRef.current?.focus();
-      }}
-    >
-      <PasswordInput
-        {...passwordInputProps}
-        id={id}
-        ref={setInputRef}
-        value={value}
-        aria-describedby={ariaDescribedBy || undefined}
-        data-invalid={dataInvalidProp}
-      />
+    <div className={cn('flex flex-col gap-2', rootClassName)}>
+      <PasswordInput {...passwordInputProps} ref={ref} value={value} />
       <ul
-        id={listId}
         data-password-strength-list=""
-        className="flex flex-row flex-wrap gap-2 ps-0 mb-0 list-none"
-        aria-live="polite"
+        className="mb-0 flex list-none flex-row flex-wrap gap-2 ps-0"
       >
         {RULE_ORDER.map((rule) => {
           const satisfied = checks[rule];
@@ -122,17 +63,9 @@ export const PasswordInputWithStrength = forwardRef<
               )}
             >
               {satisfied ? (
-                <ChecksIcon
-                  className="size-4 shrink-0"
-                  weight="regular"
-                  aria-hidden
-                />
+                <ChecksIcon className="size-4 shrink-0" weight="regular" />
               ) : (
-                <InfoIcon
-                  className="size-4 shrink-0"
-                  weight="regular"
-                  aria-hidden
-                />
+                <InfoIcon className="size-4 shrink-0" weight="regular" />
               )}
               <span className="text-[14px] font-medium leading-none">
                 {t(RULE_I18N_KEY[rule])}

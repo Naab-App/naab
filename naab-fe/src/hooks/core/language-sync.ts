@@ -1,4 +1,5 @@
 import { useLayoutEffect } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   type Locale,
   changeAppLanguage,
@@ -10,31 +11,42 @@ import { useGlobalStore } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { normalizePathname } from '@/utils/core/pathname';
 
-const deferLanguageOnPath = (pathname?: string) =>
-  (typeof window !== 'undefined' || pathname) &&
-  normalizePathname(pathname ?? window.location.pathname) === '/sign-in';
+function shouldDeferLanguageSync(pathname?: string): boolean {
+  if (typeof window === 'undefined' && !pathname) {
+    return false;
+  }
 
-const applyIfNeeded = (language: Locale) => {
+  return (
+    normalizePathname(pathname ?? window.location.pathname) === '/sign-in'
+  );
+}
+
+function applyLanguageIfNeeded(language: Locale): void {
   if (language !== i18n.language) {
     void changeAppLanguage(language).catch(() => undefined);
   }
-};
+}
+
+function getResolvedI18nLocale(): Locale {
+  return resolveLocale(i18n.resolvedLanguage ?? i18n.language);
+}
 
 export function useLanguageSync(resolvedPathname?: string) {
   const syncLanguage = useGlobalStore((store) => store.syncLanguage);
-  const languagePreference = useUserPreferencesStore(
-    (store) => store.appearance.language
-  );
-  const languageDetected = useUserPreferencesStore(
-    (store) => store.appearance.languageDetected
-  );
+  const { language: languagePreference, languageDetected } =
+    useUserPreferencesStore(
+      useShallow((store) => ({
+        language: store.appearance.language,
+        languageDetected: store.appearance.languageDetected
+      }))
+    );
   const setAppearance = useUserPreferencesStore((store) => store.setAppearance);
-  const defer = deferLanguageOnPath(resolvedPathname);
+  const defer = shouldDeferLanguageSync(resolvedPathname);
 
   useLayoutEffect(() => {
     const onChange = (language: string) =>
       syncLanguage(resolveLocale(language));
-    syncLanguage(resolveLocale(i18n.language));
+    syncLanguage(getResolvedI18nLocale());
     i18n.on('languageChanged', onChange);
 
     return () => i18n.off('languageChanged', onChange);
@@ -42,28 +54,33 @@ export function useLanguageSync(resolvedPathname?: string) {
 
   useLayoutEffect(() => {
     if (!languageDetected) {
-      if (languagePreference === 'system') {
-        setAppearance({
-          language: resolveLanguagePreference('system'),
-          languageDetected: true
-        });
-      } else {
-        setAppearance({ languageDetected: true });
-      }
+      setAppearance(
+        languagePreference === 'system'
+          ? {
+              language: resolveLanguagePreference('system'),
+              languageDetected: true
+            }
+          : { languageDetected: true }
+      );
     }
-    if (defer) return;
+    if (defer) {
+      return;
+    }
 
     if (languagePreference !== 'system') {
-      applyIfNeeded(resolveLanguagePreference(languagePreference));
+      applyLanguageIfNeeded(
+        resolveLanguagePreference(languagePreference)
+      );
 
       return;
     }
 
-    const onSystemChange = () =>
-      applyIfNeeded(resolveLanguagePreference('system'));
-    onSystemChange();
-    window.addEventListener('languagechange', onSystemChange);
+    const syncSystemLanguage = () =>
+      applyLanguageIfNeeded(resolveLanguagePreference('system'));
+    syncSystemLanguage();
+    globalThis.addEventListener('languagechange', syncSystemLanguage);
 
-    return () => window.removeEventListener('languagechange', onSystemChange);
+    return () =>
+      globalThis.removeEventListener('languagechange', syncSystemLanguage);
   }, [defer, languageDetected, languagePreference, setAppearance]);
 }

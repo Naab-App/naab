@@ -1,12 +1,23 @@
 import { v } from "convex/values";
-import { internalMutation, internalQuery } from "../_generated/server";
-import { AppError, ERROR_CODES } from "../lib/errors";
-import { now } from "../model/clinical/common";
+import {
+  internalAction,
+  internalMutation,
+  internalQuery,
+} from "../_generated/server";
+import { safeDeleteObject } from "../lib/s3";
+import { now } from "../lib/time";
+
+export const deleteStoredObject = internalAction({
+  args: { key: v.string() },
+  handler: async (_ctx, args) => {
+    await safeDeleteObject(args.key);
+  },
+});
+
+const optionalString = v.optional(v.string());
 
 export const getUserImageStorageKey = internalQuery({
-  args: {
-    userId: v.id("users"),
-  },
+  args: { userId: v.id("users") },
   returns: v.union(v.string(), v.null()),
   handler: async (ctx, args) => {
     const user = await ctx.db.get(args.userId);
@@ -15,40 +26,27 @@ export const getUserImageStorageKey = internalQuery({
   },
 });
 
-export const applyUserAvatar = internalMutation({
+export const setUserAvatar = internalMutation({
   args: {
     userId: v.id("users"),
-    image: v.string(),
-    imageStorageId: v.string(),
+    image: optionalString,
+    imageStorageId: optionalString,
   },
+  returns: v.null(),
   handler: async (ctx, args) => {
     await ctx.db.patch(args.userId, {
       image: args.image,
       imageStorageId: args.imageStorageId,
     });
+
+    return null;
   },
 });
 
-export const clearUserAvatar = internalMutation({
-  args: {
-    userId: v.id("users"),
-  },
-  handler: async (ctx, args) => {
-    await ctx.db.patch(args.userId, {
-      image: undefined,
-      imageStorageId: undefined,
-    });
-  },
-});
-
-export const getClinicForPatch = internalQuery({
-  args: {
-    clinicId: v.id("clinics"),
-  },
+export const getClinicLogoStorageKey = internalQuery({
+  args: { clinicId: v.id("clinics") },
   returns: v.union(
-    v.object({
-      logoStorageId: v.optional(v.string()),
-    }),
+    v.object({ logoStorageId: v.optional(v.string()) }),
     v.null(),
   ),
   handler: async (ctx, args) => {
@@ -61,45 +59,31 @@ export const getClinicForPatch = internalQuery({
   },
 });
 
-export const applyClinicLogo = internalMutation({
+export const setClinicLogo = internalMutation({
   args: {
     clinicId: v.id("clinics"),
-    logo: v.string(),
-    logoStorageId: v.string(),
+    logo: optionalString,
+    logoStorageId: optionalString,
   },
+  returns: v.null(),
   handler: async (ctx, args) => {
-    const timestamp = now();
     await ctx.db.patch(args.clinicId, {
       logo: args.logo,
       logoStorageId: args.logoStorageId,
-      updatedAt: timestamp,
+      updatedAt: now(),
     });
+
+    return null;
   },
 });
 
-export const clearClinicLogo = internalMutation({
-  args: {
-    clinicId: v.id("clinics"),
-  },
-  handler: async (ctx, args) => {
-    const timestamp = now();
-    await ctx.db.patch(args.clinicId, {
-      logo: undefined,
-      logoStorageId: undefined,
-      updatedAt: timestamp,
-    });
-  },
-});
-
-export const getPatientForPatch = internalQuery({
+export const getPatientPhotoStorageKey = internalQuery({
   args: {
     clinicId: v.id("clinics"),
     patientId: v.id("patients"),
   },
   returns: v.union(
-    v.object({
-      photoStorageId: v.optional(v.string()),
-    }),
+    v.object({ photoStorageId: v.optional(v.string()) }),
     v.null(),
   ),
   handler: async (ctx, args) => {
@@ -116,36 +100,20 @@ export const getPatientForPatch = internalQuery({
   },
 });
 
-export const applyPatientPhoto = internalMutation({
+export const setPatientPhoto = internalMutation({
   args: {
     patientId: v.id("patients"),
-    photoUrl: v.string(),
-    photoStorageId: v.string(),
+    photoUrl: optionalString,
+    photoStorageId: optionalString,
   },
+  returns: v.null(),
   handler: async (ctx, args) => {
-    const timestamp = now();
     await ctx.db.patch(args.patientId, {
       photoUrl: args.photoUrl,
       photoStorageId: args.photoStorageId,
-      updatedAt: timestamp,
+      updatedAt: now(),
     });
-  },
-});
 
-export const clearPatientPhoto = internalMutation({
-  args: {
-    patientId: v.id("patients"),
-  },
-  handler: async (ctx, args) => {
-    const patient = await ctx.db.get(args.patientId);
-    if (!patient) {
-      throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
-    }
-    const timestamp = now();
-    await ctx.db.patch(args.patientId, {
-      photoUrl: undefined,
-      photoStorageId: undefined,
-      updatedAt: timestamp,
-    });
+    return null;
   },
 });

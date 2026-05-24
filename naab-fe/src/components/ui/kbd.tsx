@@ -1,9 +1,10 @@
 import type * as React from 'react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { cn } from '@/utils/common/cn';
+import { isMac } from '@/utils/common/is-mac';
 
 const kbdVariants = cva(
-  "text-text-secondary inline-flex h-5 w-fit min-w-5 items-center justify-center gap-1 rounded-sm px-0.5 text-xs font-medium select-none [&_svg:not([class*='size-'])]:size-3",
+  "text-text-secondary pointer-events-none inline-flex h-5 w-fit min-w-5 items-center justify-center gap-1 rounded-sm px-0.5 text-xs font-medium select-none [&_svg:not([class*='size-'])]:size-3",
   {
     variants: {
       variant: {
@@ -12,110 +13,56 @@ const kbdVariants = cva(
           'bg-background-base border border-border-default text-text-tertiary'
       },
       size: {
-        sm: 'h-5 min-w-5 px-0.5 text-xs',
         md: 'h-6 min-w-6 px-1 rounded-md text-xs'
       },
       pressable: {
-        true: 'pointer-events-auto',
-        false: 'pointer-events-none'
+        true: 'pointer-events-auto'
       }
     },
     defaultVariants: {
-      variant: 'default',
-      size: 'sm',
-      pressable: false
+      variant: 'default'
     }
   }
 );
 
-let isMacCached: boolean | null = null;
+type PlatformLabel = { mac: string; win: string };
 
-function getIsMac(): boolean {
-  if (isMacCached !== null) return isMacCached;
-  if (typeof navigator === 'undefined') {
-    isMacCached = false;
-
-    return false;
-  }
-  isMacCached =
-    navigator.platform?.toUpperCase().includes('MAC') ||
-    navigator.userAgent?.toUpperCase().includes('MAC') ||
-    false;
-
-  return isMacCached;
-}
-
-const MAC_KEY_MAP: Record<string, string> = {
-  mod: '\u2318',
-  ctrl: '\u2303',
-  shift: '\u21E7',
-  alt: '\u2325',
-  meta: '\u2318',
+const KEY_LABELS: Record<string, string | PlatformLabel> = {
+  mod: { mac: '\u2318', win: 'Ctrl' },
+  ctrl: { mac: '\u2303', win: 'Ctrl' },
+  meta: { mac: '\u2318', win: 'Win' },
+  shift: { mac: '\u21E7', win: 'Shift' },
+  alt: { mac: '\u2325', win: 'Alt' },
   enter: '\u21B5',
   escape: 'Esc',
   backspace: '\u232B',
-  delete: '\u2326',
+  delete: { mac: '\u2326', win: 'Del' },
   arrowup: '\u2191',
   arrowdown: '\u2193',
   arrowleft: '\u2190',
   arrowright: '\u2192',
-  space: '\u2423',
-  tab: '\u21E5',
-  capslock: '\u21EA'
+  space: { mac: '\u2423', win: 'Space' },
+  tab: { mac: '\u21E5', win: 'Tab' },
+  capslock: { mac: '\u21EA', win: 'Caps' }
 };
-
-const DEFAULT_KEY_MAP: Record<string, string> = {
-  mod: 'Ctrl',
-  ctrl: 'Ctrl',
-  shift: 'Shift',
-  alt: 'Alt',
-  meta: 'Win',
-  enter: '\u21B5',
-  escape: 'Esc',
-  backspace: '\u232B',
-  delete: 'Del',
-  arrowup: '\u2191',
-  arrowdown: '\u2193',
-  arrowleft: '\u2190',
-  arrowright: '\u2192',
-  space: 'Space',
-  tab: 'Tab',
-  capslock: 'Caps'
-};
-
-type KeyId =
-  | 'mod'
-  | 'ctrl'
-  | 'shift'
-  | 'alt'
-  | 'meta'
-  | 'enter'
-  | 'escape'
-  | 'backspace'
-  | 'delete'
-  | 'arrowup'
-  | 'arrowdown'
-  | 'arrowleft'
-  | 'arrowright'
-  | 'space'
-  | 'tab'
-  | 'capslock'
-  | (string & {});
 
 function getKeyDisplay(keyId: string): string {
-  const normalized = keyId.toLowerCase();
-  const map = getIsMac() ? MAC_KEY_MAP : DEFAULT_KEY_MAP;
-  const mapped = map[normalized];
-  if (mapped) return mapped;
-
-  if (normalized.length === 1) return normalized.toUpperCase();
+  const key = keyId.toLowerCase();
+  const label = KEY_LABELS[key];
+  if (label) {
+    return typeof label === 'string' ? label : isMac ? label.mac : label.win;
+  }
+  if (key.length === 1) return key.toUpperCase();
 
   return keyId;
 }
 
+type KbdSize = 'sm' | 'md';
+
 type KbdProps = React.ComponentProps<'kbd'> &
-  VariantProps<typeof kbdVariants> & {
-    keyId?: KeyId;
+  Omit<VariantProps<typeof kbdVariants>, 'size'> & {
+    keyId?: string;
+    size?: KbdSize;
   };
 
 function Kbd(props: KbdProps) {
@@ -129,7 +76,7 @@ function Kbd(props: KbdProps) {
       className={cn(
         kbdVariants({
           variant,
-          size,
+          size: size === 'md' ? 'md' : undefined,
           pressable
         }),
         className
@@ -145,13 +92,13 @@ function KbdGroup(props: React.ComponentProps<'div'>) {
   const { className, ...rest } = props;
 
   return (
-    <kbd
+    <div
       data-slot="kbd-group"
       className={cn(
         'inline-flex items-center gap-1 ltr:flex-row rtl:flex-row-reverse',
         className
       )}
-      {...(rest as React.ComponentProps<'div'>)}
+      {...rest}
     />
   );
 }

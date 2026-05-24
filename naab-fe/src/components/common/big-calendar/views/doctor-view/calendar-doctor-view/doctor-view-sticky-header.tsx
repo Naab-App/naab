@@ -26,25 +26,20 @@ export function DoctorViewStickyHeader(props: DoctorViewStickyHeaderProps) {
     >
       <div
         className="sticky start-0 z-30 h-14 shrink-0 border-e bg-background"
-        style={{ width: `${props.timeColumnWidth}px` }}
+        style={{ width: props.timeColumnWidth }}
       >
         <TimeZoneSelector
           value={props.timeZone}
           onChange={props.onTimeZoneChange}
         />
       </div>
-      <div
-        className="relative shrink-0"
-        style={{ width: `${props.totalColumnsWidth}px` }}
-      >
-        <DoctorHeaderRow
-          doctors={props.doctors}
-          eventsByDoctorId={props.eventsByDoctorId}
-          columnWidth={props.columnWidth}
-          totalWidth={props.totalColumnsWidth}
-          isRtl={props.isRtl}
-        />
-      </div>
+      <DoctorHeaderRow
+        doctors={props.doctors}
+        eventsByDoctorId={props.eventsByDoctorId}
+        columnWidth={props.columnWidth}
+        totalWidth={props.totalColumnsWidth}
+        isRtl={props.isRtl}
+      />
     </div>
   );
 }

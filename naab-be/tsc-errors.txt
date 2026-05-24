@@ -1,0 +1,285 @@
+﻿bun : $ tsc --noEmit --pretty
+At C:\Users\omga\AppData\Local\Temp\ps-script-76eb877b-dddd-4094-894e-e5baa0af4217.ps1:81 char:43
++ Set-Location c:\Development\Naab\naab-be; bun run check 2>&1 | Out-Fi ...
++                                           ~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ($ tsc --noEmit --pretty:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[96mconvex/bugReports.ts[0m:[93m341[0m:[93m16[0m - [91merror[0m[90m TS2339: [0mProperty 'bugReports' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m341[0m       internal.bugReports.syncBugReportToNotion,
+[7m   [0m [91m               ~~~~~~~~~~[0m
+
+[96mconvex/bugReports.ts[0m:[93m363[0m:[93m16[0m - [91merror[0m[90m TS2339: [0mProperty 'actionContext' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m363[0m       internal.actionContext.requireClinicPermissionForAction,
+[7m   [0m [91m               ~~~~~~~~~~~~~[0m
+
+[96mconvex/exports.ts[0m:[93m189[0m:[93m16[0m - [91merror[0m[90m TS2339: [0mProperty 'exports' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m189[0m       internal.exports.processExportJob,
+[7m   [0m [91m               ~~~~~~~[0m
+
+[96mconvex/internal/actionContext.ts[0m:[93m91[0m:[93m65[0m - [91merror[0m[90m TS2345: [0mArgument of type '{ authSessionId?: Id<"authSessions"> | null | undefined; clinicIdArg?: Id<"clinics"> | undefined; userId: Id<"users">; permission: string; }' is not assignable to parameter of type 'ActionScopeArgs'.
+  Property 'authSessionId' is optional in type '{ authSessionId?: Id<"authSessions"> | null | undefined; clinicIdArg?: Id<"clinics"> | undefined; userId: Id<"users">; permission: string; }' but required in type 'ActionScopeArgs'.
+
+[7m91[0m     const { clinicId, member } = await requireActionMember(ctx, args);
+[7m  [0m [91m                                                                ~~~~[0m
+
+[96mconvex/internal/actionContext.ts[0m:[93m122[0m:[93m37[0m - [91merror[0m[90m TS2345: [0mArgument of type '{ permission: "patient_attachments:create"; authSessionId?: Id<"authSessions"> | null | undefined; clinicIdArg?: Id<"clinics"> | undefined; userId: Id<"users">; patientId: Id<...>; }' is not assignable to parameter of type 'ActionScopeArgs & { patientId: Id<"patients">; permission: "payments:create" | "payments:read" | "payments:update" | "payments:delete" | "payments:dentist_information" | ... 358 more ... | "exports:manage_members"; }'.
+  Type '{ permission: "patient_attachments:create"; authSessionId?: Id<"authSessions"> | null | undefined; clinicIdArg?: Id<"clinics"> | undefined; userId: Id<"users">; patientId: Id<...>; }' is not assignable to type 'ActionScopeArgs'.
+    Property 'authSessionId' is optional in type '{ permission: "patient_attachments:create"; authSessionId?: Id<"authSessions"> | null | undefined; clinicIdArg?: Id<"clinics"> | undefined; userId: Id<"users">; patientId: Id<...>; }' but required in type 'ActionScopeArgs'.
+
+[7m122[0m     requirePatientActionAccess(ctx, {
+[7m   [0m [91m                                    ~[0m
+[7m123[0m       ...args,
+[7m   [0m [91m~~~~~~~~~~~~~~[0m
+[7m124[0m       permission: PERMISSIONS.PATIENT_ATTACHMENTS_CREATE,
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m125[0m     }),
+[7m   [0m [91m~~~~~[0m
+
+[96mconvex/internal/actionContext.ts[0m:[93m135[0m:[93m37[0m - [91merror[0m[90m TS2345: [0mArgument of type '{ permission: "patients:update"; authSessionId?: Id<"authSessions"> | null | undefined; clinicIdArg?: Id<"clinics"> | undefined; userId: Id<"users">; patientId: Id<"patients">; }' is not assignable to parameter of type 'ActionScopeArgs & { patientId: Id<"patients">; permission: "payments:create" | "payments:read" | "payments:update" | "payments:delete" | "payments:dentist_information" | ... 358 more ... | "exports:manage_members"; }'.
+  Type '{ permission: "patients:update"; authSessionId?: Id<"authSessions"> | null | undefined; clinicIdArg?: Id<"clinics"> | undefined; userId: Id<"users">; patientId: Id<"patients">; }' is not assignable to type 'ActionScopeArgs'.
+    Property 'authSessionId' is optional in type '{ permission: "patients:update"; authSessionId?: Id<"authSessions"> | null | undefined; clinicIdArg?: Id<"clinics"> | undefined; userId: Id<"users">; patientId: Id<"patients">; }' but required in type 'ActionScopeArgs'.
+
+[7m135[0m     requirePatientActionAccess(ctx, {
+[7m   [0m [91m                                    ~[0m
+[7m136[0m       ...args,
+[7m   [0m [91m~~~~~~~~~~~~~~[0m
+[7m137[0m       permission: PERMISSIONS.PATIENTS_UPDATE,
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m138[0m     }),
+[7m   [0m [91m~~~~~[0m
+
+[96mconvex/internal/actionContext.ts[0m:[93m145[0m:[93m65[0m - [91merror[0m[90m TS2345: [0mArgument of type '{ authSessionId?: Id<"authSessions"> | null | undefined; clinicIdArg?: Id<"clinics"> | undefined; userId: Id<"users">; }' is not assignable to parameter of type 'ActionScopeArgs'.
+  Property 'authSessionId' is optional in type '{ authSessionId?: Id<"authSessions"> | null | undefined; clinicIdArg?: Id<"clinics"> | undefined; userId: Id<"users">; }' but required in type 'ActionScopeArgs'.
+
+[7m145[0m     const { clinicId, member } = await requireActionMember(ctx, args);
+[7m   [0m [91m                                                                ~~~~[0m
+
+[96mconvex/internal/bugReports.ts[0m:[93m142[0m:[93m18[0m - [91merror[0m[90m TS2339: [0mProperty 'bugReports' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m142[0m         internal.bugReports.syncBugReportToNotion,
+[7m   [0m [91m                 ~~~~~~~~~~[0m
+
+[96mconvex/internal/bugReports.ts[0m:[93m156[0m:[93m38[0m - [91merror[0m[90m TS2339: [0mProperty 'bugReports' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m156[0m       await ctx.runMutation(internal.bugReports.markNotionSyncSkipped, {
+[7m   [0m [91m                                     ~~~~~~~~~~[0m
+
+[96mconvex/internal/bugReports.ts[0m:[93m164[0m:[93m16[0m - [91merror[0m[90m TS2339: [0mProperty 'bugReports' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m164[0m       internal.bugReports.markNotionSyncing,
+[7m   [0m [91m               ~~~~~~~~~~[0m
+
+[96mconvex/internal/bugReports.ts[0m:[93m175[0m:[93m18[0m - [91merror[0m[90m TS2339: [0mProperty 'bugReports' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m175[0m         internal.bugReports.getNotionSyncPayload,
+[7m   [0m [91m                 ~~~~~~~~~~[0m
+
+[96mconvex/internal/bugReports.ts[0m:[93m199[0m:[93m38[0m - [91merror[0m[90m TS2339: [0mProperty 'bugReports' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m199[0m       await ctx.runMutation(internal.bugReports.markNotionSyncSuccess, {
+[7m   [0m [91m                                     ~~~~~~~~~~[0m
+
+[96mconvex/internal/bugReports.ts[0m:[93m216[0m:[93m38[0m - [91merror[0m[90m TS2339: [0mProperty 'bugReports' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m216[0m       await ctx.runMutation(internal.bugReports.markNotionSyncFailure, {
+[7m   [0m [91m                                     ~~~~~~~~~~[0m
+
+[96mconvex/internal/exports.ts[0m:[93m149[0m:[93m16[0m - [91merror[0m[90m TS2339: [0mProperty 'exports' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m149[0m       internal.exports.beginProcessing,
+[7m   [0m [91m               ~~~~~~~[0m
+
+[96mconvex/internal/exports.ts[0m:[93m160[0m:[93m18[0m - [91merror[0m[90m TS2339: [0mProperty 'exports' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m160[0m         internal.exports.getJobDataset,
+[7m   [0m [91m                 ~~~~~~~[0m
+
+[96mconvex/internal/exports.ts[0m:[93m174[0m:[93m18[0m - [91merror[0m[90m TS2339: [0mProperty 'exports' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m174[0m         internal.exports.finalizeSuccess,
+[7m   [0m [91m                 ~~~~~~~[0m
+
+[96mconvex/internal/exports.ts[0m:[93m188[0m:[93m38[0m - [91merror[0m[90m TS2339: [0mProperty 'exports' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m188[0m       await ctx.runMutation(internal.exports.finalizeFailure, {
+[7m   [0m [91m                                     ~~~~~~~[0m
+
+[96mconvex/internal/userAvatars.ts[0m:[93m106[0m:[93m18[0m - [91merror[0m[90m TS2339: [0mProperty 'userAvatars' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m106[0m         internal.userAvatars.finalizeGoogleAvatarImport,
+[7m   [0m [91m                 ~~~~~~~~~~~[0m
+
+[96mconvex/model/auth/google.ts[0m:[93m110[0m:[93m16[0m - [91merror[0m[90m TS2339: [0mProperty 'userAvatars' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m110[0m       internal.userAvatars.importGoogleAvatar,
+[7m   [0m [91m               ~~~~~~~~~~~[0m
+
+[96mconvex/model/auth/password.ts[0m:[93m157[0m:[93m41[0m - [91merror[0m[90m TS2339: [0mProperty 'recycleUnverifiedPasswordSignup' does not exist on type '{ store: FunctionReference<"mutation", "internal", { args: { sessionId?: Id<"authSessions"> | undefined; type: "signIn"; userId: Id<"users">; generateTokens: boolean; } | { type: "signOut"; } | ... 9 more ... | { ...; }; }, string | ... 3 more ... | null, string | undefined>; }'.
+
+[7m157[0m     await ctx.runMutation(internal.auth.recycleUnverifiedPasswordSignup, {
+[7m   [0m [91m                                        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/inventory/stockItems.ts[0m:[93m465[0m:[93m44[0m - [91merror[0m[90m TS2339: [0mProperty 's3Cleanup' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m465[0m   await ctx.scheduler.runAfter(0, internal.s3Cleanup.deleteObject, {
+[7m   [0m [91m                                           ~~~~~~~~~[0m
+
+[96mconvex/model/patientAttachments.ts[0m:[93m114[0m:[93m14[0m - [91merror[0m[90m TS2339: [0mProperty 'actionContext' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m114[0m     internal.actionContext.requirePatientAttachmentCreateAccess,
+[7m   [0m [91m             ~~~~~~~~~~~~~[0m
+
+[96mconvex/model/patientAttachments.ts[0m:[93m300[0m:[93m44[0m - [91merror[0m[90m TS2339: [0mProperty 's3Cleanup' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m300[0m   await ctx.scheduler.runAfter(0, internal.s3Cleanup.deleteObject, {
+[7m   [0m [91m                                           ~~~~~~~~~[0m
+
+[96mconvex/model/patients.ts[0m:[93m589[0m:[93m7[0m - [91merror[0m[90m TS2345: [0mArgument of type '{ email: string | undefined; phone: string | undefined; gender: "male" | "female" | "other" | undefined; }' is not assignable to parameter of type 'PatientFilterSource'.
+  Type '{ email: string | undefined; phone: string | undefined; gender: "male" | "female" | "other" | undefined; }' is missing the following properties from type 'Pick<{ _id: Id<"patients">; _creationTime: number; userId?: Id<"users"> | undefined; email?: string | undefined; phone?: string | undefined; address?: string | undefined; city?: string | undefined; ... 24 more ...; visitCount: number; }, "fullName" | ... 2 more ... | "totalUnpaid">': fullName, totalInvoiced, totalPaid, totalUnpaid
+
+[7m589[0m       {
+[7m   [0m [91m      ~[0m
+[7m590[0m         email: dto.email ?? undefined,
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m...[0m 
+[7m592[0m         gender: dto.gender ?? undefined,
+[7m   [0m [91m~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~[0m
+[7m593[0m       },
+[7m   [0m [91m~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m117[0m:[93m31[0m - [91merror[0m[90m TS2339: [0mProperty 'actionContext' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m117[0m   await ctx.runQuery(internal.actionContext.requireClinicPermissionForAction, {
+[7m   [0m [91m                              ~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m131[0m:[93m14[0m - [91merror[0m[90m TS2339: [0mProperty 'actionContext' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m131[0m     internal.actionContext.requireClinicPermissionForAction,
+[7m   [0m [91m             ~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m160[0m:[93m18[0m - [91merror[0m[90m TS2339: [0mProperty 'actionContext' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m160[0m         internal.actionContext.requirePatientUpdateAccessForAction,
+[7m   [0m [91m                 ~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m171[0m:[93m18[0m - [91merror[0m[90m TS2339: [0mProperty 'actionContext' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m171[0m         internal.actionContext.requireStockUploadAccess,
+[7m   [0m [91m                 ~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m182[0m:[93m18[0m - [91merror[0m[90m TS2339: [0mProperty 'actionContext' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m182[0m         internal.actionContext.requireClinicPermissionForAction,
+[7m   [0m [91m                 ~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m290[0m:[93m14[0m - [91merror[0m[90m TS2339: [0mProperty 'uploadsActions' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m290[0m     internal.uploadsActions.getUserImageStorageKey,
+[7m   [0m [91m             ~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m293[0m:[93m34[0m - [91merror[0m[90m TS2339: [0mProperty 'uploadsActions' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m293[0m   await ctx.runMutation(internal.uploadsActions.setUserAvatar, {
+[7m   [0m [91m                                 ~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m315[0m:[93m14[0m - [91merror[0m[90m TS2339: [0mProperty 'uploadsActions' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m315[0m     internal.uploadsActions.getUserImageStorageKey,
+[7m   [0m [91m             ~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m318[0m:[93m34[0m - [91merror[0m[90m TS2339: [0mProperty 'uploadsActions' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m318[0m   await ctx.runMutation(internal.uploadsActions.setUserAvatar, {
+[7m   [0m [91m                                 ~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m340[0m:[93m14[0m - [91merror[0m[90m TS2339: [0mProperty 'uploadsActions' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m340[0m     internal.uploadsActions.getClinicLogoStorageKey,
+[7m   [0m [91m             ~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m348[0m:[93m34[0m - [91merror[0m[90m TS2339: [0mProperty 'uploadsActions' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m348[0m   await ctx.runMutation(internal.uploadsActions.setClinicLogo, {
+[7m   [0m [91m                                 ~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m370[0m:[93m14[0m - [91merror[0m[90m TS2339: [0mProperty 'uploadsActions' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m370[0m     internal.uploadsActions.getClinicLogoStorageKey,
+[7m   [0m [91m             ~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m377[0m:[93m34[0m - [91merror[0m[90m TS2339: [0mProperty 'uploadsActions' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m377[0m   await ctx.runMutation(internal.uploadsActions.setClinicLogo, {
+[7m   [0m [91m                                 ~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m397[0m:[93m14[0m - [91merror[0m[90m TS2339: [0mProperty 'actionContext' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m397[0m     internal.actionContext.requirePatientUpdateAccessForAction,
+[7m   [0m [91m             ~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m405[0m:[93m14[0m - [91merror[0m[90m TS2339: [0mProperty 'uploadsActions' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m405[0m     internal.uploadsActions.getPatientPhotoStorageKey,
+[7m   [0m [91m             ~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m413[0m:[93m34[0m - [91merror[0m[90m TS2339: [0mProperty 'uploadsActions' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m413[0m   await ctx.runMutation(internal.uploadsActions.setPatientPhoto, {
+[7m   [0m [91m                                 ~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m429[0m:[93m14[0m - [91merror[0m[90m TS2339: [0mProperty 'actionContext' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m429[0m     internal.actionContext.requirePatientUpdateAccessForAction,
+[7m   [0m [91m             ~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m437[0m:[93m14[0m - [91merror[0m[90m TS2339: [0mProperty 'uploadsActions' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m437[0m     internal.uploadsActions.getPatientPhotoStorageKey,
+[7m   [0m [91m             ~~~~~~~~~~~~~~[0m
+
+[96mconvex/model/uploads.ts[0m:[93m444[0m:[93m34[0m - [91merror[0m[90m TS2339: [0mProperty 'uploadsActions' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m444[0m   await ctx.runMutation(internal.uploadsActions.setPatientPhoto, {
+[7m   [0m [91m                                 ~~~~~~~~~~~~~~[0m
+
+[96mconvex/stockItems.ts[0m:[93m112[0m:[93m16[0m - [91merror[0m[90m TS2339: [0mProperty 'actionContext' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m112[0m       internal.actionContext.requireStockUploadAccess,
+[7m   [0m [91m               ~~~~~~~~~~~~~[0m
+
+[96mconvex/subscriptions.ts[0m:[93m50[0m:[93m53[0m - [91merror[0m[90m TS2345: [0mArgument of type 'Pick<QueryCtx, "db"> | Pick<MutationCtx, "db">' is not assignable to parameter of type 'Pick<MutationCtx, "db">'.
+  Type 'Pick<QueryCtx, "db">' is not assignable to type 'Pick<MutationCtx, "db">'.
+    Types of property 'db' are incompatible.
+      Type 'GenericDatabaseReader<{ payments: { document: { _id: Id<"payments">; _creationTime: number; notes?: string | undefined; clinicId: Id<"clinics">; createdAt: number; patientId: Id<"patients">; invoiceId: Id<...>; ... 6 more ...; createdBy: Id<...>; }; fieldPaths: ExtractFieldPaths<...> | "_id"; indexes: { ...; }; sear...' is missing the following properties from type 'GenericDatabaseWriter<{ payments: { document: { _id: Id<"payments">; _creationTime: number; notes?: string | undefined; clinicId: Id<"clinics">; createdAt: number; patientId: Id<"patients">; invoiceId: Id<...>; ... 6 more ...; createdBy: Id<...>; }; fieldPaths: ExtractFieldPaths<...> | "_id"; indexes: { ...; }; sear...': insert, patch, replace, delete
+
+[7m50[0m   const clinic = await requireClinicForSubscription(ctx, clinicId);
+[7m  [0m [91m                                                    ~~~[0m
+
+[96mconvex/warmup.ts[0m:[93m38[0m:[93m40[0m - [91merror[0m[90m TS2339: [0mProperty 'warmup' does not exist on type '{ users: { preparePasswordChangeOtp: FunctionReference<"mutation", "internal", { userId: Id<"users">; currentPassword: string; }, { email: string; code: string; }, string | undefined>; }; ... 4 more ...; subscriptions: { ...; }; }'.
+
+[7m38[0m     return await ctx.runQuery(internal.warmup.forAppPathsCollect, {
+[7m  [0m [91m                                       ~~~~~~[0m
+
+
+Found 46 errors in 15 files.
+
+Errors  Files
+     2  convex/bugReports.ts[90m:341[0m
+     1  convex/exports.ts[90m:189[0m
+     4  convex/internal/actionContext.ts[90m:91[0m
+     6  convex/internal/bugReports.ts[90m:142[0m
+     4  convex/internal/exports.ts[90m:149[0m
+     1  convex/internal/userAvatars.ts[90m:106[0m
+     1  convex/model/auth/google.ts[90m:110[0m
+     1  convex/model/auth/password.ts[90m:157[0m
+     1  convex/model/inventory/stockItems.ts[90m:465[0m
+     2  convex/model/patientAttachments.ts[90m:114[0m
+     1  convex/model/patients.ts[90m:589[0m
+    19  convex/model/uploads.ts[90m:117[0m
+     1  convex/stockItems.ts[90m:112[0m
+     1  convex/subscriptions.ts[90m:50[0m
+     1  convex/warmup.ts[90m:38[0m

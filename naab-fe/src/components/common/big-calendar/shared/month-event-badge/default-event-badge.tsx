@@ -1,11 +1,4 @@
-import {
-  type CSSProperties,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState
-} from 'react';
+import { type CSSProperties, useLayoutEffect, useRef, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
 import {
   CheckCircleIcon,
@@ -55,40 +48,32 @@ interface DefaultEventBadgeProps {
 
 export function DefaultEventBadge(props: DefaultEventBadgeProps) {
   const calendar = useCalendarContext();
-  const pixelsPerHour = calendar.pixelsPerHour;
   const badgeRef = useRef<HTMLDivElement>(null);
   const [heightTier, setHeightTier] = useState<BadgeHeightTier>('large');
   const [badgeSize, setBadgeSize] = useState({ height: 0, width: 0 });
 
-  const measureTierFromRef = useCallback(() => {
-    const element = badgeRef.current;
-    if (!element) return;
-    const height = element.clientHeight;
-    const width = element.clientWidth;
-    const nextTier = resolveBadgeHeightTier(height);
-    setHeightTier((prev) => (prev === nextTier ? prev : nextTier));
-    setBadgeSize((prev) =>
-      prev.height === height && prev.width === width ? prev : { height, width }
-    );
-  }, []);
-
   useLayoutEffect(() => {
-    measureTierFromRef();
-  }, [measureTierFromRef, pixelsPerHour]);
-
-  useEffect(() => {
     const element = badgeRef.current;
     if (!element) return;
 
-    measureTierFromRef();
+    const updateMeasurements = () => {
+      const height = element.clientHeight;
+      const width = element.clientWidth;
+      const nextTier = resolveBadgeHeightTier(height);
+      setHeightTier((prev) => (prev === nextTier ? prev : nextTier));
+      setBadgeSize((prev) =>
+        prev.height === height && prev.width === width
+          ? prev
+          : { height, width }
+      );
+    };
 
-    const observer = new ResizeObserver(() => {
-      measureTierFromRef();
-    });
+    updateMeasurements();
+    const observer = new ResizeObserver(updateMeasurements);
     observer.observe(element);
 
     return () => observer.disconnect();
-  }, [props.event.id, measureTierFromRef]);
+  }, [props.event.id, calendar.pixelsPerHour]);
 
   const layout = resolveBadgeLayout({
     height: badgeSize.height,
@@ -98,12 +83,14 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
   });
   const isCondensedLayout = layout !== 'full';
   const classes = getBadgeSizeClasses(heightTier);
+  const isDefaultPalette = !props.isLate && !props.doctorColor;
+  const metaTextClass = props.isLate ? 'text-slate-500' : 'text-text-secondary';
   const patientArrived = calendar.getEffectivePatientArrived(props.event);
 
   const topEndIcon = props.isReadOnly ? (
     <LockIcon weight="fill" color="white" className={classes.icon} />
   ) : patientArrived ? (
-    <CheckCircleIcon weight="fill" className={cn(classes.icon, 'text-white')} />
+    <CheckCircleIcon weight="fill" color="white" className={classes.icon} />
   ) : props.isLate ? (
     <ClockIcon weight="fill" color="white" className={classes.icon} />
   ) : (
@@ -118,6 +105,36 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
     props.doctorColor,
     props.isLate
   );
+
+  const endStatusIcon = (
+    <div
+      className={cn(
+        'shrink-0 rounded-lg flex items-center justify-center',
+        isCondensedLayout && 'ms-auto',
+        classes.iconContainer,
+        endIconContainerClass
+      )}
+      style={endIconContainerStyle}
+    >
+      {topEndIcon}
+    </div>
+  );
+
+  const personBadge = props.showPersonBadge ? (
+    <Badge
+      variant="outline"
+      icon={<UserCircleIcon weight="bold" />}
+      className={cn(
+        'min-w-0 shrink justify-start',
+        isCondensedLayout
+          ? classes.condensedPersonBadgeMaxWidth
+          : 'max-w-full',
+        classes.personBadge
+      )}
+    >
+      <TruncateText className="min-w-0">{props.personBadgeName}</TruncateText>
+    </Badge>
+  ) : null;
 
   return (
     <EventContextMenu event={props.event}>
@@ -137,11 +154,9 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
             : props.doctorColor
               ? 'border'
               : 'text-primary border border-primary/15',
-          !props.isLate &&
-            !props.doctorColor &&
+          isDefaultPalette &&
             (props.isSelected ? 'bg-primary-light-active' : 'bg-primary-light'),
-          !props.isLate &&
-            !props.doctorColor &&
+          isDefaultPalette &&
             props.enableHoverState &&
             'hover:bg-primary-light-active/80',
           props.isHighlighted &&
@@ -188,38 +203,15 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
                 <span
                   className={cn(
                     'shrink-0 whitespace-nowrap',
-                    props.isLate ? 'text-slate-500' : 'text-text-secondary',
+                    metaTextClass,
                     classes.metaText
                   )}
                 >
                   {props.compactTimeLabel}
                 </span>
               </div>
-              {props.showPersonBadge && (
-                <Badge
-                  variant="outline"
-                  icon={<UserCircleIcon weight="bold" />}
-                  className={cn(
-                    'min-w-0 shrink justify-start',
-                    classes.condensedPersonBadgeMaxWidth,
-                    classes.personBadge
-                  )}
-                >
-                  <TruncateText className="min-w-0">
-                    {props.personBadgeName}
-                  </TruncateText>
-                </Badge>
-              )}
-              <div
-                className={cn(
-                  'ms-auto shrink-0 rounded-lg flex items-center justify-center',
-                  classes.iconContainer,
-                  endIconContainerClass
-                )}
-                style={endIconContainerStyle}
-              >
-                {topEndIcon}
-              </div>
+              {personBadge}
+              {endStatusIcon}
             </div>
           ) : (
             <>
@@ -235,40 +227,18 @@ export function DefaultEventBadge(props: DefaultEventBadgeProps) {
                     {props.displayTitle}
                   </TruncateText>
                 </div>
-                <div
-                  className={cn(
-                    'shrink-0 rounded-lg flex items-center justify-center',
-                    classes.iconContainer,
-                    endIconContainerClass
-                  )}
-                  style={endIconContainerStyle}
-                >
-                  {topEndIcon}
-                </div>
+                {endStatusIcon}
               </div>
               <TruncateText
-                className={cn(
-                  'min-w-0',
-                  props.isLate ? 'text-slate-500' : 'text-text-secondary',
-                  classes.metaText
-                )}
+                className={cn('min-w-0', metaTextClass, classes.metaText)}
               >
                 {props.timeLabel}
               </TruncateText>
-              {props.showPersonBadge && (
-                <div className={heightTier === 'large' ? 'mt-2' : 'mt-1'}>
-                  <Badge
-                    variant="outline"
-                    icon={<UserCircleIcon weight="bold" />}
-                    className={cn(
-                      'max-w-full min-w-0 shrink',
-                      classes.personBadge
-                    )}
-                  >
-                    <TruncateText className="min-w-0">
-                      {props.personBadgeName}
-                    </TruncateText>
-                  </Badge>
+              {personBadge && (
+                <div
+                  className={heightTier === 'large' ? 'mt-2' : 'mt-1'}
+                >
+                  {personBadge}
                 </div>
               )}
             </>

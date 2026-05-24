@@ -1,4 +1,4 @@
-import * as React from 'react';
+import type { FocusEvent, FocusEventHandler } from 'react';
 import { CaretDownIcon, MagnifyingGlassIcon } from '@phosphor-icons/react';
 import { type VariantProps, cva } from 'class-variance-authority';
 import { useTranslation } from 'react-i18next';
@@ -19,7 +19,7 @@ import { useDirection } from '@/hooks/common/direction';
 import { usePhoneInput } from '@/hooks/common/phone-input';
 import { cn } from '@/utils/common/cn';
 import { isDataInvalid } from '@/utils/common/data-invalid';
-import { normalizeIsraelPalestinePhone } from '@/utils/common/normalize-israel-palestine-phone';
+import { normalizeIsraelPalestinePhone } from '@naab/shared/phone';
 
 const phoneInputVariants = cva(
   'flex shrink-0 cursor-text items-center bg-background-base border placeholder:text-text-tertiary overflow-hidden transition-colors duration-150',
@@ -53,8 +53,7 @@ type PhoneInputVariantProps = VariantProps<typeof phoneInputVariants>;
 interface PhoneInputProps extends PhoneInputVariantProps {
   value?: string;
   onChange?: (value: string) => void;
-  onBlur?: React.FocusEventHandler<HTMLInputElement>;
-
+  onBlur?: FocusEventHandler<HTMLInputElement>;
   normalizeIlPsOnBlur?: boolean;
   defaultCountryCode?: string;
   placeholder?: string;
@@ -72,46 +71,34 @@ export function PhoneInput(props: PhoneInputProps) {
     value: props.value,
     onChange: props.onChange
   });
+  const fullValue = `${phoneInput.selectedCountry.dialCode}${phoneInput.phoneNumber}`;
 
-  const handleTelBlur = (event: React.FocusEvent<HTMLInputElement>) => {
+  const handleTelBlur = (event: FocusEvent<HTMLInputElement>) => {
     props.onBlur?.(event);
-
     if (!props.normalizeIlPsOnBlur || !props.onChange) {
       return;
     }
-
-    const full =
-      `${phoneInput.selectedCountry.dialCode}${phoneInput.phoneNumber}`.replace(
-        /\s/g,
-        ''
-      );
-    if (!full.startsWith('+')) {
-      return;
-    }
-
-    const normalized = normalizeIsraelPalestinePhone(full).replace(/\s/g, '');
-    if (normalized !== full) {
+    const compact = fullValue.replace(/\s/g, '');
+    const normalized = normalizeIsraelPalestinePhone(compact).replace(/\s/g, '');
+    if (normalized !== compact) {
       props.onChange(normalized);
     }
   };
 
-  const selectedLabel = phoneInput.getCountryLabel(phoneInput.selectedCountry);
-  const inputVariant = isDataInvalid(props) ? 'error' : props.variant;
-
   return (
     <div
-      onClick={(e) => {
+      onClick={(event) => {
         if (props.disabled) return;
-        if (e.target instanceof HTMLInputElement) return;
-        if ((e.target as HTMLElement).closest('button')) return;
-        e.preventDefault();
-        e.currentTarget
+        const target = event.target;
+        if (target instanceof HTMLInputElement) return;
+        if (target instanceof Element && target.closest('button')) return;
+        event.currentTarget
           .querySelector<HTMLInputElement>('input[type="tel"]')
           ?.focus();
       }}
       className={cn(
         phoneInputVariants({
-          variant: inputVariant,
+          variant: isDataInvalid(props) ? 'error' : props.variant,
           size: props.size,
           roundness: props.roundness
         }),
@@ -131,7 +118,7 @@ export function PhoneInput(props: PhoneInputProps) {
             <div className="flex h-4 w-6 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-border-default bg-background-muted">
               <CachedImage
                 src={`https://purecatamphetamine.github.io/country-flag-icons/3x2/${phoneInput.selectedCountry.code}.svg`}
-                alt={selectedLabel}
+                alt={phoneInput.getCountryLabel(phoneInput.selectedCountry)}
                 className="h-full w-full object-cover"
               />
             </div>
@@ -162,40 +149,7 @@ export function PhoneInput(props: PhoneInputProps) {
               className="flex-1 bg-transparent text-sm text-text-primary outline-none placeholder:text-text-tertiary"
             />
           </div>
-          <div
-            ref={phoneInput.setScrollElement}
-            onWheel={(e) => e.stopPropagation()}
-            className="max-h-64 min-h-0 flex-1 overflow-auto overscroll-contain"
-          >
-            <div
-              className="relative w-full"
-              style={{ height: `${phoneInput.virtualizer.getTotalSize()}px` }}
-            >
-              {phoneInput.virtualizer.getVirtualItems().map((virtualItem) => {
-                const country = phoneInput.filteredCountries[virtualItem.index];
-
-                return (
-                  <PhoneInputCountryItem
-                    key={country.code}
-                    country={country}
-                    label={phoneInput.getCountryLabel(country)}
-                    isSelected={
-                      country.code === phoneInput.selectedCountry.code
-                    }
-                    isHighlighted={
-                      virtualItem.index === phoneInput.highlightedIndex
-                    }
-                    onSelect={phoneInput.handleCountrySelect}
-                    style={{
-                      height: `${virtualItem.size}px`,
-                      transform: `translateY(${virtualItem.start}px)`
-                    }}
-                  />
-                );
-              })}
-            </div>
-          </div>
-          {phoneInput.filteredCountries.length === 0 && (
+          {phoneInput.filteredCountries.length === 0 ? (
             <div className="px-3 py-2">
               <Empty>
                 <EmptyHeader>
@@ -203,12 +157,47 @@ export function PhoneInput(props: PhoneInputProps) {
                     <MagnifyingGlassIcon className="size-5" />
                   </EmptyMedia>
                   <EmptyTitle>
-                    {phoneInput.searchQuery.trim()
-                      ? t('common.dataTable.criteriaEmptyDescription')
-                      : t('phoneInput.noCountriesFound')}
+                    {t('common.dataTable.criteriaEmptyDescription')}
                   </EmptyTitle>
                 </EmptyHeader>
               </Empty>
+            </div>
+          ) : (
+            <div
+              ref={phoneInput.setScrollElement}
+              onWheel={(e) => e.stopPropagation()}
+              className="max-h-64 min-h-0 flex-1 overflow-auto overscroll-contain"
+            >
+              <div
+                className="relative w-full"
+                style={{
+                  height: `${phoneInput.virtualizer.getTotalSize()}px`
+                }}
+              >
+                {phoneInput.virtualizer.getVirtualItems().map((virtualItem) => {
+                  const country =
+                    phoneInput.filteredCountries[virtualItem.index];
+
+                  return (
+                    <PhoneInputCountryItem
+                      key={country.code}
+                      country={country}
+                      label={phoneInput.getCountryLabel(country)}
+                      isSelected={
+                        country.code === phoneInput.selectedCountry.code
+                      }
+                      isHighlighted={
+                        virtualItem.index === phoneInput.highlightedIndex
+                      }
+                      onSelect={phoneInput.handleCountrySelect}
+                      style={{
+                        height: `${virtualItem.size}px`,
+                        transform: `translateY(${virtualItem.start}px)`
+                      }}
+                    />
+                  );
+                })}
+              </div>
             </div>
           )}
         </PopoverContent>
@@ -225,11 +214,7 @@ export function PhoneInput(props: PhoneInputProps) {
         dir={direction}
       />
       {props.name && (
-        <input
-          type="hidden"
-          name={props.name}
-          value={`${phoneInput.selectedCountry.dialCode}${phoneInput.phoneNumber}`}
-        />
+        <input type="hidden" name={props.name} value={fullValue} />
       )}
     </div>
   );

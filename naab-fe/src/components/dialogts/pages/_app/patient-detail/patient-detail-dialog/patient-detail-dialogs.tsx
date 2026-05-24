@@ -18,7 +18,7 @@ import { TreatmentDialog } from '@/components/dialogts/pages/_app/treatment-dial
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import type { PatientAttachmentDropLayerHook } from '@/hooks/pages/_app/patient-detail/patient-attachment-drop-layer';
 import type { PatientHeaderHook } from '@/hooks/pages/_app/patient-detail/patient-header';
-import type { PatientInvoicesPageHook } from '@/hooks/pages/_app/patient-detail/patient-invoices-page';
+import type { PatientInvoicesTableHook } from '@/hooks/pages/_app/patient-detail/invoices-table';
 import type { PrescriptionsTableHook } from '@/hooks/pages/_app/patient-detail/prescriptions-table';
 import type { StandaloneTreatmentDialogHook } from '@/hooks/pages/_app/patient-detail/standalone-treatment-dialog';
 import type { TabPatientInformationPageHook } from '@/hooks/pages/_app/patient-detail/tab-patient-information';
@@ -32,7 +32,7 @@ interface PatientDetailDialogsProps {
   patientInformationPage: TabPatientInformationPageHook;
   tabTeethDiagram: TabTeethDiagramHook;
   tabVisitHistory: TabVisitHistoryHook;
-  patientInvoicesPage: PatientInvoicesPageHook;
+  patientInvoicesTable: PatientInvoicesTableHook;
   prescriptionsTable: PrescriptionsTableHook;
   standaloneTreatmentDialog: StandaloneTreatmentDialogHook;
   stockItemsDialogOpen: boolean;
@@ -120,7 +120,7 @@ export function PatientDetailDialogs(props: PatientDetailDialogsProps) {
       ) : null}
       <DeleteVisitDialog dialog={props.tabVisitHistory.deleteVisitDialog} />
       <DeleteInvoiceDialog
-        deleteInvoiceDialog={props.patientInvoicesPage.deleteInvoiceDialog}
+        deleteInvoiceDialog={props.patientInvoicesTable.deleteInvoiceDialog}
       />
       <PrescriptionDialog
         open={props.prescriptionsTable.dialogOpen}

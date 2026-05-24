@@ -1,55 +1,34 @@
 import { useCallback, useMemo } from 'react';
 import {
-  type DialogId,
   type DialogPayloads,
   useDialogsStore
 } from '@/stores/dialogs/store';
 
-export {
-  openCreateVisitDialog,
-  openCreateVisitWithValidation,
-  validateOpenedCreateVisitDialog
-} from '@/stores/dialogs/create-visit-dialog-open';
-export type { CreateVisitDialogOpenOptions } from '@/stores/dialogs/store';
-
-function useDialogControls(id: DialogId) {
-  const isOpen = useDialogsStore((s) => s.isOpen(id));
-  const openFn = useDialogsStore((s) => s.open);
+export function useMobileSidebarDialog() {
+  const isOpen = useDialogsStore((s) => s.isOpen('mobileSidebar'));
   const closeFn = useDialogsStore((s) => s.close);
-  const toggleFn = useDialogsStore((s) => s.toggle);
+  const close = useCallback(() => closeFn('mobileSidebar'), [closeFn]);
 
-  const open = useCallback(() => openFn(id), [openFn, id]);
-  const close = useCallback(() => closeFn(id), [closeFn, id]);
-  const toggle = useCallback(() => toggleFn(id), [toggleFn, id]);
-
-  return useMemo(
-    () => ({ isOpen, open, close, toggle }),
-    [isOpen, open, close, toggle]
-  );
+  return { isOpen, close };
 }
 
-function usePayloadDialog<T extends DialogId>(id: T) {
-  const isOpen = useDialogsStore((s) => s.isOpen(id));
+export function useSendSmsDialog() {
+  const isOpen = useDialogsStore((s) => s.isOpen('sendSms'));
   const payload = useDialogsStore(
-    (s) => s.getData(id) as DialogPayloads[T] | undefined
+    (s) => s.getData('sendSms') as DialogPayloads['sendSms'] | undefined
   );
   const openFn = useDialogsStore((s) => s.open);
   const closeFn = useDialogsStore((s) => s.close);
-
   const open = useCallback(
-    (data: DialogPayloads[T]) => {
-      openFn(id, data);
+    (data: DialogPayloads['sendSms']) => {
+      openFn('sendSms', data);
     },
-    [openFn, id]
+    [openFn]
   );
-  const close = useCallback(() => closeFn(id), [closeFn, id]);
+  const close = useCallback(() => closeFn('sendSms'), [closeFn]);
 
   return useMemo(
     () => ({ isOpen, payload, open, close }),
     [isOpen, payload, open, close]
   );
 }
-
-export const useMobileSidebarDialog = () => useDialogControls('mobileSidebar');
-
-export const useSendSmsDialog = () => usePayloadDialog('sendSms');

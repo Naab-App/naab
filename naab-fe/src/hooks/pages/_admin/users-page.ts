@@ -1,14 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import {
-  removeAdminImpersonationReturnSession,
-  saveAdminImpersonationReturnSession
-} from '@/lib/convex/admin-impersonation-session';
-import {
-  clearConvexAuthSession,
-  clearPersistedQueryCache,
-  waitForConvexAuthSessionUser
-} from '@/lib/convex/auth-session';
-import { refreshConvexClientAuthFromStoredTokens } from '@/lib/convex/client';
+import type { DataTablePageProps } from '@/@types/common/components/data-table/data-table-page';
+import type { AdminUser } from '@/@types/pages/_admin/admin-user';
 import {
   type AdminUserListItem,
   type AdminUserListResponse,
@@ -17,10 +9,9 @@ import {
   adminUserListPageQuery,
   adminUsers as adminUsersHooks
 } from '@/lib/convex/data/admin-users';
-import { auth as authHooks } from '@/lib/convex/data/auth';
-import { getErrorMessage, handleError } from '@/lib/errors';
+import { handleError } from '@/lib/errors';
 import type { AdminUsersTabFilter } from '@/schemas/routes/_admin/users';
-import { useNavigate, useSearch } from '@tanstack/react-router';
+import { useSearch } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -31,8 +22,9 @@ import {
   buildAdminUsersColumns,
   useAdminUsers
 } from '@/hooks/pages/_admin/users';
+import { useAdminUserImpersonation } from '@/hooks/pages/_admin/users/admin-user-impersonation';
 import { useCreateAdminUserDialog } from '@/hooks/pages/_admin/users/create-admin-user-dialog';
-import { getAdminUsersReferenceTimestampMs } from '@/utils/common/admin-users-reference-timestamp';
+import { floorTimestampToIntervalMs } from '@naab/shared/time';
 
 const DEFAULT_TAB_FILTER: AdminUsersTabFilter = 'all';
 
@@ -60,15 +52,13 @@ export type AdminUsersPageResultHook = ReturnType<typeof useAdminUsersPage>;
 
 export function useAdminUsersPage() {
   const { t, i18n } = useTranslation();
-  const navigate = useNavigate();
   const { tab, filters } = useSearch({ from: '/_admin/users' });
   const columns = useMemo(
     () => buildAdminUsersColumns(t, i18n.language),
     [i18n.language, t]
   );
-  const referenceTimestamp = useMemo(
-    () => getAdminUsersReferenceTimestampMs(),
-    []
+  const [referenceTimestamp] = useState(() =>
+    floorTimestampToIntervalMs(Date.now())
   );
   const extraParams = useMemo<Partial<GetAdminUsersQueryParams>>(
     () => ({ referenceTimestamp }),
@@ -99,12 +89,7 @@ export function useAdminUsersPage() {
   });
 
   const [managePlanUser, setManagePlanUser] = useState<AdminUser | null>(null);
-  const [impersonatingUserId, setImpersonatingUserId] = useState<string | null>(
-    null
-  );
-  const authActions = authHooks.useAuthActions();
-  const createImpersonationTicket =
-    adminUsersHooks.useCreateAdminUserImpersonationTicket();
+  const impersonation = useAdminUserImpersonation();
   const setSuperAdminStatus = adminUsersHooks.useSetAdminUserSuperAdminStatus();
   const createAdminUserDialog = useCreateAdminUserDialog();
 
@@ -115,69 +100,6 @@ export function useAdminUsersPage() {
   const closeManagePlan = useCallback(() => {
     setManagePlanUser(null);
   }, []);
-
-  const startImpersonation = useCallback(
-    async (user: AdminUser) => {
-      if (impersonatingUserId !== null) {
-        return;
-      }
-
-      const clinicId = user.defaultClinicId ?? user.currentClinicId;
-      if (!clinicId) {
-        toast.info(t('adminUsers.impersonateDialog.noClinics'));
-
-        return;
-      }
-
-      setImpersonatingUserId(user.id);
-      const toastId = toast.defaultLayer.loading(
-        t('adminUsers.impersonateDialog.confirm'),
-        { duration: Number.POSITIVE_INFINITY }
-      );
-
-      try {
-        if (!saveAdminImpersonationReturnSession()) {
-          throw new Error(
-            t('adminUsers.impersonateDialog.sessionPreserveError')
-          );
-        }
-
-        const ticket = await createImpersonationTicket.mutateAsync({
-          targetUserId: user.id,
-          clinicId
-        });
-        const result = await authActions.signIn('admin-impersonation', {
-          ticket: ticket.ticket
-        });
-        if (!result.signingIn) {
-          throw new Error(t('adminUsers.impersonateDialog.startError'));
-        }
-
-        clearConvexAuthSession();
-        refreshConvexClientAuthFromStoredTokens();
-        await clearPersistedQueryCache();
-
-        const impersonatedSession = await waitForConvexAuthSessionUser(user.id);
-        if (impersonatedSession.user?.id !== user.id) {
-          throw new Error(t('adminUsers.impersonateDialog.startError'));
-        }
-        toast.defaultLayer.success(t('adminUsers.impersonateDialog.saved'), {
-          id: toastId,
-          duration: 4000
-        });
-        await navigate({ to: '/dashboard', replace: true });
-      } catch (error) {
-        removeAdminImpersonationReturnSession();
-        toast.defaultLayer.error(getErrorMessage(error), {
-          id: toastId,
-          duration: 5000
-        });
-      } finally {
-        setImpersonatingUserId(null);
-      }
-    },
-    [authActions, createImpersonationTicket, impersonatingUserId, navigate, t]
-  );
 
   const handleToggleAdminStatus = useCallback(
     async (user: AdminUser) => {
@@ -210,30 +132,65 @@ export function useAdminUsersPage() {
     tabFilter: tablePage.tabFilter,
     onTabFilterChange: tablePage.onTabFilterChange,
     onOpenManagePlan: openManagePlan,
-    onOpenImpersonate: startImpersonation,
+    onOpenImpersonate: impersonation.startImpersonation,
     onToggleAdminStatus: handleToggleAdminStatus,
     onOpenCreateUser: createAdminUserDialog.openDialog,
-    impersonatingUserId,
+    impersonatingUserId: impersonation.impersonatingUserId,
     referenceTimestamp,
     columns
   });
 
+  const dataTablePageProps = useMemo(
+    (): DataTablePageProps<AdminUser, unknown, AdminUsersTabFilter> => ({
+      tableId: 'admin-users',
+      columns: adminUsers.columns,
+      data: adminUsers.data,
+      isLoading: adminUsers.isLoading,
+      isFetching: adminUsers.isFetching,
+      tabs: adminUsers.tabs,
+      rowActions: adminUsers.rowActions,
+      labels: adminUsers.labels,
+      action: adminUsers.action,
+      isSourceEmpty: tablePage.isSourceEmpty,
+      isError: tablePage.isError,
+      onRetry: tablePage.refetch,
+      advancedFilters: tablePage.advancedFilters,
+      onSearchChange: tablePage.onSearchChange,
+      tabFilter: adminUsers.tabFilter,
+      onTabFilterChange: adminUsers.handleTabFilterChange,
+      columnSortMapping: tablePage.tableSort.columnSortMapping,
+      onSortingChange: tablePage.tableSort.onSortingChange,
+      serverPagination: tablePage.serverPagination,
+      manualTabFilter: true
+    }),
+    [
+      adminUsers.action,
+      adminUsers.columns,
+      adminUsers.data,
+      adminUsers.handleTabFilterChange,
+      adminUsers.isFetching,
+      adminUsers.isLoading,
+      adminUsers.labels,
+      adminUsers.rowActions,
+      adminUsers.tabFilter,
+      adminUsers.tabs,
+      tablePage.advancedFilters,
+      tablePage.isError,
+      tablePage.isSourceEmpty,
+      tablePage.onSearchChange,
+      tablePage.refetch,
+      tablePage.serverPagination,
+      tablePage.tableSort.columnSortMapping,
+      tablePage.tableSort.onSortingChange
+    ]
+  );
+
   return {
-    adminUsers,
-    advancedFilters: tablePage.advancedFilters,
-    onSearchChange: tablePage.onSearchChange,
-    isSourceEmpty: tablePage.isSourceEmpty,
-    isError: tablePage.isError,
-    onRetry: tablePage.refetch,
-    tableSort: tablePage.tableSort,
-    serverPagination: tablePage.serverPagination,
+    dataTablePageProps,
     managePlanDialog: {
       user: managePlanUser,
-      isOpen: !!managePlanUser,
+      isOpen: managePlanUser !== null,
       closeDialog: closeManagePlan
-    },
-    impersonateDialog: {
-      isProcessing: impersonatingUserId !== null
     },
     createAdminUserDialog
   };

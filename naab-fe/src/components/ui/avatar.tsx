@@ -1,9 +1,8 @@
-import type * as React from 'react';
+import type { ComponentProps, CSSProperties } from 'react';
 import {
   memo,
   useEffect,
   useLayoutEffect,
-  useMemo,
   useRef,
   useState
 } from 'react';
@@ -23,18 +22,10 @@ const AVATAR_COLOR = 'bg-primary !text-primary-foreground';
 const AVATAR_COLOR_SOFT = 'bg-primary/10 !text-primary ring-1 ring-primary/20';
 const AVATAR_IMAGE_FALLBACK_DELAY_MS = 200;
 
-function getAvatarColorFromName(_name: string): string {
-  return AVATAR_COLOR;
-}
-
-function getAvatarColorSoftFromName(_name: string): string {
-  return AVATAR_COLOR_SOFT;
-}
-
 export function getInitialsFromName(name: string): string {
-  if (!name || name.trim() === '') return '?';
+  const trimmed = name.trim();
 
-  return name.trim()[0].toUpperCase();
+  return trimmed ? trimmed[0].toUpperCase() : '?';
 }
 
 const avatarVariants = cva(
@@ -78,7 +69,7 @@ const avatarFallbackTextVariants = cva('font-medium', {
 
 interface AvatarProps
   extends
-    React.ComponentProps<typeof AvatarPrimitive.Root>,
+    ComponentProps<typeof AvatarPrimitive.Root>,
     VariantProps<typeof avatarVariants> {}
 
 function Avatar(props: AvatarProps) {
@@ -93,9 +84,7 @@ function Avatar(props: AvatarProps) {
   );
 }
 
-function AvatarImage(
-  props: React.ComponentProps<typeof AvatarPrimitive.Image>
-) {
+function AvatarImage(props: ComponentProps<typeof AvatarPrimitive.Image>) {
   const { className, onLoadingStatusChange, src, ...rest } = props;
   const resolvedSrc = useCachedImageSrc(src, {
     keepPreviousWhileLoading: true
@@ -113,7 +102,6 @@ function AvatarImage(
         if (status === 'loaded') {
           markImageSrcLoaded(src ?? resolvedSrc);
         }
-
         onLoadingStatusChange?.(status);
       }}
       {...rest}
@@ -123,7 +111,7 @@ function AvatarImage(
 
 interface AvatarFallbackProps
   extends
-    React.ComponentProps<typeof AvatarPrimitive.Fallback>,
+    ComponentProps<typeof AvatarPrimitive.Fallback>,
     VariantProps<typeof avatarFallbackTextVariants> {
   colorClassName?: string;
   importantColor?: string;
@@ -168,75 +156,41 @@ interface UserAvatarProps extends VariantProps<typeof avatarVariants> {
   imageUrl?: string | null;
   className?: string;
   fallbackClassName?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
   color?: string | null;
   showSkeletonWhileImageLoading?: boolean;
-
   variant?: 'default' | 'soft';
 }
 
-type AvatarImageLoadingStatus = 'idle' | 'loading' | 'loaded' | 'error';
+type ImageStatus = 'idle' | 'loading' | 'loaded' | 'error';
 
-function resolveAvatarForeground(
-  backgroundColor: string | undefined
-): string | undefined {
-  if (!backgroundColor) return undefined;
+function getImageStatus(imageUrl?: string | null): ImageStatus {
+  if (!imageUrl) {
+    return 'error';
+  }
 
-  return getContrastForeground(backgroundColor);
-}
-
-function resolveAvatarBackgroundColor(
-  color: string | null | undefined
-): string | undefined {
-  const trimmed = color?.trim();
-
-  return trimmed ? trimmed : undefined;
+  return isImageSrcCached(imageUrl) ? 'loaded' : 'idle';
 }
 
 const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
-  const initials = getInitialsFromName(props.name);
-  const avatarStateKey = props.imageUrl ?? 'no-image';
   const variant = props.variant ?? 'default';
-  const [imageLoadingStatus, setImageLoadingStatus] =
-    useState<AvatarImageLoadingStatus>(() => {
-      if (!props.imageUrl) return 'error';
-
-      return isImageSrcCached(props.imageUrl) ? 'loaded' : 'idle';
-    });
-  const colorClassName =
-    variant === 'soft'
-      ? getAvatarColorSoftFromName(props.name)
-      : getAvatarColorFromName(props.name);
-  const customBg =
-    resolveAvatarBackgroundColor(props.color) ?? props.style?.backgroundColor;
-  const dynamicForeground = resolveAvatarForeground(customBg);
-
-  const avatarStyle = useMemo(() => {
-    if (!customBg) return props.style;
-
-    return {
-      ...props.style,
-      backgroundColor: customBg
-    };
-  }, [props.style, customBg]);
-
-  const fallbackStyle = useMemo(() => {
-    if (!dynamicForeground) return avatarStyle;
-
-    return {
-      ...avatarStyle,
-      color: dynamicForeground
-    };
-  }, [avatarStyle, dynamicForeground]);
+  const colorClassName = variant === 'soft' ? AVATAR_COLOR_SOFT : AVATAR_COLOR;
+  const customBg = props.color?.trim() || props.style?.backgroundColor;
+  const dynamicForeground = customBg
+    ? getContrastForeground(customBg)
+    : undefined;
+  const avatarStyle = customBg
+    ? { ...props.style, backgroundColor: customBg }
+    : props.style;
+  const fallbackStyle = dynamicForeground
+    ? { ...avatarStyle, color: dynamicForeground }
+    : avatarStyle;
+  const [imageLoadingStatus, setImageLoadingStatus] = useState<ImageStatus>(
+    () => getImageStatus(props.imageUrl)
+  );
 
   useEffect(() => {
-    if (!props.imageUrl) {
-      setImageLoadingStatus('error');
-    } else {
-      setImageLoadingStatus(
-        isImageSrcCached(props.imageUrl) ? 'loaded' : 'idle'
-      );
-    }
+    setImageLoadingStatus(getImageStatus(props.imageUrl));
   }, [props.imageUrl]);
 
   const shouldShowImageSkeleton =
@@ -247,7 +201,7 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
 
   return (
     <Avatar
-      key={avatarStateKey}
+      key={props.imageUrl ?? 'no-image'}
       size={props.size}
       className={props.className}
       style={avatarStyle}
@@ -258,9 +212,7 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
           alt={props.name}
           loading="eager"
           decoding="sync"
-          onLoadingStatusChange={(status) => {
-            setImageLoadingStatus(status as AvatarImageLoadingStatus);
-          }}
+          onLoadingStatusChange={setImageLoadingStatus}
         />
       )}
       {shouldShowImageSkeleton ? (
@@ -278,7 +230,7 @@ const UserAvatar = memo(function UserAvatar(props: UserAvatarProps) {
           importantColor={dynamicForeground}
           style={fallbackStyle}
         >
-          {initials}
+          {getInitialsFromName(props.name)}
         </AvatarFallback>
       )}
     </Avatar>

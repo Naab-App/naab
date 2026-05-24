@@ -1,13 +1,10 @@
 import type { Id } from '../../_generated/dataModel';
 import type { MutationCtx } from '../../_generated/server';
-import { now } from '../clinical/common';
+import { listLiveVisitsForPlan } from '../clinical/common';
+import { now } from '../../lib/time';
 import { requireTreatmentPlan } from '../clinical/records';
 import { syncPatientAccess } from '../authz/patientAccess';
-import { recomputeInvoice } from '../billing/recompute';
-import {
-  getInvoiceByTreatmentPlan,
-  hardDeleteInvoice
-} from '../billing/invoices';
+import { hardDeleteInvoice } from '../billing/invoices';
 import { cascadeDeleteVisit } from './visits';
 
 export async function cascadeDeleteTreatmentPlan(
@@ -17,14 +14,8 @@ export async function cascadeDeleteTreatmentPlan(
   userId: Id<'users'>
 ) {
   const plan = await requireTreatmentPlan(ctx, clinicId, treatmentPlanId);
-  const visits = await ctx.db
-    .query('visits')
-    .withIndex('by_treatment_plan', (q) => q.eq('treatmentPlanId', plan._id))
-    .collect();
-  for (const visit of visits) {
-    if (visit.deletedAt === undefined) {
-      await cascadeDeleteVisit(ctx, clinicId, visit._id, userId);
-    }
+  for (const visit of await listLiveVisitsForPlan(ctx, plan._id)) {
+    await cascadeDeleteVisit(ctx, clinicId, visit._id, userId);
   }
 
   await ctx.db.patch(plan._id, {
@@ -33,9 +24,11 @@ export async function cascadeDeleteTreatmentPlan(
   });
   await syncPatientAccess(ctx, clinicId, plan.patientId, [plan.dentistId]);
 
-  const invoice = await getInvoiceByTreatmentPlan(ctx, plan._id);
-  if (invoice) {
-    await recomputeInvoice(ctx, clinicId, invoice._id, userId);
+  const invoices = await ctx.db
+    .query('invoices')
+    .withIndex('by_treatment_plan', (q) => q.eq('treatmentPlanId', plan._id))
+    .collect();
+  for (const invoice of invoices) {
     await hardDeleteInvoice(ctx, invoice._id);
   }
 }

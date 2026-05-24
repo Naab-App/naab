@@ -232,7 +232,6 @@ export function PaymentPDF(props: PaymentPDFProps) {
   const currencyProps = {
     language: data.language,
     isRtl,
-    rtlClusterJustify: 'start' as const,
     textDirection: td
   };
   const summaryRows = [

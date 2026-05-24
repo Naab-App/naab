@@ -1,5 +1,4 @@
-import * as React from 'react';
-import type { ReactNode } from 'react';
+import { createElement, isValidElement, type ReactNode } from 'react';
 import type { Icon, IconProps } from '@phosphor-icons/react';
 import type { ButtonProps } from '@/components/ui/button';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -30,15 +29,21 @@ const DEFAULT_ICON_PROPS: IconProps = {
   className: 'size-5 shrink-0'
 };
 
+const SUCCESS_DISABLED_BORDER =
+  'border-transparent hover:border-transparent active:border-transparent';
+
+const DISABLED_TOOLTIP_TRIGGER_CLASS =
+  'cursor-not-allowed pointer-events-auto';
+
 function renderIcon(icon: Icon | ReactNode, iconProps?: Partial<IconProps>) {
-  if (icon === null || icon === undefined) {
+  if (icon == null) {
     return icon;
   }
-  if (React.isValidElement(icon)) {
+  if (isValidElement(icon)) {
     return icon;
   }
   if (typeof icon === 'function' || typeof icon === 'object') {
-    return React.createElement(icon as Icon, {
+    return createElement(icon as Icon, {
       ...DEFAULT_ICON_PROPS,
       ...iconProps,
       className: cn(DEFAULT_ICON_PROPS.className, iconProps?.className)
@@ -48,124 +53,66 @@ function renderIcon(icon: Icon | ReactNode, iconProps?: Partial<IconProps>) {
   return icon;
 }
 
-interface DisabledReasonTooltipProps {
-  children: ReactNode;
-  className?: string;
-  reason: ReactNode;
-}
+export function LimitedButton(props: LimitedButtonProps) {
+  const showDisabledReason = Boolean(props.disabled && props.disabledReason);
 
-function DisabledReasonTooltip(props: DisabledReasonTooltipProps) {
-  return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger
-          className={cn(
-            'cursor-not-allowed pointer-events-auto',
-            props.className
-          )}
-        >
-          {props.children}
-        </TooltipTrigger>
-        <TooltipContent variant="error" className="max-w-xs">
-          {props.reason}
-        </TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
-  );
-}
-
-function LimitedRegularButton(props: LimitedRegularButtonProps) {
-  const {
-    kind: _kind,
-    disabledReason,
-    disabled,
-    className,
-    children,
-    ...buttonProps
-  } = props;
-  const isDisabledWithReason = disabled && !!disabledReason;
-  if (isDisabledWithReason) {
-    return (
-      <DisabledReasonTooltip
-        reason={disabledReason}
-        className={cn(
-          buttonVariants({
+  if (showDisabledReason) {
+    const isIcon = props.kind === 'icon';
+    const shellClassName = cn(
+      isIcon
+        ? iconButtonVariants({
+            variant: props.variant,
+            size: props.size,
+            roundness: props.roundness,
+            disabled: true
+          })
+        : buttonVariants({
             variant: props.variant,
             size: props.size,
             layout: props.layout,
             roundness: props.roundness,
             disabled: true
           }),
-          props.variant === 'success' &&
-            'border-transparent hover:border-transparent active:border-transparent',
-          className
-        )}
-      >
-        {children}
-      </DisabledReasonTooltip>
+      props.variant === 'success' && SUCCESS_DISABLED_BORDER,
+      props.className
     );
-  }
-
-  return (
-    <Button disabled={disabled} className={className} {...buttonProps}>
-      {children}
-    </Button>
-  );
-}
-
-function LimitedIconButton(props: LimitedIconButtonProps) {
-  const {
-    kind: _kind,
-    disabledReason,
-    disabled,
-    className,
-    children,
-    icon,
-    iconProps,
-    ...iconButtonProps
-  } = props;
-  const isDisabledWithReason = disabled && !!disabledReason;
-  if (isDisabledWithReason) {
-    const iconContent =
-      icon !== undefined ? renderIcon(icon, iconProps) : (children ?? null);
+    const content = isIcon
+      ? props.icon != null
+        ? renderIcon(props.icon, props.iconProps)
+        : (props.children ?? null)
+      : props.children;
 
     return (
-      <DisabledReasonTooltip
-        reason={disabledReason}
-        className={cn(
-          iconButtonVariants({
-            variant: props.variant,
-            size: props.size,
-            roundness: props.roundness,
-            disabled: true
-          }),
-          props.variant === 'success' &&
-            'border-transparent hover:border-transparent active:border-transparent',
-          className
-        )}
-      >
-        {iconContent}
-      </DisabledReasonTooltip>
+      <TooltipProvider>
+        <Tooltip>
+          <TooltipTrigger
+            className={cn(DISABLED_TOOLTIP_TRIGGER_CLASS, shellClassName)}
+          >
+            {content}
+          </TooltipTrigger>
+          <TooltipContent variant="error" className="max-w-xs">
+            {props.disabledReason}
+          </TooltipContent>
+        </Tooltip>
+      </TooltipProvider>
     );
   }
 
-  return (
-    <IconButton
-      disabled={disabled}
-      className={className}
-      icon={icon}
-      iconProps={iconProps}
-      {...iconButtonProps}
-    >
-      {children}
-    </IconButton>
-  );
-}
-
-export function LimitedButton(props: LimitedButtonProps) {
   if (props.kind === 'icon') {
-    return <LimitedIconButton {...props} />;
+    const {
+      kind: _kind,
+      disabledReason: _disabledReason,
+      ...iconButtonProps
+    } = props;
+
+    return <IconButton {...iconButtonProps} />;
   }
 
-  return <LimitedRegularButton {...props} />;
+  const {
+    kind: _kind,
+    disabledReason: _disabledReason,
+    ...buttonProps
+  } = props;
+
+  return <Button {...buttonProps} />;
 }

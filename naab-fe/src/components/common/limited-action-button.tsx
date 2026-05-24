@@ -22,58 +22,46 @@ export function LimitedActionButton(props: LimitedActionButtonProps) {
   const { isMobile } = useBreakpoint();
   const mouseImmediatePress = useMouseImmediatePress();
   const isDisabledWithReason = Boolean(disabled && disabledReason);
+  const pressHandlers = isDisabledWithReason
+    ? {}
+    : mouseImmediatePress.bindPress(onClick);
 
   if (isMobile) {
-    const mobileActionPress = isDisabledWithReason
-      ? {}
-      : mouseImmediatePress.bindPress(onClick);
-
     return (
       <LimitedButton
-        {...mobileActionPress}
+        {...pressHandlers}
         kind="icon"
         disabled={isDisabledWithReason}
         disabledReason={isDisabledWithReason ? disabledReason : undefined}
         variant="primary"
         size="iconMd"
         icon={Icon ?? null}
-        iconProps={{
-          weight: 'regular',
-          className: isDisabledWithReason ? 'size-4.5 md:size-5' : 'size-4.5'
-        }}
+        iconProps={{ weight: 'regular', className: 'size-4.5' }}
         tooltip={isDisabledWithReason ? undefined : label}
         loading={isDisabledWithReason ? undefined : loading}
       />
     );
   }
 
-  if (isDisabledWithReason) {
-    return (
-      <LimitedButton
-        disabled
-        disabledReason={disabledReason}
-        variant="primary"
-        size="lgTall"
-        className={DESKTOP_ACTION_BUTTON_CLASS}
-      >
-        {Icon && <Icon weight="regular" className="size-4.5 md:size-5" />}
-        <TruncateText className="text-inherit">{label}</TruncateText>
-      </LimitedButton>
-    );
-  }
-
-  const desktopActionPress = mouseImmediatePress.bindPress(onClick);
-
   return (
     <LimitedButton
-      {...desktopActionPress}
+      {...pressHandlers}
       variant="primary"
       size="lgTall"
       className={DESKTOP_ACTION_BUTTON_CLASS}
-      prefixIcon={Icon}
-      prefixIconProps={{ weight: 'regular', className: 'size-5' }}
-      loading={loading}
+      disabled={isDisabledWithReason}
+      disabledReason={isDisabledWithReason ? disabledReason : undefined}
+      prefixIcon={isDisabledWithReason ? undefined : Icon}
+      prefixIconProps={
+        isDisabledWithReason
+          ? undefined
+          : { weight: 'regular', className: 'size-5' }
+      }
+      loading={isDisabledWithReason ? undefined : loading}
     >
+      {isDisabledWithReason && Icon && (
+        <Icon weight="regular" className="size-4.5 md:size-5" />
+      )}
       <TruncateText className="text-inherit">{label}</TruncateText>
     </LimitedButton>
   );

@@ -1,27 +1,58 @@
 import type { TFunction } from 'i18next';
 import z from 'zod';
 
-const STOCK = {
-  NAME_MIN_LENGTH: 1,
-  NAME_MAX_LENGTH: 255,
-  DESCRIPTION_MAX_LENGTH: 2000
-} as const;
+const MAX_AMOUNT = 99_999;
+const NAME_MAX_LENGTH = 255;
+const DESCRIPTION_MAX_LENGTH = 2000;
+
+function requiredNonNegativeNumber(
+  messages: { required: string; min: string; max: string }
+) {
+  return z
+    .number({ message: messages.required })
+    .min(0, { message: messages.min })
+    .max(MAX_AMOUNT, { message: messages.max })
+    .nullable()
+    .refine((val): val is number => val !== null, {
+      message: messages.required
+    });
+}
+
+function requiredNonNegativeInt(
+  messages: { required: string; min: string; max: string }
+) {
+  return z
+    .number({ message: messages.required })
+    .int({ message: messages.max })
+    .min(0, { message: messages.min })
+    .max(MAX_AMOUNT, { message: messages.max })
+    .nullable()
+    .refine((val): val is number => val !== null, {
+      message: messages.required
+    });
+}
+
+function optionalNonNegativeInt(messages: { min: string; max: string }) {
+  return z
+    .number()
+    .int({ message: messages.max })
+    .min(0, { message: messages.min })
+    .max(MAX_AMOUNT, { message: messages.max })
+    .nullable();
+}
 
 export function createStockFormSchema(t: TFunction) {
+  const maxAmountMessage = t('common.validation.numberExceededMax');
+  const minZeroMessage = t('stock.form.validation.minZero');
+
   return z.object({
     name: z
       .string()
-      .transform((val) => val.trim())
-      .pipe(
-        z
-          .string()
-          .min(STOCK.NAME_MIN_LENGTH, {
-            message: t('stock.form.validation.nameRequired')
-          })
-          .max(STOCK.NAME_MAX_LENGTH, {
-            message: t('stock.form.validation.nameMax')
-          })
-      ),
+      .trim()
+      .min(1, { message: t('stock.form.validation.nameRequired') })
+      .max(NAME_MAX_LENGTH, {
+        message: t('stock.form.validation.nameMax')
+      }),
     imageUrl: z.union([
       z.literal(''),
       z
@@ -33,37 +64,26 @@ export function createStockFormSchema(t: TFunction) {
     description: z
       .string()
       .trim()
-      .max(STOCK.DESCRIPTION_MAX_LENGTH, {
+      .max(DESCRIPTION_MAX_LENGTH, {
         message: t('stock.form.validation.descriptionMax')
       }),
-    assetValue: z
-      .number({ message: t('stock.form.validation.priceRequired') })
-      .max(99999, { message: t('common.validation.numberExceededMax') })
-      .nullable()
-      .refine((val) => val !== null, {
-        message: t('stock.form.validation.priceRequired')
-      })
-      .refine((val) => val === null || (val >= 0 && Number.isFinite(val)), {
-        message: t('stock.form.validation.minZero')
-      }),
-    lowStockThreshold: z
-      .number({ message: t('stock.form.validation.lowStockThresholdRequired') })
-      .int({ message: t('common.validation.numberExceededMax') })
-      .min(0, { message: t('stock.form.validation.minZero') })
-      .max(99999, { message: t('common.validation.numberExceededMax') })
-      .nullable()
-      .refine((val) => val !== null, {
-        message: t('stock.form.validation.lowStockThresholdRequired')
-      }),
+    assetValue: requiredNonNegativeNumber({
+      required: t('stock.form.validation.priceRequired'),
+      min: minZeroMessage,
+      max: maxAmountMessage
+    }),
+    lowStockThreshold: requiredNonNegativeInt({
+      required: t('stock.form.validation.lowStockThresholdRequired'),
+      min: minZeroMessage,
+      max: maxAmountMessage
+    }),
     branchStocks: z.array(
       z.object({
         branchId: z.string().uuid(),
-        quantity: z
-          .number()
-          .int({ message: t('common.validation.numberExceededMax') })
-          .min(0, { message: t('stock.form.validation.minZero') })
-          .max(99999, { message: t('common.validation.numberExceededMax') })
-          .nullable()
+        quantity: optionalNonNegativeInt({
+          min: minZeroMessage,
+          max: maxAmountMessage
+        })
       })
     )
   });

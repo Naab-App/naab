@@ -56,27 +56,6 @@ async function loadAuthenticatedUser(
   return { userId, currentUser: liftedUser };
 }
 
-async function loadActiveClinicMembership(
-  ctx: AuthableCtx,
-  userId: Id<"users">,
-  currentUser: Doc<"users">,
-) {
-  const clinicId = currentUser.activeClinicId;
-  if (!clinicId) {
-    throw new AppError(ERROR_CODES.CLINIC_NOT_FOUND);
-  }
-
-  const memberCtx = await loadMemberContext(ctx, userId, clinicId);
-  if (!memberCtx) {
-    throw new AppError(ERROR_CODES.NOT_A_CLINIC_MEMBER);
-  }
-
-  return {
-    clinicId,
-    memberCtx,
-  };
-}
-
 async function loadClinicMembership(
   ctx: AuthableCtx,
   clinicId: Id<"clinics"> | undefined,
@@ -103,86 +82,49 @@ async function loadClinicMembership(
   };
 }
 
+async function authedInput(ctx: AuthableCtx) {
+  const authed = await loadAuthenticatedUser(ctx);
+  return { ctx: authed, args: {} };
+}
+
+async function clinicInput(ctx: AuthableCtx, clinicId?: Id<"clinics">) {
+  const clinic = await loadClinicMembership(ctx, clinicId);
+  return {
+    ctx: { ...clinic.authed, clinicId: clinic.clinicId, ...clinic.memberCtx },
+    args: {},
+  };
+}
+
+const optionalClinicIdArgs = { clinicId: v.optional(v.id("clinics")) };
+
 export const authedQuery = customQuery(query, {
   args: {},
-  input: async (ctx) => {
-    const authed = await loadAuthenticatedUser(ctx);
-    return { ctx: authed, args: {} };
-  },
+  input: authedInput,
 });
 
 export const authedMutation = customMutation(mutation, {
   args: {},
-  input: async (ctx) => {
-    const authed = await loadAuthenticatedUser(ctx);
-    return { ctx: authed, args: {} };
-  },
+  input: authedInput,
 });
 
 export const activeClinicQuery = customQuery(query, {
   args: {},
-  input: async (ctx) => {
-    const authed = await loadAuthenticatedUser(ctx);
-    const activeClinic = await loadActiveClinicMembership(
-      ctx,
-      authed.userId,
-      authed.currentUser,
-    );
-
-    return {
-      ctx: {
-        ...authed,
-        clinicId: activeClinic.clinicId,
-        ...activeClinic.memberCtx,
-      },
-      args: {},
-    };
-  },
+  input: (ctx) => clinicInput(ctx),
 });
 
 export const activeClinicMutation = customMutation(mutation, {
   args: {},
-  input: async (ctx) => {
-    const authed = await loadAuthenticatedUser(ctx);
-    const activeClinic = await loadActiveClinicMembership(
-      ctx,
-      authed.userId,
-      authed.currentUser,
-    );
-
-    return {
-      ctx: {
-        ...authed,
-        clinicId: activeClinic.clinicId,
-        ...activeClinic.memberCtx,
-      },
-      args: {},
-    };
-  },
+  input: (ctx) => clinicInput(ctx),
 });
 
 export const clinicQuery = customQuery(query, {
-  args: { clinicId: v.optional(v.id("clinics")) },
-  input: async (ctx, { clinicId }) => {
-    const clinic = await loadClinicMembership(ctx, clinicId);
-
-    return {
-      ctx: { ...clinic.authed, clinicId: clinic.clinicId, ...clinic.memberCtx },
-      args: {},
-    };
-  },
+  args: optionalClinicIdArgs,
+  input: (ctx, { clinicId }) => clinicInput(ctx, clinicId),
 });
 
 export const clinicMutation = customMutation(mutation, {
-  args: { clinicId: v.optional(v.id("clinics")) },
-  input: async (ctx, { clinicId }) => {
-    const clinic = await loadClinicMembership(ctx, clinicId);
-
-    return {
-      ctx: { ...clinic.authed, clinicId: clinic.clinicId, ...clinic.memberCtx },
-      args: {},
-    };
-  },
+  args: optionalClinicIdArgs,
+  input: (ctx, { clinicId }) => clinicInput(ctx, clinicId),
 });
 
 export type AuthedQueryCtx = InferCustomCtx<typeof authedQuery>;

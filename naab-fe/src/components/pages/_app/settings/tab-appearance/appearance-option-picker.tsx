@@ -8,7 +8,8 @@ import {
   SelectValue
 } from '@/components/ui/select';
 import { Tabs, TabsList, TabsTab } from '@/components/ui/tabs';
-import { useBreakpoint } from '@/hooks/common/breakpoint';
+import { useAppearanceOptionPicker } from '@/hooks/pages/_app/settings/tab-appearance/appearance-option-picker';
+import { cn } from '@/utils/common/cn';
 
 interface AppearanceOptionPickerProps {
   value: string;
@@ -18,14 +19,37 @@ interface AppearanceOptionPickerProps {
   animatedTabs?: boolean;
 }
 
-export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
-  const { isBelow } = useBreakpoint();
-  const showAsDropdown = isBelow('lg');
-  const selectedOption = props.options.find(
-    (option) => option.value === props.value
-  );
+interface AppearanceOptionLabelProps {
+  option: AppearancePickerOption;
+  iconRowClassName?: string;
+}
 
-  if (showAsDropdown) {
+function AppearanceOptionLabel(props: AppearanceOptionLabelProps) {
+  if (props.option.icon) {
+    return (
+      <span
+        className={cn(
+          'flex min-w-0 items-center gap-2 [&_svg]:size-4 [&_svg]:shrink-0',
+          props.iconRowClassName
+        )}
+      >
+        {props.option.icon}
+        <TruncateText className="min-w-0 text-inherit">
+          {props.option.label}
+        </TruncateText>
+      </span>
+    );
+  }
+
+  return (
+    <TruncateText className="text-inherit">{props.option.label}</TruncateText>
+  );
+}
+
+export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
+  const appearanceOptionPicker = useAppearanceOptionPicker(props);
+
+  if (appearanceOptionPicker.showAsDropdown) {
     return (
       <Select
         value={props.value}
@@ -33,9 +57,9 @@ export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
         disabled={props.disabled}
       >
         <SelectTrigger className="min-w-28 lg:min-w-36 h-8 lg:h-10 text-xs lg:text-sm">
-          {selectedOption?.icon ? (
+          {appearanceOptionPicker.selectedOption?.icon ? (
             <span className="flex min-w-0 flex-1 items-center gap-2 [&_svg]:size-4 [&_svg]:shrink-0">
-              {selectedOption.icon}
+              {appearanceOptionPicker.selectedOption.icon}
               <SelectValue />
             </span>
           ) : (
@@ -49,18 +73,7 @@ export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
               value={option.value}
               itemLabel={option.label}
             >
-              {option.icon ? (
-                <span className="flex min-w-0 items-center gap-2">
-                  {option.icon}
-                  <TruncateText className="min-w-0 text-inherit">
-                    {option.label}
-                  </TruncateText>
-                </span>
-              ) : (
-                <TruncateText className="text-inherit">
-                  {option.label}
-                </TruncateText>
-              )}
+              <AppearanceOptionLabel option={option} />
             </SelectItem>
           ))}
         </SelectContent>
@@ -68,14 +81,8 @@ export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
     );
   }
 
-  const handleTabChange = (value: string | number | null) => {
-    if (value) {
-      props.onValueChange(String(value));
-    }
-  };
-
   return (
-    <Tabs value={props.value} onValueChange={handleTabChange}>
+    <Tabs value={props.value} onValueChange={appearanceOptionPicker.handleTabChange}>
       <TabsList animated={props.animatedTabs}>
         {props.options.map((option) => (
           <TabsTab
@@ -83,10 +90,7 @@ export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
             value={option.value}
             disabled={props.disabled}
           >
-            {option.icon}
-            <TruncateText className="min-w-0 text-inherit">
-              {option.label}
-            </TruncateText>
+            <AppearanceOptionLabel option={option} />
           </TabsTab>
         ))}
       </TabsList>

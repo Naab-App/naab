@@ -16,14 +16,12 @@ interface FloatingPickerPositionParams {
   fallbackTopOffset?: number;
 }
 
-const DEFAULT_GAP = 8;
-const DEFAULT_EDGE_PADDING = 24;
-const DEFAULT_FALLBACK_TOP_OFFSET = 200;
-
-function isFloatingPickerDirection(
+function parseDirection(
   value: string | null | undefined
-): value is FloatingPickerDirection {
-  return value === 'ltr' || value === 'rtl';
+): FloatingPickerDirection | null {
+  if (value === 'ltr' || value === 'rtl') return value;
+
+  return null;
 }
 
 function clampToViewport(value: number, min: number, max: number) {
@@ -36,19 +34,14 @@ export function resolveFloatingPickerDirection(
 ): FloatingPickerDirection {
   if (typeof window === 'undefined') return fallbackDirection;
 
-  if (triggerElement) {
-    const nearestDir = triggerElement.closest('[dir]')?.getAttribute('dir');
-    if (isFloatingPickerDirection(nearestDir)) return nearestDir;
-
-    const computedDirection = window.getComputedStyle(triggerElement).direction;
-    if (isFloatingPickerDirection(computedDirection)) return computedDirection;
-  }
-
-  const documentDir = document.documentElement.getAttribute('dir');
-
-  return isFloatingPickerDirection(documentDir)
-    ? documentDir
-    : fallbackDirection;
+  return (
+    parseDirection(triggerElement?.closest('[dir]')?.getAttribute('dir')) ??
+    (triggerElement
+      ? parseDirection(window.getComputedStyle(triggerElement).direction)
+      : null) ??
+    parseDirection(document.documentElement.getAttribute('dir')) ??
+    fallbackDirection
+  );
 }
 
 export function getFloatingPickerPosition(
@@ -60,17 +53,19 @@ export function getFloatingPickerPosition(
     triggerElement,
     pickerHeight,
     pickerWidth,
-    gap = DEFAULT_GAP,
-    edgePadding = DEFAULT_EDGE_PADDING,
-    fallbackTopOffset = DEFAULT_FALLBACK_TOP_OFFSET
+    gap = 8,
+    edgePadding = 24,
+    fallbackTopOffset = 200
   } = params;
+
+  const maxTop = window.innerHeight - pickerHeight - edgePadding;
 
   if (!triggerElement) {
     return {
       top: clampToViewport(
         window.innerHeight / 2 - fallbackTopOffset,
         edgePadding,
-        window.innerHeight - pickerHeight - edgePadding
+        maxTop
       ),
       left: window.innerWidth / 2,
       transformX: 'center'
@@ -78,43 +73,37 @@ export function getFloatingPickerPosition(
   }
 
   const triggerRect = triggerElement.getBoundingClientRect();
-  const spaceAbove = triggerRect.top;
-  const spaceBelow = window.innerHeight - triggerRect.bottom;
   const triggerCenter = triggerRect.left + triggerRect.width / 2;
-  const halfPickerWidth = pickerWidth / 2;
-  const spaceLeft = triggerCenter;
-  const spaceRight = window.innerWidth - triggerCenter;
+  const minHorizontal = pickerWidth / 2 + edgePadding;
 
   let left = triggerCenter;
   let transformX: FloatingPickerPosition['transformX'] = 'center';
 
-  if (spaceLeft < halfPickerWidth + edgePadding) {
+  if (triggerCenter < minHorizontal) {
     left = edgePadding;
     transformX = 'left';
-  } else if (spaceRight < halfPickerWidth + edgePadding) {
+  } else if (window.innerWidth - triggerCenter < minHorizontal) {
     left = window.innerWidth - edgePadding;
     transformX = 'right';
   }
+
+  const spaceAbove = triggerRect.top;
+  const spaceBelow = window.innerHeight - triggerRect.bottom;
+  const horizontal = { left, transformX };
 
   if (spaceAbove >= pickerHeight + gap || spaceAbove > spaceBelow) {
     return {
       bottom: clampToViewport(
         window.innerHeight - triggerRect.top + gap,
         edgePadding,
-        window.innerHeight - pickerHeight - edgePadding
+        maxTop
       ),
-      left,
-      transformX
+      ...horizontal
     };
   }
 
   return {
-    top: clampToViewport(
-      triggerRect.bottom + gap,
-      edgePadding,
-      window.innerHeight - pickerHeight - edgePadding
-    ),
-    left,
-    transformX
+    top: clampToViewport(triggerRect.bottom + gap, edgePadding, maxTop),
+    ...horizontal
   };
 }

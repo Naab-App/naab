@@ -6,6 +6,8 @@ import type {
 import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import type { VisitResponse } from '@/lib/convex/data/visits';
 import type { VisitStockItem } from '@/hooks/pages/_app/patient-detail/tab-teeth-diagram';
+import type { SidebarListItem } from '@/hooks/pages/_app/patient-detail/sidebar-visits/types';
+import { areArraysEqual } from '@/utils/common/arrays';
 
 const VISIT_SCROLL_TOP_OFFSET_PX = 12;
 const VISIT_SCROLL_BOTTOM_OFFSET_PX = 112;
@@ -16,30 +18,97 @@ function areVisitStockItemsEqual(
   left: VisitStockItem[],
   right: VisitStockItem[]
 ): boolean {
-  if (left === right) {
-    return true;
-  }
-
-  if (left.length !== right.length) {
-    return false;
-  }
-
-  return left.every((leftItem, index) => {
-    const rightItem = right[index];
-
-    if (!rightItem) {
-      return false;
-    }
-
-    return (
+  return areArraysEqual(
+    left,
+    right,
+    (leftItem, rightItem) =>
       leftItem.id === rightItem.id &&
       leftItem.stockItemId === rightItem.stockItemId &&
       leftItem.name === rightItem.name &&
       (leftItem.imageUrl ?? null) === (rightItem.imageUrl ?? null) &&
       leftItem.quantity === rightItem.quantity &&
       (leftItem.maxQuantity ?? null) === (rightItem.maxQuantity ?? null)
-    );
-  });
+  );
+}
+
+function buildVisitIndex(sidebarListItems: SidebarListItem[]) {
+  const visitById = new Map<string, VisitResponse>();
+  const activeVisitIds = new Set<string>();
+
+  for (const item of sidebarListItems) {
+    if (item.type === 'visit') {
+      visitById.set(item.visit.id, item.visit);
+      activeVisitIds.add(item.visit.id);
+
+      continue;
+    }
+
+    for (const visit of item.visits) {
+      visitById.set(visit.id, visit);
+      activeVisitIds.add(visit.id);
+    }
+  }
+
+  return { visitById, activeVisitIds };
+}
+
+function alignVisitInListContainer(
+  container: HTMLDivElement,
+  element: HTMLElement
+): boolean {
+  const containerRect = container.getBoundingClientRect();
+  const elementRect = element.getBoundingClientRect();
+  const currentScrollTop = container.scrollTop;
+  const visitTop = elementRect.top - containerRect.top + currentScrollTop;
+  const visitBottom =
+    elementRect.bottom - containerRect.top + currentScrollTop;
+  const minVisibleTop = currentScrollTop + VISIT_SCROLL_TOP_OFFSET_PX;
+  const maxVisibleBottom =
+    currentScrollTop +
+    container.clientHeight -
+    VISIT_SCROLL_BOTTOM_OFFSET_PX;
+  let nextScrollTop = currentScrollTop;
+
+  if (visitTop < minVisibleTop) {
+    nextScrollTop = visitTop - VISIT_SCROLL_TOP_OFFSET_PX;
+  } else if (visitBottom > maxVisibleBottom) {
+    nextScrollTop =
+      visitBottom - container.clientHeight + VISIT_SCROLL_BOTTOM_OFFSET_PX;
+  }
+
+  const maxScrollTop = Math.max(
+    0,
+    container.scrollHeight - container.clientHeight
+  );
+  const clampedScrollTop = Math.max(0, Math.min(maxScrollTop, nextScrollTop));
+
+  if (
+    Math.abs(clampedScrollTop - currentScrollTop) <= VISIT_SCROLL_EPSILON_PX
+  ) {
+    return true;
+  }
+
+  container.scrollTop = clampedScrollTop;
+
+  return true;
+}
+
+function pruneStableVisitCaches(
+  activeVisitIds: ReadonlySet<string>,
+  stableVisitStockItems: Map<string, VisitStockItem[]>,
+  stableVisitCardActions: Map<string, StableVisitCardActions>
+) {
+  for (const visitId of stableVisitStockItems.keys()) {
+    if (!activeVisitIds.has(visitId)) {
+      stableVisitStockItems.delete(visitId);
+    }
+  }
+
+  for (const visitId of stableVisitCardActions.keys()) {
+    if (!activeVisitIds.has(visitId)) {
+      stableVisitCardActions.delete(visitId);
+    }
+  }
 }
 
 export function canPayVisitInvoice(visit: {
@@ -68,23 +137,10 @@ export function useVisitsListContent(props: VisitsListContentProps) {
   } = props.sidebarVisits;
 
   const listContainerRef = useRef<HTMLDivElement | null>(null);
-  const visitById = useMemo(() => {
-    const nextVisitById = new Map<string, VisitResponse>();
-
-    for (const item of sidebarListItems) {
-      if (item.type === 'visit') {
-        nextVisitById.set(item.visit.id, item.visit);
-
-        continue;
-      }
-
-      for (const visit of item.visits) {
-        nextVisitById.set(visit.id, visit);
-      }
-    }
-
-    return nextVisitById;
-  }, [sidebarListItems]);
+  const { visitById, activeVisitIds } = useMemo(
+    () => buildVisitIndex(sidebarListItems),
+    [sidebarListItems]
+  );
   const visitByIdRef = useRef(visitById);
   const stockItemsMapRef = useRef(props.stockItemsMap);
   const selectVisitRef = useRef(diagram.selectVisit);
@@ -104,6 +160,14 @@ export function useVisitsListContent(props: VisitsListContentProps) {
   handleRequestDeleteRef.current = handleRequestDelete;
   handlePayInvoiceRef.current = handlePayInvoice;
   createTreatmentPlanFromVisitRef.current = createTreatmentPlanFromVisit;
+
+  useLayoutEffect(() => {
+    pruneStableVisitCaches(
+      activeVisitIds,
+      stableVisitStockItemsRef.current,
+      stableVisitCardActionsRef.current
+    );
+  }, [activeVisitIds]);
 
   const getStableStockItems = useCallback((visitId: string) => {
     const nextStockItems =
@@ -166,44 +230,7 @@ export function useVisitsListContent(props: VisitsListContentProps) {
         return false;
       }
 
-      const containerRect = container.getBoundingClientRect();
-      const elementRect = element.getBoundingClientRect();
-      const currentScrollTop = container.scrollTop;
-      const visitTop = elementRect.top - containerRect.top + currentScrollTop;
-      const visitBottom =
-        elementRect.bottom - containerRect.top + currentScrollTop;
-      const minVisibleTop = currentScrollTop + VISIT_SCROLL_TOP_OFFSET_PX;
-      const maxVisibleBottom =
-        currentScrollTop +
-        container.clientHeight -
-        VISIT_SCROLL_BOTTOM_OFFSET_PX;
-      let nextScrollTop = currentScrollTop;
-
-      if (visitTop < minVisibleTop) {
-        nextScrollTop = visitTop - VISIT_SCROLL_TOP_OFFSET_PX;
-      } else if (visitBottom > maxVisibleBottom) {
-        nextScrollTop =
-          visitBottom - container.clientHeight + VISIT_SCROLL_BOTTOM_OFFSET_PX;
-      }
-
-      const maxScrollTop = Math.max(
-        0,
-        container.scrollHeight - container.clientHeight
-      );
-      const clampedScrollTop = Math.max(
-        0,
-        Math.min(maxScrollTop, nextScrollTop)
-      );
-
-      if (
-        Math.abs(clampedScrollTop - currentScrollTop) <= VISIT_SCROLL_EPSILON_PX
-      ) {
-        return true;
-      }
-
-      container.scrollTop = clampedScrollTop;
-
-      return true;
+      return alignVisitInListContainer(container, element);
     },
     [visitRefs]
   );

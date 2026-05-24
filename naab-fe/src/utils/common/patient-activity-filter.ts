@@ -1,19 +1,14 @@
-import {
-  PATIENT_ACTIVITY_TAB_FILTER_VALUES,
-  type PatientActivityFilter as PatientActivityQueryFilter,
+import type { PatientActivityTabFilter } from '@naab/shared/patient-activity';
+
+export type {
+  PatientActivityTabFilter as PatientActivityFilter,
+  PatientActivityFilter as PatientActivityQueryFilter
+} from '@naab/shared/patient-activity';
+
+export {
   getPatientActivityFilter,
   getPatientActivityReferenceTimestampMs
 } from '@naab/shared/patient-activity';
 
-export const PATIENT_ACTIVITY_FILTER_VALUES =
-  PATIENT_ACTIVITY_TAB_FILTER_VALUES;
-
-export type PatientActivityFilter =
-  (typeof PATIENT_ACTIVITY_FILTER_VALUES)[number];
-
-export type { PatientActivityQueryFilter };
-
 export const DEFAULT_PATIENT_ACTIVITY_FILTER =
-  'all' satisfies PatientActivityFilter;
-
-export { getPatientActivityFilter, getPatientActivityReferenceTimestampMs };
+  'all' satisfies PatientActivityTabFilter;

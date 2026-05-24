@@ -53,7 +53,19 @@ interface DoctorViewColumnsGridProps {
 }
 
 export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
-  const earliestEventHour = props.hours[0] ?? 0;
+  const firstHour = props.hours[0] ?? 0;
+  const columnStride = props.columnWidth * props.columnOffsetMultiplier;
+  const resizeDeltaFor = (
+    mode: 'resize' | 'resize-top',
+    eventId: CalendarEvent['id'] | null,
+    deltaMinutes: number,
+    visibleSegments: CalendarEventRenderSegment[]
+  ) =>
+    props.dragType === mode &&
+    eventId !== null &&
+    visibleSegments.some((segment) => segment.id === eventId)
+      ? deltaMinutes
+      : 0;
 
   return (
     <div
@@ -65,32 +77,9 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
     >
       {props.doctors.map((doctor, doctorIndex) => {
         const doctorId = doctor.id;
-        const allDoctorSegments =
-          props.segmentsByDoctorId.get(doctorId) ?? EMPTY_SEGMENTS;
-        const visibleDoctorSegments =
+        const visibleSegments =
           props.stableVisibleSegmentsByDoctorId.get(doctorId) ?? EMPTY_SEGMENTS;
-        const hasNoVisits = props.doctorsWithNoVisits.has(doctorId);
-        const canCreateColumn = props.canCreateInDoctorColumn(doctorId);
-        const columnOffset =
-          doctorIndex * props.columnWidth * props.columnOffsetMultiplier;
-        const isResizeTarget =
-          props.dragType === 'resize' &&
-          props.resizingEventId !== null &&
-          visibleDoctorSegments.some(
-            (segment) => segment.id === props.resizingEventId
-          );
-        const columnResizeDeltaMinutes = isResizeTarget
-          ? props.resizeDeltaMinutes
-          : 0;
-        const isResizeTopTarget =
-          props.dragType === 'resize-top' &&
-          props.resizingTopEventId !== null &&
-          visibleDoctorSegments.some(
-            (segment) => segment.id === props.resizingTopEventId
-          );
-        const columnResizeTopDeltaMinutes = isResizeTopTarget
-          ? props.resizeTopDeltaMinutes
-          : 0;
+        const laneSelection = props.activeMoveLaneSelection;
 
         return (
           <div
@@ -98,17 +87,19 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
             className="absolute top-0 h-full"
             style={{
               width: `${props.columnWidth}px`,
-              transform: `translateX(${columnOffset}px)`
+              transform: `translateX(${doctorIndex * columnStride}px)`
             }}
           >
             <DoctorColumn
               doctor={doctor}
               hours={props.hours}
-              firstHour={earliestEventHour}
+              firstHour={firstHour}
               totalHeight={props.totalRowsHeight}
-              allSegments={allDoctorSegments}
-              visibleSegments={visibleDoctorSegments}
-              hasNoVisits={hasNoVisits}
+              allSegments={
+                props.segmentsByDoctorId.get(doctorId) ?? EMPTY_SEGMENTS
+              }
+              visibleSegments={visibleSegments}
+              hasNoVisits={props.doctorsWithNoVisits.has(doctorId)}
               workingHours={props.workingHours}
               selectedDayIndex={props.selectedDayIndex}
               selectedDayKey={props.selectedDayWindow?.dayKey ?? ''}
@@ -117,21 +108,30 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
               timeZone={props.selectedTimeZone}
               onTimeSlotClick={props.onTimeSlotClick}
               onTimeSlotRangeSelect={props.onTimeSlotRangeSelect}
-              canCreateInThisColumn={canCreateColumn}
+              canCreateInThisColumn={props.canCreateInDoctorColumn(doctorId)}
               activeEvent={props.activeEvent}
               dragType={props.dragType}
               resizingEventId={props.resizingEventId}
-              resizeDeltaMinutes={columnResizeDeltaMinutes}
+              resizeDeltaMinutes={resizeDeltaFor(
+                'resize',
+                props.resizingEventId,
+                props.resizeDeltaMinutes,
+                visibleSegments
+              )}
               resizingTopEventId={props.resizingTopEventId}
-              resizeTopDeltaMinutes={columnResizeTopDeltaMinutes}
+              resizeTopDeltaMinutes={resizeDeltaFor(
+                'resize-top',
+                props.resizingTopEventId,
+                props.resizeTopDeltaMinutes,
+                visibleSegments
+              )}
               disableDragDrop={props.disableDragDrop}
               sessionOverlapOrderByEventId={props.sessionOverlapOrderByEventId}
               forcedLaneSelection={
-                props.activeMoveLaneSelection?.targetDoctorId === doctorId &&
-                props.activeEvent
+                props.activeEvent && laneSelection?.targetDoctorId === doctorId
                   ? {
                       eventId: props.activeEvent.id,
-                      laneIndex: props.activeMoveLaneSelection.laneIndex
+                      laneIndex: laneSelection.laneIndex
                     }
                   : null
               }
@@ -151,7 +151,7 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
         segmentsByDoctorId={props.segmentsByDoctorId}
         sessionOverlapOrderByEventId={props.sessionOverlapOrderByEventId}
         activeMoveLaneSelection={props.activeMoveLaneSelection}
-        firstHour={earliestEventHour}
+        firstHour={firstHour}
         totalHeight={props.totalRowsHeight}
         selectedDayWindow={props.selectedDayWindow}
         timeZone={props.selectedTimeZone}

@@ -1,0 +1,31 @@
+{
+  "total": 163,
+  "reviewedOrInFlight": 163,
+  "completedBatches": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
+  "finalSweepBatches": [
+    "settings-appearance-8",
+    "settings-swatch-billing-8",
+    "settings-billing-profile-8",
+    "sidebar-nav-8",
+    "sidebar-staff-8",
+    "staff-detail-8",
+    "stock-treasury-8",
+    "auth-1-8",
+    "auth-2-replay-8",
+    "dashboard-tail-5"
+  ],
+  "directFixesThisSession": [
+    "auth-layout -> useAuthLayoutInner",
+    "settings-tabs -> switch + SettingsComingSoon",
+    "patients-table -> dataTablePageProps",
+    "kpi-card constants -> constants/pages/_app/dashboard/kpi-card.ts"
+  ],
+  "deletedFiles": [
+    "popular-treatments-section/treatment-list/constants.ts",
+    "total-visitors-section/constants.ts",
+    "kpi-cards-section/kpi-card/kpi-card-layout.ts",
+    "patient-detail/tab-patient-information/attachment-file-appearance.tsx (moved to utils)",
+    "patient-detail/tab-patient-information/attachment-preview-src.ts",
+    "sales/invoice-pdf/index.ts"
+  ]
+}

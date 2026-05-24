@@ -1,15 +1,8 @@
 import type { InputAdornmentSize } from '@/@types/common/utils/input-adornment';
 import { cn } from '@/utils/common/cn';
 
-export type { InputAdornmentSize } from '@/@types/common/utils/input-adornment';
-
-const inputIconPadding = {
-  md: { prefix: 'ps-3', suffix: 'pe-3' },
-  lg: { prefix: 'ps-3', suffix: 'pe-3' },
-  xl: { prefix: 'ps-3', suffix: 'pe-3' },
-  '2xl': { prefix: 'ps-4', suffix: 'pe-4' },
-  '3xl': { prefix: 'ps-4', suffix: 'pe-4' }
-} satisfies Record<InputAdornmentSize, Record<'prefix' | 'suffix', string>>;
+const INPUT_CONTAINER_FOCUS_SKIP_SELECTOR =
+  'input, button, a, textarea, select, [role="button"], [data-skip-input-focus]';
 
 export function getInputIconClassName(
   size: InputAdornmentSize | null | undefined,
@@ -17,10 +10,19 @@ export function getInputIconClassName(
   hasValue: boolean
 ) {
   const resolvedSize = size ?? 'lg';
+  const isLarge = resolvedSize === '2xl' || resolvedSize === '3xl';
+  const sidePadding =
+    position === 'prefix'
+      ? isLarge
+        ? 'ps-4'
+        : 'ps-3'
+      : isLarge
+        ? 'pe-4'
+        : 'pe-3';
 
   return cn(
     'z-0 flex shrink-0 transition-all duration-100',
-    inputIconPadding[resolvedSize][position],
+    sidePadding,
     hasValue ? 'text-text-primary' : 'text-text-tertiary'
   );
 }
@@ -28,8 +30,6 @@ export function getInputIconClassName(
 export function shouldSkipInputContainerFocus(target: EventTarget | null) {
   return (
     target instanceof HTMLElement &&
-    target.closest(
-      'input, button, a, textarea, select, [role="button"], [data-skip-input-focus]'
-    ) != null
+    target.closest(INPUT_CONTAINER_FOCUS_SKIP_SELECTOR) != null
   );
 }

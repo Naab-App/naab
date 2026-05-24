@@ -1,4 +1,7 @@
-import type { FilterFieldDefinition } from '@/@types/common/advanced-filters';
+import type {
+  FilterFieldDefinition,
+  FilterFieldType
+} from '@/@types/common/advanced-filters';
 import type { Icon } from '@phosphor-icons/react';
 import {
   HashIcon,
@@ -16,15 +19,22 @@ import {
 import { cn } from '@/utils/common/cn';
 
 const FIELD_TRIGGER_WIDTH_CLASS = 'w-44 min-w-44 max-w-44';
-const FIELD_TYPE_ICONS: Record<string, Icon> = {
+const FIELD_TYPE_ICONS: Partial<Record<FilterFieldType, Icon>> = {
   string: TextAaIcon,
   number: HashIcon,
   boolean: ToggleLeftIcon,
   enum: ListBulletsIcon
 };
 
-function getFieldTypeIcon(type: string): Icon {
-  return FIELD_TYPE_ICONS[type] ?? TextAaIcon;
+function fieldIcon(field: FilterFieldDefinition | undefined): Icon {
+  if (!field) {
+    return TextAaIcon;
+  }
+  if (field.icon) {
+    return field.icon as Icon;
+  }
+
+  return FIELD_TYPE_ICONS[field.type] ?? TextAaIcon;
 }
 
 interface FieldSelectProps {
@@ -35,11 +45,7 @@ interface FieldSelectProps {
 
 export function FieldSelect(props: FieldSelectProps) {
   const selectedField = props.fields.find((field) => field.id === props.value);
-  const SelectedIcon = selectedField?.icon
-    ? selectedField.icon
-    : selectedField
-      ? getFieldTypeIcon(selectedField.type)
-      : TextAaIcon;
+  const TriggerIcon = fieldIcon(selectedField);
 
   return (
     <Select value={props.value} onValueChange={props.onChange}>
@@ -50,7 +56,7 @@ export function FieldSelect(props: FieldSelectProps) {
         )}
       >
         <span className="flex min-w-0 items-center gap-2">
-          <SelectedIcon className="size-4 shrink-0 text-text-tertiary" />
+          <TriggerIcon className="size-4 shrink-0 text-text-tertiary" />
           <TruncateText className="whitespace-nowrap">
             {selectedField?.label ?? ''}
           </TruncateText>
@@ -58,14 +64,14 @@ export function FieldSelect(props: FieldSelectProps) {
       </SelectTrigger>
       <SelectContent>
         {props.fields.map((field) => {
-          const Icon = field.icon ?? getFieldTypeIcon(field.type);
+          const ItemIcon = fieldIcon(field);
 
           return (
             <SelectItem key={field.id} value={field.id}>
-              <div className="flex items-center gap-2">
-                <Icon className="size-4 text-text-tertiary shrink-0" />
+              <span className="flex min-w-0 items-center gap-2">
+                <ItemIcon className="size-4 shrink-0 text-text-tertiary" />
                 <TruncateText>{field.label}</TruncateText>
-              </div>
+              </span>
             </SelectItem>
           );
         })}

@@ -39,16 +39,9 @@ interface NotificationItemProps {
   isActionable?: boolean;
 }
 
-type NotificationVisualTuple = readonly [Icon, string];
+const defaultVisual: [Icon, string] = [BellIcon, 'text-primary bg-primary/10'];
 
-const defaultNotificationVisuals: NotificationVisualTuple = [
-  BellIcon,
-  'text-primary bg-primary/10'
-];
-
-const notificationVisualsByType: Partial<
-  Record<string, NotificationVisualTuple>
-> = {
+const visualsByType: Partial<Record<string, [Icon, string]>> = {
   invoice_created: [ReceiptIcon, 'text-blue-500 bg-blue-500/10'],
   payment_received: [CoinsIcon, 'text-green-500 bg-green-500/10'],
   visit_assigned: [CalendarPlusIcon, 'text-violet-500 bg-violet-500/10'],
@@ -64,87 +57,58 @@ const notificationVisualsByType: Partial<
   plan_changed: [CreditCardIcon, 'text-cyan-500 bg-cyan-500/10']
 };
 
-function getNotificationVisuals(type: string) {
-  const [icon, colorClass] =
-    notificationVisualsByType[type] ?? defaultNotificationVisuals;
-
-  return { icon, colorClass };
-}
-
-function hasBody(body: string | null): boolean {
-  return typeof body === 'string' && body.trim().length > 0;
-}
-
 export function NotificationItem(props: NotificationItemProps) {
   const { t, i18n } = useTranslation();
-  const { icon: Icon, colorClass } = getNotificationVisuals(
-    props.notification.type
-  );
-  const copy = getNotificationCopy(props.notification, {
+  const notification = props.notification;
+  const [IconComponent, colorClass] =
+    visualsByType[notification.type] ?? defaultVisual;
+  const copy = getNotificationCopy(notification, {
     language: i18n.language,
     t
   });
-  const locale = i18n.language === 'ar' ? ar : enUS;
+  const isUnread = !notification.isRead;
+  const isDisabled = !isUnread && !props.isActionable;
   const timeAgo = formatDistanceToNow(
-    new Date(getNotificationTimestamp(props.notification)),
+    new Date(getNotificationTimestamp(notification)),
     {
       addSuffix: true,
-      locale
+      locale: i18n.language === 'ar' ? ar : enUS
     }
   );
-  const canPrimaryClick = !props.notification.isRead || !!props.isActionable;
-  const showMarkAsReadAction =
-    !props.notification.isRead && !props.isMarkingAsRead;
-  const showContextMenu = showMarkAsReadAction;
-  const isButtonDisabled = !canPrimaryClick && !showContextMenu;
 
-  const handleClick = () => {
-    if (!canPrimaryClick) {
-      return;
-    }
-
-    props.onClick(props.notification);
-  };
-
-  const tileButton = (
+  const tile = (
     <button
       type="button"
-      disabled={isButtonDisabled}
-      onClick={handleClick}
+      disabled={isDisabled}
+      onClick={() => props.onClick(notification)}
       className={cn(
-        'flex w-full items-start gap-3 rounded-lg border bg-background-base px-3 py-3 text-start transition-colors',
-        'border-border-default',
-        !props.notification.isRead &&
+        'flex w-full items-start gap-3 rounded-lg border bg-background-base px-3 py-3 text-start transition-colors border-border-default',
+        isUnread &&
           'cursor-pointer border-primary/40 bg-primary/5 hover:bg-primary/10 active:bg-primary/13',
-        props.notification.isRead &&
+        !isUnread &&
           props.isActionable &&
           'cursor-pointer hover:bg-secondary/40 active:bg-secondary/60',
-        isButtonDisabled && 'cursor-default',
-        showContextMenu && !canPrimaryClick && 'cursor-context-menu'
+        isDisabled && 'cursor-default'
       )}
     >
       <div className="relative shrink-0">
         <div className={cn('rounded-lg p-2', colorClass)}>
-          <Icon className="size-5" weight="fill" />
+          <IconComponent className="size-5" weight="fill" />
         </div>
-        {!props.notification.isRead && (
+        {isUnread && (
           <span className="absolute -top-0.5 start-0 size-2.5 -translate-x-1/2 rounded-full bg-primary ring-2 ring-background-base rtl:translate-x-1/2" />
         )}
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5 text-start">
-        <div className="flex min-w-0 items-center">
-          <TruncateText
-            className={cn(
-              'w-fit max-w-fit text-sm',
-              props.notification.isRead
-                ? 'text-text-secondary'
-                : 'font-medium text-text-primary'
-            )}
-          >
-            {copy.title}
-          </TruncateText>
-        </div>
-        {hasBody(copy.body) && (
+        <TruncateText
+          className={cn(
+            'w-fit max-w-fit text-sm',
+            isUnread ? 'font-medium text-text-primary' : 'text-text-secondary'
+          )}
+        >
+          {copy.title}
+        </TruncateText>
+        {!!copy.body?.trim() && (
           <p className="min-w-0 max-w-full wrap-anywhere line-clamp-2 text-xs text-text-tertiary">
             {copy.body}
           </p>
@@ -160,19 +124,17 @@ export function NotificationItem(props: NotificationItemProps) {
     </button>
   );
 
-  if (!showContextMenu) {
-    return tileButton;
+  if (!isUnread || props.isMarkingAsRead) {
+    return tile;
   }
 
   return (
     <ContextMenu>
-      <ContextMenuTrigger asChild>{tileButton}</ContextMenuTrigger>
+      <ContextMenuTrigger asChild>{tile}</ContextMenuTrigger>
       <ContextMenuContent className="min-w-44">
         <ContextMenuItem
           icon={<CheckIcon className="text-text-primary" weight="regular" />}
-          onSelect={() => {
-            props.onMarkAsRead(props.notification);
-          }}
+          onSelect={() => props.onMarkAsRead(notification)}
         >
           {t('notifications.contextMenu.markAsRead')}
         </ContextMenuItem>

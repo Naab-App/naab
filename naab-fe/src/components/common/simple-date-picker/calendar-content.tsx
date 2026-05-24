@@ -11,10 +11,14 @@ interface CalendarContentProps {
   selectedDate: Date | null;
 }
 
+const CARET_ICON_PROPS = {
+  weight: 'regular' as const,
+  className: 'size-4 rtl:rotate-180'
+};
+
 export function CalendarContent(props: CalendarContentProps) {
   const { t, i18n } = useTranslation();
   const simpleDatePicker = props.simpleDatePicker;
-  const selectedDate = props.selectedDate;
   const month = simpleDatePicker.month;
   const monthName = month.toLocaleString(i18n.language, {
     month: 'long',
@@ -22,25 +26,15 @@ export function CalendarContent(props: CalendarContentProps) {
     ...withLatinNumeralsIfArabic(i18n.language)
   });
   const today = new Date();
+  const isTodaySelected =
+    props.selectedDate?.toDateString() === today.toDateString();
   const isViewingTodayMonth =
-    today.getFullYear() === month.getFullYear() &&
-    today.getMonth() === month.getMonth();
-  const isTodaySelected = selectedDate?.toDateString() === today.toDateString();
-
-  const goToPrevMonth = () => {
+    month.getFullYear() === today.getFullYear() &&
+    month.getMonth() === today.getMonth();
+  const shiftMonth = (delta: number) => {
     simpleDatePicker.setMonth(
-      new Date(month.getFullYear(), month.getMonth() - 1, 1)
+      new Date(month.getFullYear(), month.getMonth() + delta, 1)
     );
-  };
-
-  const goToNextMonth = () => {
-    simpleDatePicker.setMonth(
-      new Date(month.getFullYear(), month.getMonth() + 1, 1)
-    );
-  };
-
-  const goToToday = () => {
-    simpleDatePicker.handleDayClick(new Date());
   };
 
   return (
@@ -54,7 +48,7 @@ export function CalendarContent(props: CalendarContentProps) {
             type="button"
             variant="ghost"
             size="sm"
-            onClick={goToToday}
+            onClick={() => simpleDatePicker.handleDayClick(new Date())}
             disabled={isViewingTodayMonth && isTodaySelected}
             className="h-7 px-2 text-xs font-medium text-text-secondary hover:text-text-primary"
           >
@@ -64,31 +58,25 @@ export function CalendarContent(props: CalendarContentProps) {
             type="button"
             variant="ghost"
             size="iconXs"
-            onClick={goToPrevMonth}
+            onClick={() => shiftMonth(-1)}
             icon={CaretLeftIcon}
-            iconProps={{
-              weight: 'regular',
-              className: 'size-4 rtl:rotate-180'
-            }}
+            iconProps={CARET_ICON_PROPS}
             tooltip={t('common.tooltips.previousMonth')}
           />
           <IconButton
             type="button"
             variant="ghost"
             size="iconXs"
-            onClick={goToNextMonth}
+            onClick={() => shiftMonth(1)}
             icon={CaretRightIcon}
-            iconProps={{
-              weight: 'regular',
-              className: 'size-4 rtl:rotate-180'
-            }}
+            iconProps={CARET_ICON_PROPS}
             tooltip={t('common.tooltips.nextMonth')}
           />
         </div>
       </div>
       <CalendarGrid
-        month={simpleDatePicker.month}
-        selectedDate={selectedDate}
+        month={month}
+        selectedDate={props.selectedDate}
         onDayClick={simpleDatePicker.handleDayClick}
       />
     </div>

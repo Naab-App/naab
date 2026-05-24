@@ -19,7 +19,7 @@ interface I18nLike {
   language: string;
 }
 
-interface SubscriptionInfo {
+export interface BillingHistorySubscriptionInfo {
   id: string;
   plan: BillingPlanId;
   periodEnd: string | null;
@@ -36,7 +36,7 @@ export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
   const { t, i18n, subscriptionData } = props;
 
   const normalizedPlanId = subscriptionData.plan ?? 'starter';
-  const normalizedStatusKey: SubscriptionInfo['status'] =
+  const normalizedStatusKey: BillingHistorySubscriptionInfo['status'] =
     subscriptionData.status === 'active' ||
     subscriptionData.status === 'trialing' ||
     subscriptionData.status === 'past_due' ||
@@ -44,7 +44,7 @@ export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
       ? subscriptionData.status
       : 'inactive';
 
-  const subscriptionInfo: SubscriptionInfo | null =
+  const subscriptionInfo: BillingHistorySubscriptionInfo | null =
     subscriptionData.subscription && subscriptionData.plan
       ? {
           id: subscriptionData.subscription.id ?? subscriptionData.plan,
@@ -54,10 +54,12 @@ export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
         }
       : null;
 
-  const data: SubscriptionInfo[] = subscriptionInfo ? [subscriptionInfo] : [];
+  const data: BillingHistorySubscriptionInfo[] = subscriptionInfo
+    ? [subscriptionInfo]
+    : [];
 
   const statusMeta: Record<
-    SubscriptionInfo['status'],
+    BillingHistorySubscriptionInfo['status'],
     { variant: BadgeProps['variant']; icon: ReactNode }
   > = useMemo(
     () => ({
@@ -85,7 +87,7 @@ export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
     []
   );
 
-  const columns: ColumnDef<SubscriptionInfo>[] = useMemo(
+  const columns: ColumnDef<BillingHistorySubscriptionInfo>[] = useMemo(
     () => [
       {
         accessorKey: 'plan',
@@ -127,7 +129,8 @@ export function useBillingHistoryTable(props: BillingHistoryTablePropsHook) {
           }))
         },
         cell: (info) => {
-          const status = info.getValue<SubscriptionInfo['status']>();
+          const status =
+            info.getValue<BillingHistorySubscriptionInfo['status']>();
           const meta = statusMeta[status] ?? statusMeta.inactive;
 
           return (

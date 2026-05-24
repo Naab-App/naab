@@ -1,5 +1,4 @@
 import { Buildings } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
 import { ScrollableListContainer } from '@/components/common/scrollable-list-container';
 import { ClinicCard } from '@/components/pages/_auth/select-clinic/clinic-card';
 import { InvitationCard } from '@/components/pages/_auth/select-clinic/invitation-card';
@@ -10,25 +9,23 @@ import {
   EmptyTitle
 } from '@/components/ui/empty';
 import type { SelectClinicHook } from '@/hooks/pages/_auth/select-clinic';
+import { useClinicList } from '@/hooks/pages/_auth/select-clinic/clinic-list';
 
 interface ClinicListProps {
   selectClinic: SelectClinicHook;
 }
 
 export function ClinicList(props: ClinicListProps) {
-  const { t } = useTranslation();
-  const { selectClinic } = props;
+  const clinicList = useClinicList(props);
 
-  const isEmpty = selectClinic.unifiedList.length === 0;
-
-  if (isEmpty) {
+  if (clinicList.isEmpty) {
     return (
       <Empty>
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <Buildings className="size-5" />
           </EmptyMedia>
-          <EmptyTitle>{t('createClinic.profileCard.noClinics')}</EmptyTitle>
+          <EmptyTitle>{clinicList.emptyTitle}</EmptyTitle>
         </EmptyHeader>
       </Empty>
     );
@@ -38,26 +35,26 @@ export function ClinicList(props: ClinicListProps) {
     <div className="max-h-[258px]">
       <ScrollableListContainer
         className="max-h-[258px] min-w-0"
-        containerRef={selectClinic.scrollContainerRef}
+        containerRef={props.selectClinic.scrollContainerRef}
       >
         <div className="flex min-w-0 flex-col gap-y-3">
-          {selectClinic.unifiedList.map((item) => {
+          {props.selectClinic.unifiedList.map((item) => {
             if (item.type === 'invitation') {
               return (
                 <InvitationCard
                   key={`invitation-${item.id}`}
                   item={item}
-                  onAccept={selectClinic.handleAcceptInvitation}
-                  onReject={selectClinic.handleRejectInvitation}
-                  onCardClick={selectClinic.acceptInvitationDialog.open}
-                  isAccepting={selectClinic.acceptingId === item.id}
-                  isRejecting={selectClinic.rejectingId === item.id}
-                  isLeaving={selectClinic.leavingIds.has(item.id)}
+                  onAccept={props.selectClinic.handleAcceptInvitation}
+                  onReject={props.selectClinic.handleRejectInvitation}
+                  onCardClick={props.selectClinic.acceptInvitationDialog.open}
+                  isAccepting={props.selectClinic.acceptingId === item.id}
+                  isRejecting={props.selectClinic.rejectingId === item.id}
+                  isLeaving={props.selectClinic.leavingIds.has(item.id)}
                   isHighlighted={
-                    selectClinic.highlightedInvitationId === item.id
+                    props.selectClinic.highlightedInvitationId === item.id
                   }
                   onExitComplete={() =>
-                    selectClinic.handleRemoveFromLeaving(item.id)
+                    props.selectClinic.handleRemoveFromLeaving(item.id)
                   }
                 />
               );
@@ -71,8 +68,8 @@ export function ClinicList(props: ClinicListProps) {
                 logo={item.logo}
                 ownerName={item.ownerName}
                 role={item.role}
-                isSelected={selectClinic.selectedClinicId === item.id}
-                onSelect={selectClinic.handleSelect}
+                isSelected={props.selectClinic.selectedClinicId === item.id}
+                onSelect={props.selectClinic.handleSelect}
               />
             );
           })}

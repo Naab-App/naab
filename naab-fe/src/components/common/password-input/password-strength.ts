@@ -6,12 +6,10 @@ import {
 
 export type PasswordStrengthRuleId = 'minLength' | 'numbers' | 'specialSymbols';
 
-export function getPasswordStrengthState(
+export const getPasswordStrengthState = (
   password: string
-): Record<PasswordStrengthRuleId, boolean> {
-  return {
-    minLength: password.length >= PASSWORD_MIN_LENGTH,
-    numbers: PASSWORD_DIGIT_RE.test(password),
-    specialSymbols: PASSWORD_SPECIAL_SYMBOL_RE.test(password)
-  };
-}
+): Record<PasswordStrengthRuleId, boolean> => ({
+  minLength: password.length >= PASSWORD_MIN_LENGTH,
+  numbers: PASSWORD_DIGIT_RE.test(password),
+  specialSymbols: PASSWORD_SPECIAL_SYMBOL_RE.test(password)
+});

@@ -1,17 +1,30 @@
 import { useCallback, useMemo } from 'react';
-import { type UseHotkeyOptions, useHotkey } from '@tanstack/react-hotkeys';
+import { type UseHotkeyOptions, useHotkeys } from '@tanstack/react-hotkeys';
 import { useStepsDialog } from '@/components/dialogts/common/steps-dialog/context';
 import type { UsePaymentDialogHook } from '@/hooks/pages/_app/sales/payment-dialog';
 
-interface UseInvoiceSummaryStepProps {
+interface InvoiceSummaryStepPropsHook {
   paymentDialog: UsePaymentDialogHook;
 }
 
+const AMOUNT_SEED_KEYS = [
+  '0',
+  '1',
+  '2',
+  '3',
+  '4',
+  '5',
+  '6',
+  '7',
+  '8',
+  '9',
+  '.',
+  ','
+] as const;
+
 function useInvoiceSummaryStepHotkeys(
   enabled: boolean,
-  handlers: {
-    onAmountKey: (event: KeyboardEvent) => void;
-  }
+  onAmountKey: (event: KeyboardEvent) => void
 ) {
   const options = useMemo<UseHotkeyOptions>(
     () => ({
@@ -24,21 +37,19 @@ function useInvoiceSummaryStepHotkeys(
     [enabled]
   );
 
-  useHotkey('0', handlers.onAmountKey, options);
-  useHotkey('1', handlers.onAmountKey, options);
-  useHotkey('2', handlers.onAmountKey, options);
-  useHotkey('3', handlers.onAmountKey, options);
-  useHotkey('4', handlers.onAmountKey, options);
-  useHotkey('5', handlers.onAmountKey, options);
-  useHotkey('6', handlers.onAmountKey, options);
-  useHotkey('7', handlers.onAmountKey, options);
-  useHotkey('8', handlers.onAmountKey, options);
-  useHotkey('9', handlers.onAmountKey, options);
-  useHotkey('.', handlers.onAmountKey, options);
-  useHotkey(',', handlers.onAmountKey, options);
+  const hotkeys = useMemo(
+    () =>
+      AMOUNT_SEED_KEYS.map((key) => ({
+        hotkey: key,
+        callback: onAmountKey
+      })),
+    [onAmountKey]
+  );
+
+  useHotkeys(hotkeys, options);
 }
 
-export function useInvoiceSummaryStep(props: UseInvoiceSummaryStepProps) {
+export function useInvoiceSummaryStep(props: InvoiceSummaryStepPropsHook) {
   const { activeStep, goNext, open } = useStepsDialog();
 
   const hotkeysEnabled =
@@ -68,16 +79,19 @@ export function useInvoiceSummaryStep(props: UseInvoiceSummaryStepProps) {
     [goNext, props.paymentDialog]
   );
 
-  useInvoiceSummaryStepHotkeys(hotkeysEnabled, { onAmountKey });
+  useInvoiceSummaryStepHotkeys(hotkeysEnabled, onAmountKey);
+
+  const handlePayWithCash = useCallback((): boolean => {
+    if (!props.paymentDialog.hasPayableAmount) {
+      return false;
+    }
+
+    props.paymentDialog.selectCashPayment();
+
+    return true;
+  }, [props.paymentDialog]);
 
   return {
-    handlePayWithCash: () => {
-      if (!props.paymentDialog.hasPayableAmount) {
-        return false;
-      }
-      props.paymentDialog.selectCashPayment();
-
-      return undefined;
-    }
+    handlePayWithCash
   };
 }

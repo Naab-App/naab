@@ -1,26 +1,9 @@
-import type { Doc, Id } from "../_generated/dataModel";
-import type { MutationCtx, QueryCtx } from "../_generated/server";
+import type { Id } from "../_generated/dataModel";
+import type { MutationCtx } from "../_generated/server";
 import { buildSearchText } from "./searchText";
 import { formatUserDisplayName } from "./users";
 
-type ReadCtx = Pick<QueryCtx, "db"> | Pick<MutationCtx, "db">;
 type WriteCtx = Pick<MutationCtx, "db">;
-
-export async function buildStaffMemberSearchText(
-  ctx: ReadCtx,
-  member: Doc<"clinicMembers">,
-): Promise<string> {
-  const [user, role] = await Promise.all([
-    ctx.db.get(member.userId),
-    ctx.db.get(member.roleId),
-  ]);
-
-  return buildSearchText(
-    user ? formatUserDisplayName(user) : null,
-    user?.email,
-    role?.name,
-  );
-}
 
 export async function refreshStaffMemberSearchText(
   ctx: WriteCtx,
@@ -31,7 +14,16 @@ export async function refreshStaffMemberSearchText(
     return;
   }
 
-  const searchText = await buildStaffMemberSearchText(ctx, member);
+  const [user, role] = await Promise.all([
+    ctx.db.get(member.userId),
+    ctx.db.get(member.roleId),
+  ]);
+  const searchText = buildSearchText(
+    user ? formatUserDisplayName(user) : null,
+    user?.email,
+    role?.name,
+  );
+
   if (member.searchText !== searchText) {
     await ctx.db.patch(member._id, { searchText });
   }

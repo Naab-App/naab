@@ -42,6 +42,8 @@ const DIALOG_TOASTER_Z_INDEX = 70;
 
 type TextDirection = 'ltr' | 'rtl';
 
+type ToastType = NonNullable<ToastT['type']>;
+
 const INTERACTIVE_TOAST_ELEMENT_SELECTOR = [
   'button',
   'a[href]',
@@ -57,76 +59,82 @@ const INTERACTIVE_TOAST_ELEMENT_SELECTOR = [
   '[data-close-button]'
 ].join(', ');
 
-function createToastIcons(): NonNullable<ToasterProps['icons']> {
-  return {
-    success: (
-      <span key="toast-success" className={cn(WRAPPER_BASE, 'bg-primary/10')}>
-        <motion.span
-          className="flex items-center justify-center"
-          initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={ICON_MOTION}
-        >
-          <CheckCircleIcon className="size-4.5 text-primary" weight="duotone" />
-        </motion.span>
-      </span>
-    ),
-    error: (
-      <span
-        key="toast-error"
-        className={cn(WRAPPER_BASE, 'bg-error/10 self-start')}
+const TOAST_ICON_CONFIG = [
+  {
+    type: 'success',
+    wrapperClassName: 'bg-primary/10',
+    iconClassName: 'text-primary',
+    Icon: CheckCircleIcon
+  },
+  {
+    type: 'error',
+    wrapperClassName: 'bg-error/10 self-start',
+    iconClassName: 'text-error',
+    Icon: XCircleIcon
+  },
+  {
+    type: 'warning',
+    wrapperClassName: 'bg-warning/10',
+    iconClassName: 'text-warning',
+    Icon: WarningIcon
+  },
+  {
+    type: 'info',
+    wrapperClassName: 'bg-primary/10',
+    iconClassName: 'text-primary',
+    Icon: InfoIcon
+  }
+] as const;
+
+function ToastMotionIcon(props: {
+  wrapperClassName: string;
+  iconClassName: string;
+  Icon: typeof CheckCircleIcon;
+}) {
+  return (
+    <span className={cn(WRAPPER_BASE, props.wrapperClassName)}>
+      <motion.span
+        className="flex items-center justify-center"
+        initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={ICON_MOTION}
       >
-        <motion.span
-          className="flex items-center justify-center"
-          initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={ICON_MOTION}
-        >
-          <XCircleIcon className="size-4.5 text-error" weight="duotone" />
-        </motion.span>
-      </span>
-    ),
-    warning: (
-      <span key="toast-warning" className={cn(WRAPPER_BASE, 'bg-warning/10')}>
-        <motion.span
-          className="flex items-center justify-center"
-          initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={ICON_MOTION}
-        >
-          <WarningIcon className="size-4.5 text-warning" weight="duotone" />
-        </motion.span>
-      </span>
-    ),
-    info: (
-      <span key="toast-info" className={cn(WRAPPER_BASE, 'bg-primary/10')}>
-        <motion.span
-          className="flex items-center justify-center"
-          initial={{ opacity: 0, scale: ICON_FROM_SCALE }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={ICON_MOTION}
-        >
-          <InfoIcon className="size-4.5 text-primary" weight="duotone" />
-        </motion.span>
-      </span>
-    ),
-    loading: (
-      <span
-        key="toast-loading"
-        className={cn(
-          'sonner-loading-icon-slot',
-          WRAPPER_BASE,
-          'bg-primary/10'
-        )}
-      >
-        <CircleNotchIcon
-          className="size-4.5 animate-spin text-primary"
-          weight="bold"
+        <props.Icon
+          className={cn('size-4.5', props.iconClassName)}
+          weight="duotone"
         />
-      </span>
-    )
-  };
+      </motion.span>
+    </span>
+  );
 }
+
+const TOAST_ICONS: NonNullable<ToasterProps['icons']> = {
+  ...Object.fromEntries(
+    TOAST_ICON_CONFIG.map((config) => [
+      config.type,
+      <ToastMotionIcon
+        key={`toast-${config.type}`}
+        wrapperClassName={config.wrapperClassName}
+        iconClassName={config.iconClassName}
+        Icon={config.Icon}
+      />
+    ])
+  ),
+  loading: (
+    <span
+      className={cn(
+        'sonner-loading-icon-slot',
+        WRAPPER_BASE,
+        'bg-primary/10'
+      )}
+    >
+      <CircleNotchIcon
+        className="size-4.5 animate-spin text-primary"
+        weight="bold"
+      />
+    </span>
+  )
+};
 
 const TOAST_CLASS_NAMES = {
   toast:
@@ -176,56 +184,47 @@ function withDialogToasterId<T extends { toasterId?: string } | undefined>(
   } as T;
 }
 
-const defaultLayerToast = ((
-  message: Parameters<typeof sonnerToast>[0],
-  data?: ExternalToast
-) => sonnerToast(message, data)) as typeof sonnerToast;
+function bindToastApi(
+  mapData: (data?: ExternalToast) => ExternalToast | undefined
+): typeof sonnerToast {
+  const bound = ((
+    message: Parameters<typeof sonnerToast>[0],
+    data?: ExternalToast
+  ) => sonnerToast(message, mapData(data))) as typeof sonnerToast;
 
-defaultLayerToast.success = (message, data) =>
-  sonnerToast.success(message, data);
-defaultLayerToast.info = (message, data) => sonnerToast.info(message, data);
-defaultLayerToast.warning = (message, data) =>
-  sonnerToast.warning(message, data);
-defaultLayerToast.error = (message, data) => sonnerToast.error(message, data);
-defaultLayerToast.custom = (jsx, data) => sonnerToast.custom(jsx, data);
-defaultLayerToast.message = (message, data) =>
-  sonnerToast.message(message, data);
-defaultLayerToast.loading = (message, data) =>
-  sonnerToast.loading(message, data);
-defaultLayerToast.promise = (promise, data) =>
-  sonnerToast.promise(promise, data);
-defaultLayerToast.dismiss = sonnerToast.dismiss;
-defaultLayerToast.getHistory = sonnerToast.getHistory;
-defaultLayerToast.getToasts = sonnerToast.getToasts;
+  for (const method of TOAST_LAYER_METHODS) {
+    bound[method] = ((...args: never[]) => {
+      const lastIndex = args.length - 1;
+      const maybeData = args[lastIndex];
+
+      if (
+        maybeData &&
+        typeof maybeData === 'object' &&
+        !Array.isArray(maybeData)
+      ) {
+        const nextArgs = [...args] as unknown[];
+        nextArgs[lastIndex] = mapData(maybeData as ExternalToast);
+
+        return sonnerToast[method](...(nextArgs as never));
+      }
+
+      return sonnerToast[method](...args);
+    }) as (typeof sonnerToast)[typeof method];
+  }
+
+  bound.dismiss = sonnerToast.dismiss;
+  bound.getHistory = sonnerToast.getHistory;
+  bound.getToasts = sonnerToast.getToasts;
+
+  return bound;
+}
 
 type RoutedToast = typeof sonnerToast & {
   defaultLayer: typeof sonnerToast;
 };
 
-const routedToast = ((
-  message: Parameters<typeof sonnerToast>[0],
-  data?: ExternalToast
-) => sonnerToast(message, withDialogToasterId(data))) as RoutedToast;
-
-routedToast.success = (message, data) =>
-  sonnerToast.success(message, withDialogToasterId(data));
-routedToast.info = (message, data) =>
-  sonnerToast.info(message, withDialogToasterId(data));
-routedToast.warning = (message, data) =>
-  sonnerToast.warning(message, withDialogToasterId(data));
-routedToast.error = (message, data) =>
-  sonnerToast.error(message, withDialogToasterId(data));
-routedToast.custom = (jsx, data) =>
-  sonnerToast.custom(jsx, withDialogToasterId(data));
-routedToast.message = (message, data) =>
-  sonnerToast.message(message, withDialogToasterId(data));
-routedToast.loading = (message, data) =>
-  sonnerToast.loading(message, withDialogToasterId(data));
-routedToast.promise = (promise, data) =>
-  sonnerToast.promise(promise, withDialogToasterId(data));
-routedToast.dismiss = sonnerToast.dismiss;
-routedToast.getHistory = sonnerToast.getHistory;
-routedToast.getToasts = sonnerToast.getToasts;
+const defaultLayerToast = bindToastApi((data) => data);
+const routedToast = bindToastApi(withDialogToasterId) as RoutedToast;
 
 routedToast.defaultLayer = defaultLayerToast;
 
@@ -243,9 +242,8 @@ function resolveToastContent(
   return typeof content === 'function' ? content() : content;
 }
 
-function moveToastToDefaultLayer(currentToast: ToastT) {
-  const message = resolveToastContent(currentToast.title);
-  const data: ExternalToast = {
+function buildDefaultLayerToastData(currentToast: ToastT): ExternalToast {
+  return {
     id: currentToast.id,
     description: resolveToastContent(currentToast.description),
     icon: currentToast.icon,
@@ -269,31 +267,33 @@ function moveToastToDefaultLayer(currentToast: ToastT) {
     testId: currentToast.testId,
     toasterId: undefined
   };
+}
 
-  switch (currentToast.type) {
-    case 'success':
-      sonnerToast.success(message, data);
+const DEFAULT_LAYER_TOAST_BY_TYPE = {
+  success: sonnerToast.success,
+  info: sonnerToast.info,
+  warning: sonnerToast.warning,
+  error: sonnerToast.error,
+  loading: sonnerToast.loading
+} satisfies Record<
+  ToastType,
+  (message: React.ReactNode, data: ExternalToast) => void
+>;
 
-      return;
-    case 'info':
-      sonnerToast.info(message, data);
+function moveToastToDefaultLayer(currentToast: ToastT) {
+  const message = resolveToastContent(currentToast.title);
+  const data = buildDefaultLayerToastData(currentToast);
+  const toastType = currentToast.type;
 
-      return;
-    case 'warning':
-      sonnerToast.warning(message, data);
+  if (toastType && toastType in DEFAULT_LAYER_TOAST_BY_TYPE) {
+    DEFAULT_LAYER_TOAST_BY_TYPE[
+      toastType as keyof typeof DEFAULT_LAYER_TOAST_BY_TYPE
+    ](message, data);
 
-      return;
-    case 'error':
-      sonnerToast.error(message, data);
-
-      return;
-    case 'loading':
-      sonnerToast.loading(message, data);
-
-      return;
-    default:
-      sonnerToast(message, data);
+    return;
   }
+
+  sonnerToast(message, data);
 }
 
 function moveToastsFromLayerToDefault(toasterId: string) {
@@ -433,8 +433,8 @@ export function Toaster(props: ToasterProps) {
     <SonnerRoot
       theme="light"
       dir={direction}
-      position={position}
-      icons={toastIcons}
+      position={resolvedPosition}
+      icons={TOAST_ICONS}
       toastOptions={{ classNames: TOAST_CLASS_NAMES }}
       style={{
         ...TOAST_STYLE,

@@ -1,24 +1,16 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import type {
   DataTableAction,
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import { hooks as allergiesHooks } from '@/lib/convex/data/allergies';
 import type {
   AllergyListItem,
-  DangerLevel,
-  UpdateAllergyRequest
+  DangerLevel
 } from '@/lib/convex/data/allergies/types';
-import { handleError } from '@/lib/errors';
-import {
-  type AllergyFormSchema,
-  createAllergyFormSchema
-} from '@/schemas/pages/_app/allergies/allergy-dialog';
 import type { AllergyTabFilter } from '@/schemas/routes/_app/allergies';
-import { zodResolver } from '@hookform/resolvers/zod';
 import { ALLERGY_DANGER_LEVELS } from '@naab/shared/clinical';
-import { ERROR_CODES } from '@naab/shared/errors';
+import { getAllergyDangerBadgeVariant } from '@/utils/common/allergy-badge';
 import {
   PencilSimpleIcon,
   PlusIcon,
@@ -27,21 +19,15 @@ import {
 } from '@phosphor-icons/react';
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
-import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
-import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { usePermissions } from '@/hooks/common/permissions';
-import { getTrimmedName } from '@/utils/common/trimmed-string';
+import { useAllergyDialog } from '@/hooks/pages/_app/allergies/allergy-dialog';
+import { useDeleteAllergyDialog } from '@/hooks/pages/_app/allergies/delete-allergy-dialog';
 
-interface AllergyRow {
-  id: string;
-  name: string;
-  description: string | null;
-  dangerLevel: DangerLevel;
-}
+export type AllergyRow = AllergyListItem;
 
 interface AllergiesPropsHook {
   allergiesData: AllergyListItem[];
@@ -78,7 +64,7 @@ export function buildAllergiesColumns(t: TFunction): ColumnDef<AllergyRow>[] {
         const level = info.getValue<DangerLevel>();
 
         return (
-          <Badge variant={level === 'danger' ? 'destructive' : 'secondary'}>
+          <Badge variant={getAllergyDangerBadgeVariant(level)}>
             {t(`allergies.dangerLevel.${level}`)}
           </Badge>
         );
@@ -100,44 +86,7 @@ export function buildAllergiesColumns(t: TFunction): ColumnDef<AllergyRow>[] {
   ];
 }
 
-interface AllergyDialogState {
-  isOpen: boolean;
-  isEditMode: boolean;
-  isSubmitting: boolean;
-  selectedAllergy: AllergyRow | null;
-  form: ReturnType<typeof useAppForm<AllergyFormSchema>>;
-  openCreateDialog: () => void;
-  openEditDialog: (allergy: AllergyRow) => void;
-  closeDialog: () => void;
-  onSubmit: () => void;
-}
-
-interface DeleteDialogState {
-  isOpen: boolean;
-  isDeleting: boolean;
-  allergy: AllergyRow | null;
-  open: (allergy: AllergyRow) => void;
-  close: () => void;
-  confirm: () => void;
-}
-
 export type AllergiesHook = ReturnType<typeof useAllergies>;
-
-function getInitialFormValues(): AllergyFormSchema {
-  return {
-    name: '',
-    dangerLevel: 'normal',
-    description: ''
-  };
-}
-
-function getFormValuesFromAllergy(allergy: AllergyRow): AllergyFormSchema {
-  return {
-    name: allergy.name,
-    dangerLevel: allergy.dangerLevel,
-    description: allergy.description ?? ''
-  };
-}
 
 export function useAllergies(props: AllergiesPropsHook) {
   const { t } = useTranslation();
@@ -153,250 +102,19 @@ export function useAllergies(props: AllergiesPropsHook) {
     permissions.hasPermission(PERMISSIONS.ALLERGIES_DELETE);
   const canUseAllergyRowActions = canUpdateAllergies || canDeleteAllergies;
 
-  const data: AllergyRow[] = useMemo(
-    () =>
-      props.allergiesData.map((a) => ({
-        id: a.id,
-        name: a.name,
-        description: a.description,
-        dangerLevel: a.dangerLevel
-      })),
-    [props.allergiesData]
-  );
+  const data = props.allergiesData;
 
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const [selectedAllergy, setSelectedAllergy] = useState<AllergyRow | null>(
-    null
-  );
-  const [deleteTarget, setDeleteTarget] = useState<AllergyRow | null>(null);
-  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
-  const deleteInFlightRef = useRef(false);
-  const allergyDuplicateContextRef = useRef<{
-    existing: { id: string; name: string }[];
-    editingId: string | null;
-  }>({ existing: [], editingId: null });
-
-  allergyDuplicateContextRef.current = {
-    existing: data.map((a) => ({ id: a.id, name: a.name })),
-    editingId: selectedAllergy?.id ?? null
-  };
-
-  const formSchema = useMemo(
-    () => createAllergyFormSchema(t, () => allergyDuplicateContextRef.current),
-    [t]
-  );
-
-  const form = useAppForm<AllergyFormSchema>({
-    defaultValues: getInitialFormValues(),
-    resolver: zodResolver(formSchema),
-    mode: 'onSubmit',
-    reValidateMode: 'onChange'
-  });
-
-  const createAllergyMutation = allergiesHooks.useCreateAllergy();
-  const updateAllergyMutation = allergiesHooks.useUpdateAllergy();
-  const deleteAllergyMutation = allergiesHooks.useDeleteAllergy();
-  const isSavingAllergy =
-    createAllergyMutation.isPending || updateAllergyMutation.isPending;
-  const isDeletingAllergy = deleteAllergyMutation.isPending;
-
-  const openCreateDialog = useCallback(() => {
-    if (permissions.isPermissionsReady && !canCreateAllergies) {
-      toast.error(t('errors.permissionDenied'));
-
-      return;
-    }
-
-    setSelectedAllergy(null);
-    form.reset(getInitialFormValues());
-    setIsDialogOpen(true);
-  }, [canCreateAllergies, form, permissions.isPermissionsReady, t]);
-
-  const openEditDialog = useCallback(
-    (allergy: AllergyRow) => {
-      if (permissions.isPermissionsReady && !canUpdateAllergies) {
-        toast.error(t('errors.permissionDenied'));
-
-        return;
-      }
-
-      setSelectedAllergy(allergy);
-      form.reset(getFormValuesFromAllergy(allergy));
-      setIsDialogOpen(true);
-    },
-    [canUpdateAllergies, form, permissions.isPermissionsReady, t]
-  );
-
-  const closeDialog = useCallback(() => {
-    setIsDialogOpen(false);
-  }, []);
-
-  useEffect(() => {
-    if (!permissions.isPermissionsReady || !isDialogOpen) {
-      return;
-    }
-
-    const canUseCurrentAllergyDialog = selectedAllergy
-      ? canUpdateAllergies
-      : canCreateAllergies;
-    if (canUseCurrentAllergyDialog) {
-      return;
-    }
-
-    closeDialog();
-    toast.error(t('errors.permissionDenied'));
-  }, [
+  const allergyDialog = useAllergyDialog({
+    isPermissionsReady: permissions.isPermissionsReady,
     canCreateAllergies,
     canUpdateAllergies,
-    closeDialog,
-    isDialogOpen,
-    permissions.isPermissionsReady,
-    selectedAllergy,
-    t
-  ]);
-
-  const onSubmit = form.handleSubmit(async (values) => {
-    if (permissions.isPermissionsReady) {
-      const canSubmit = selectedAllergy
-        ? canUpdateAllergies
-        : canCreateAllergies;
-      if (!canSubmit) {
-        toast.error(t('errors.permissionDenied'));
-
-        return;
-      }
-    }
-
-    const payload = {
-      name: values.name.trim(),
-      dangerLevel: values.dangerLevel,
-      description: getTrimmedName(values.description)
-    };
-
-    try {
-      if (selectedAllergy) {
-        const nameChanged = payload.name.trim() !== selectedAllergy.name.trim();
-        const nonNameChanged =
-          payload.dangerLevel !== selectedAllergy.dangerLevel ||
-          payload.description !== (selectedAllergy.description ?? null);
-
-        if (!nameChanged && !nonNameChanged) {
-          closeDialog();
-
-          return;
-        }
-
-        const updatePayload: UpdateAllergyRequest = {
-          ...(nameChanged ? { name: payload.name } : {}),
-          dangerLevel: payload.dangerLevel,
-          description: payload.description
-        };
-
-        if (!nameChanged) {
-          closeDialog();
-          toast.success(t('allergies.toast.updated'));
-          void updateAllergyMutation
-            .mutateAsync({
-              allergyId: selectedAllergy.id,
-              body: updatePayload
-            })
-            .catch((error) => {
-              handleError(error, { forceToast: true });
-            });
-
-          return;
-        }
-
-        await updateAllergyMutation.mutateAsync({
-          allergyId: selectedAllergy.id,
-          body: updatePayload
-        });
-        toast.success(t('allergies.toast.updated'));
-      } else {
-        await createAllergyMutation.mutateAsync(payload);
-        toast.success(t('allergies.toast.created'));
-      }
-      closeDialog();
-    } catch (error) {
-      handleError(error, {
-        form,
-        fieldOverrides: {
-          [ERROR_CODES.ALLERGY_ALREADY_ASSIGNED]: 'name'
-        }
-      });
-    }
+    allergies: data
   });
 
-  const handleDelete = useCallback(
-    (allergy: AllergyRow) => {
-      if (permissions.isPermissionsReady && !canDeleteAllergies) {
-        toast.error(t('errors.permissionDenied'));
-
-        return;
-      }
-
-      setDeleteTarget(allergy);
-      setIsDeleteOpen(true);
-    },
-    [canDeleteAllergies, permissions.isPermissionsReady, t]
-  );
-
-  const closeDeleteDialog = useCallback(() => {
-    setIsDeleteOpen(false);
-    setTimeout(() => {
-      setDeleteTarget(null);
-    }, 300);
-  }, []);
-
-  useEffect(() => {
-    if (
-      !permissions.isPermissionsReady ||
-      !isDeleteOpen ||
-      canDeleteAllergies
-    ) {
-      return;
-    }
-
-    closeDeleteDialog();
-    toast.error(t('errors.permissionDenied'));
-  }, [
-    canDeleteAllergies,
-    closeDeleteDialog,
-    isDeleteOpen,
-    permissions.isPermissionsReady,
-    t
-  ]);
-
-  const confirmDelete = useCallback(() => {
-    if (!deleteTarget) return;
-    if (isDeletingAllergy || deleteInFlightRef.current) return;
-    if (permissions.isPermissionsReady && !canDeleteAllergies) {
-      toast.error(t('errors.permissionDenied'));
-
-      return;
-    }
-
-    deleteInFlightRef.current = true;
-    closeDeleteDialog();
-    void (async () => {
-      try {
-        await deleteAllergyMutation.mutateAsync(deleteTarget.id);
-        void toast.success(t('allergies.toast.deleted'));
-      } catch (error) {
-        handleError(error, { forceToast: true });
-      } finally {
-        deleteInFlightRef.current = false;
-      }
-    })();
-  }, [
-    closeDeleteDialog,
-    canDeleteAllergies,
-    deleteAllergyMutation,
-    deleteTarget,
-    isDeletingAllergy,
-    permissions.isPermissionsReady,
-    t
-  ]);
+  const deleteDialog = useDeleteAllergyDialog({
+    isPermissionsReady: permissions.isPermissionsReady,
+    canDeleteAllergies
+  });
 
   const actionsColumn: ColumnDef<AllergyRow> = {
     id: 'actions',
@@ -419,7 +137,7 @@ export function useAllergies(props: AllergiesPropsHook) {
   const action: DataTableAction = {
     label: t('allergies.action.addAllergy'),
     icon: PlusIcon,
-    onClick: openCreateDialog
+    onClick: allergyDialog.openCreateDialog
   };
 
   const rowActions: DataTableRowActionsConfig<AllergyRow> | undefined =
@@ -438,7 +156,7 @@ export function useAllergies(props: AllergiesPropsHook) {
             label: t('common.edit'),
             icon: PencilSimpleIcon,
             permission: { permission: PERMISSIONS.ALLERGIES_UPDATE },
-            onClick: () => openEditDialog(allergy)
+            onClick: () => allergyDialog.openEditDialog(allergy)
           },
           {
             key: 'delete',
@@ -446,11 +164,11 @@ export function useAllergies(props: AllergiesPropsHook) {
             icon: TrashIcon,
             destructive: true,
             permission: { permission: PERMISSIONS.ALLERGIES_DELETE },
-            onClick: () => handleDelete(allergy)
+            onClick: () => deleteDialog.open(allergy)
           }
         ]
       };
-    }, [canUseAllergyRowActions, handleDelete, openEditDialog, t]);
+    }, [allergyDialog.openEditDialog, canUseAllergyRowActions, deleteDialog.open, t]);
 
   const labels = {
     allTabLabel: t('allergies.tabs.all'),
@@ -461,27 +179,6 @@ export function useAllergies(props: AllergiesPropsHook) {
     emptyDescription: t('allergies.labels.emptyDescription'),
     emptyIcon: WarningDiamondIcon,
     searchPlaceholder: t('common.dataTable.searchPlaceholders.allergies')
-  };
-
-  const allergyDialogState: AllergyDialogState = {
-    isOpen: isDialogOpen,
-    isEditMode: selectedAllergy !== null,
-    isSubmitting: isSavingAllergy,
-    selectedAllergy,
-    form,
-    openCreateDialog,
-    openEditDialog,
-    closeDialog,
-    onSubmit
-  };
-
-  const deleteDialogState: DeleteDialogState = {
-    isOpen: isDeleteOpen,
-    isDeleting: isDeletingAllergy,
-    allergy: deleteTarget,
-    open: handleDelete,
-    close: closeDeleteDialog,
-    confirm: confirmDelete
   };
 
   return {
@@ -496,8 +193,8 @@ export function useAllergies(props: AllergiesPropsHook) {
     canUpdateAllergies,
     tabFilter: props.tabFilter,
     handleTabFilterChange: props.onTabFilterChange,
-    handleRowClick: openEditDialog,
-    allergyDialog: allergyDialogState,
-    deleteDialog: deleteDialogState
+    handleRowClick: allergyDialog.openEditDialog,
+    allergyDialog,
+    deleteDialog
   };
 }

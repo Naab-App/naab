@@ -70,13 +70,13 @@ function getFirstDayOfMonth(
   month: number,
   weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6
 ): number {
-  const day = new Date(year, month, 1).getDay();
-
-  return (day - weekStartsOn + 7) % 7;
+  return (new Date(year, month, 1).getDay() - weekStartsOn + 7) % 7;
 }
 
-function getMinutesFromDate(date: Date): number {
-  return date.getHours() * MINUTES_PER_HOUR + date.getMinutes();
+function getHourMinute(date: Date, timeZone?: string) {
+  return timeZone
+    ? getTimePartsInTimeZone(date, timeZone)
+    : { hour: date.getHours(), minute: date.getMinutes() };
 }
 
 function parseEventDateRange(event: CalendarEventTimeLike): EventDateRange {
@@ -102,7 +102,8 @@ function getSnappedVerticalDeltaMinutes(
   date: Date,
   pixelsPerHour: number
 ): number {
-  const originalMinutes = getMinutesFromDate(date);
+  const originalMinutes =
+    date.getHours() * MINUTES_PER_HOUR + date.getMinutes();
   const rawDeltaMinutes = (deltaY / pixelsPerHour) * MINUTES_PER_HOUR;
 
   return (
@@ -177,9 +178,8 @@ export function rangeText(
       if (rangeDays === 1) {
         return format(rangeStart, formatString, { locale });
       }
-      const rangeEnd = getRangeEndDate(rangeStart, rangeDays);
       start = rangeStart;
-      end = rangeEnd;
+      end = endOfDay(addDays(rangeStart, rangeDays - 1));
       break;
     }
     case 'doctor':
@@ -197,18 +197,14 @@ export function navigateDate(
   direction: NavigationDirection,
   rangeDays: RangeDays = 1
 ): Date {
-  const dayOperation = direction === 'next' ? addDays : subDays;
   if (view === 'month') {
-    const monthOperation = direction === 'next' ? addMonths : subMonths;
-
-    return monthOperation(date, 1);
+    return (direction === 'next' ? addMonths : subMonths)(date, 1);
   }
 
-  if (view === 'doctor') {
-    return dayOperation(date, 1);
-  }
-
-  return dayOperation(date, rangeDays);
+  return (direction === 'next' ? addDays : subDays)(
+    date,
+    view === 'doctor' ? 1 : rangeDays
+  );
 }
 
 export function getRangeStartDate(
@@ -246,29 +242,7 @@ function getDateWindow(date: Date, days: number, timeZone?: string) {
 }
 
 function doEntriesOverlap(a: OverlapLayoutEntry, b: OverlapLayoutEntry) {
-  return doTimesOverlap(a.start, a.end, b.start, b.end);
-}
-
-function compareOptionalOrder(
-  a: number | undefined,
-  b: number | undefined
-): number {
-  if (a !== undefined && b !== undefined) return a - b;
-
-  return a !== undefined ? -1 : b !== undefined ? 1 : 0;
-}
-
-function compareEntriesByLayoutPriority(
-  a: OverlapLayoutEntry,
-  b: OverlapLayoutEntry,
-  orderOverrides?: ReadonlyMap<CalendarEvent['id'], number>
-) {
-  return (
-    compareOptionalOrder(
-      orderOverrides?.get(a.event.id),
-      orderOverrides?.get(b.event.id)
-    ) || a.index - b.index
-  );
+  return a.start < b.end && a.end > b.start;
 }
 
 export function calculateOverlapLayout(
@@ -292,18 +266,25 @@ export function calculateOverlapLayout(
       end
     };
   });
-  const entryById = new Map(
-    entries.map((entry) => [entry.event.id, entry] as const)
-  );
   const forcedEntry =
-    options.forcedLane !== null && options.forcedLane !== undefined
-      ? (entryById.get(options.forcedLane.eventId) ?? null)
+    options.forcedLane != null
+      ? (entries.find((entry) => entry.event.id === options.forcedLane.eventId) ??
+        null)
       : null;
+  const orderOverrides = options.orderOverrides;
   const orderedEntries = entries
     .filter((entry) => entry.event.id !== forcedEntry?.event.id)
-    .sort((a, b) =>
-      compareEntriesByLayoutPriority(a, b, options.orderOverrides)
-    );
+    .sort((a, b) => {
+      const orderA = orderOverrides?.get(a.event.id);
+      const orderB = orderOverrides?.get(b.event.id);
+      if (orderA !== undefined && orderB !== undefined) {
+        return orderA - orderB || a.index - b.index;
+      }
+      if (orderA !== undefined) return -1;
+      if (orderB !== undefined) return 1;
+
+      return a.index - b.index;
+    });
 
   const positions = new Map<CalendarEvent['id'], OverlapPosition>();
   const laneEntries: OverlapLayoutEntry[][] = [];
@@ -430,12 +411,9 @@ export function getOverlappingEventStyle(
   const { start, end } = parseEventDateRange(event);
   const duration = differenceInMinutes(end, start);
 
-  const { hour: startHour, minute: startMinute } = timeZone
-    ? getTimePartsInTimeZone(start, timeZone)
-    : { hour: start.getHours(), minute: start.getMinutes() };
+  const { hour: startHour, minute: startMinute } = getHourMinute(start, timeZone);
   const startMinutes = startHour * MINUTES_PER_HOUR + startMinute;
-  const firstHourMinutes = firstHour * MINUTES_PER_HOUR;
-  const topMinutes = startMinutes - firstHourMinutes;
+  const topMinutes = startMinutes - firstHour * MINUTES_PER_HOUR;
 
   const top = (topMinutes / MINUTES_PER_HOUR) * pixelsPerHour;
   const height = (duration / MINUTES_PER_HOUR) * pixelsPerHour;
@@ -562,7 +540,10 @@ export function getMonthCellEvents(
 
       return getDateKeyInTimeZone(eventStartDate, timeZone) === dayKey;
     })
-    .sort(compareEventStartAscending)
+    .sort(
+      (a, b) =>
+        parseISO(a.startDate).getTime() - parseISO(b.startDate).getTime()
+    )
     .map((event, index) => ({
       ...event,
       position: index
@@ -580,60 +561,42 @@ export function filterEventsByView(
 ) {
   const selectedDateMonth = selectedDate.getMonth() + 1;
   const selectedDateYear = selectedDate.getFullYear();
-  const rangeWindow =
+  const viewWindow =
     view === 'range'
       ? getDateWindow(
           getRangeStartDate(selectedDate, rangeDays, weekStartsOn),
           rangeDays,
           timeZone
         )
-      : null;
-  const doctorWindow =
-    view === 'doctor' ? getDateWindow(selectedDate, 1, timeZone) : null;
+      : view === 'doctor'
+        ? getDateWindow(selectedDate, 1, timeZone)
+        : null;
 
   return events.filter((event) => {
-    const { start: eventStartDate, end: eventEndDate } =
-      parseEventDateRange(event);
-    const isUserMatch =
-      selectedUserId === 'all' || event.user.id === selectedUserId;
-    if (!isUserMatch) {
+    if (selectedUserId !== 'all' && event.user.id !== selectedUserId) {
       return false;
     }
 
-    switch (view) {
-      case 'month': {
-        const eventParts = getDatePartsInTimeZone(eventStartDate, timeZone);
+    const { start: eventStartDate, end: eventEndDate } =
+      parseEventDateRange(event);
 
-        return (
-          eventParts.year === selectedDateYear &&
-          eventParts.month === selectedDateMonth
-        );
-      }
-      case 'range': {
-        return !!(
-          rangeWindow &&
-          eventStartDate < rangeWindow.end &&
-          eventEndDate > rangeWindow.start
-        );
-      }
-      case 'doctor': {
-        return !!(
-          doctorWindow &&
-          eventStartDate < doctorWindow.end &&
-          eventEndDate > doctorWindow.start
-        );
-      }
-      default:
-        return false;
+    if (view === 'month') {
+      const eventParts = getDatePartsInTimeZone(eventStartDate, timeZone);
+
+      return (
+        eventParts.year === selectedDateYear &&
+        eventParts.month === selectedDateMonth
+      );
     }
-  });
-}
 
-function doTimesOverlap(
-  start1: Date,
-  end1: Date,
-  start2: Date,
-  end2: Date
-): boolean {
-  return start1 < end2 && end1 > start2;
+    if (view === 'range' || view === 'doctor') {
+      return !!(
+        viewWindow &&
+        eventStartDate < viewWindow.end &&
+        eventEndDate > viewWindow.start
+      );
+    }
+
+    return false;
+  });
 }

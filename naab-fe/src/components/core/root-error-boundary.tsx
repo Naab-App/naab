@@ -1,25 +1,13 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AppErrorFallback } from '@/components/core/app-error-fallback';
 
-interface RootErrorBoundaryProps {
-  children: ReactNode;
-}
-
-interface RootErrorBoundaryState {
-  error: unknown | null;
-}
-
-const cleanState: RootErrorBoundaryState = {
-  error: null
-};
-
 export class RootErrorBoundary extends Component<
-  RootErrorBoundaryProps,
-  RootErrorBoundaryState
+  { children: ReactNode },
+  { error: unknown | null }
 > {
-  state = cleanState;
+  state: { error: unknown | null } = { error: null };
 
-  static getDerivedStateFromError(error: unknown): RootErrorBoundaryState {
+  static getDerivedStateFromError(error: unknown) {
     return { error };
   }
 
@@ -27,16 +15,12 @@ export class RootErrorBoundary extends Component<
     console.error(error, info.componentStack);
   }
 
-  resetError = () => {
-    this.setState(cleanState);
-  };
-
   render() {
     if (this.state.error !== null) {
       return (
         <AppErrorFallback
           error={this.state.error}
-          resetError={this.resetError}
+          resetError={() => this.setState({ error: null })}
         />
       );
     }

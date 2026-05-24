@@ -4,8 +4,10 @@ import { makeConvexIdQuery, makeConvexQuery } from '@/lib/convex/query-options';
 const medicineListIds = { clinicId: 'clinics' } as const;
 const medicationSuggestionIds = { clinicId: 'clinics' } as const;
 
+export const medicineListQuery = convexApi.medicines.list;
+
 export const queries = {
-  list: makeConvexQuery(convexApi.medicines.list, {
+  list: makeConvexQuery(medicineListQuery, {
     ids: medicineListIds
   }),
 

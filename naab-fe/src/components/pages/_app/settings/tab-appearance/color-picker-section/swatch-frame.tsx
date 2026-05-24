@@ -12,10 +12,9 @@ export const swatchSelectionRingTransitionClassName =
   'transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]';
 
 export const SwatchFrame = React.forwardRef<HTMLDivElement, SwatchFrameProps>(
-  function SwatchFrame(
-    { selectionColor, className, children, ...divProps },
-    ref
-  ) {
+  function SwatchFrame(props, ref) {
+    const { selectionColor, className, children, ...divProps } = props;
+
     return (
       <div
         ref={ref}

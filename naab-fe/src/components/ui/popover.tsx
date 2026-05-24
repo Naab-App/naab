@@ -30,12 +30,27 @@ type PopoverOutsideInteractionEvent = Parameters<
   NonNullable<PopoverContentProps['onInteractOutside']>
 >[0];
 
+const DEFAULT_POPOVER_PANEL_CLASS_NAME =
+  'bg-background-base text-popover-foreground w-[calc(100vw-2rem)] sm:w-72 max-w-sm rounded-xl border p-4 shadow-md';
+
 function stopOutsideInteractionPropagation(
   event: PopoverOutsideInteractionEvent
 ) {
   event.stopPropagation();
   event.detail?.originalEvent.stopPropagation();
   event.detail?.originalEvent.stopImmediatePropagation();
+}
+
+function bindOutsideInteractionHandler(
+  userHandler: PopoverContentProps['onInteractOutside'] | undefined,
+  shouldContainOutsideInteractions: boolean
+) {
+  return (event: PopoverOutsideInteractionEvent) => {
+    userHandler?.(event);
+    if (shouldContainOutsideInteractions) {
+      stopOutsideInteractionPropagation(event);
+    }
+  };
 }
 
 const PopoverModeContext = React.createContext<PopoverMode>('popover');
@@ -53,6 +68,35 @@ interface PopoverOpenContextValue {
 const PopoverOpenContext = React.createContext<PopoverOpenContextValue | null>(
   null
 );
+
+function PopoverProviders(props: {
+  mode: PopoverMode;
+  contextValue: PopoverOpenContextValue;
+  children: React.ReactNode;
+}) {
+  return (
+    <PopoverOpenContext.Provider value={props.contextValue}>
+      <PopoverModeContext.Provider value={props.mode}>
+        {props.children}
+      </PopoverModeContext.Provider>
+    </PopoverOpenContext.Provider>
+  );
+}
+
+function getPopoverSurfaceMotionClassName(
+  suppressFloatingOverlayMotion: boolean,
+  nestedEnterAnimation: boolean
+): string {
+  if (suppressFloatingOverlayMotion && !nestedEnterAnimation) {
+    return '';
+  }
+
+  if (nestedEnterAnimation) {
+    return 'data-[state=closed]:animate-out data-[state=closed]:fade-out-0';
+  }
+
+  return 'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2';
+}
 
 function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
   const { modal: modalProp, onOpenChange, ...rootProps } = props;
@@ -94,115 +138,90 @@ function Popover(props: React.ComponentProps<typeof PopoverPrimitive.Root>) {
     [directSetOpen]
   );
 
-  const openPopover = React.useCallback(() => {
-    directSetOpen(true);
-  }, [directSetOpen]);
-
   const contextValue = React.useMemo(
-    () => ({ openPopover, isOpen: open, openedByMouseDown }),
-    [openPopover, open]
+    () => ({
+      openPopover: () => directSetOpen(true),
+      isOpen: open,
+      openedByMouseDown
+    }),
+    [directSetOpen, open]
   );
 
   if (mode === 'drawer') {
     return (
-      <PopoverOpenContext.Provider value={contextValue}>
-        <PopoverModeContext.Provider value={mode}>
-          <Drawer open={open} onOpenChange={handleOpenChange}>
-            {children}
-          </Drawer>
-        </PopoverModeContext.Provider>
-      </PopoverOpenContext.Provider>
+      <PopoverProviders mode={mode} contextValue={contextValue}>
+        <Drawer open={open} onOpenChange={handleOpenChange}>
+          {children}
+        </Drawer>
+      </PopoverProviders>
     );
   }
 
-  const modal = modalProp ?? inDrawer;
-
   return (
-    <PopoverOpenContext.Provider value={contextValue}>
-      <PopoverModeContext.Provider value={mode}>
-        <PopoverPrimitive.Root
-          data-slot="popover"
-          modal={modal}
-          open={open}
-          onOpenChange={handleOpenChange}
-          {...restRootProps}
-        >
-          {children}
-        </PopoverPrimitive.Root>
-      </PopoverModeContext.Provider>
-    </PopoverOpenContext.Provider>
+    <PopoverProviders mode={mode} contextValue={contextValue}>
+      <PopoverPrimitive.Root
+        data-slot="popover"
+        modal={modalProp ?? inDrawer}
+        open={open}
+        onOpenChange={handleOpenChange}
+        {...restRootProps}
+      >
+        {children}
+      </PopoverPrimitive.Root>
+    </PopoverProviders>
   );
 }
 
 function PopoverTrigger(
   props: React.ComponentProps<typeof PopoverPrimitive.Trigger>
 ) {
-  const {
-    onClick: onClickProp,
-    onPointerDown: onPointerDownProp,
-    ...triggerProps
-  } = props;
+  const { onPointerDown: onPointerDownProp, ...triggerProps } = props;
   const mode = usePopoverMode();
   const popoverOpenContext = React.useContext(PopoverOpenContext);
-  const cleanupRef = React.useRef<(() => void) | null>(null);
+  const pointerUpCleanupRef = React.useRef<(() => void) | null>(null);
 
-  React.useEffect(() => {
-    return () => cleanupRef.current?.();
-  }, []);
-
-  const handleClick = React.useCallback(
-    (event: React.MouseEvent<HTMLButtonElement>) => {
-      onClickProp?.(event as never);
-    },
-    [onClickProp]
-  );
+  React.useEffect(() => () => pointerUpCleanupRef.current?.(), []);
 
   const handlePointerDown = React.useCallback(
     (event: React.PointerEvent<HTMLButtonElement>) => {
       onPointerDownProp?.(event);
-      if (event.defaultPrevented || triggerProps.disabled) {
+      if (event.defaultPrevented || triggerProps.disabled || event.button !== 0) {
         return;
       }
       hapticFromPointerEvent(event);
-      if (event.button !== 0) return;
-      if (popoverOpenContext && !popoverOpenContext.isOpen) {
-        popoverOpenContext.openedByMouseDown.current = true;
-        popoverOpenContext.openPopover();
-
-        cleanupRef.current?.();
-        const resetOnPointerUp = () => {
-          setTimeout(() => {
-            popoverOpenContext.openedByMouseDown.current = false;
-          }, 0);
-          cleanupRef.current = null;
-        };
-        document.addEventListener('pointerup', resetOnPointerUp, {
-          once: true
-        });
-        cleanupRef.current = () => {
-          document.removeEventListener('pointerup', resetOnPointerUp);
-        };
+      if (!popoverOpenContext || popoverOpenContext.isOpen) {
+        return;
       }
+
+      popoverOpenContext.openedByMouseDown.current = true;
+      popoverOpenContext.openPopover();
+
+      pointerUpCleanupRef.current?.();
+      const resetOnPointerUp = () => {
+        setTimeout(() => {
+          popoverOpenContext.openedByMouseDown.current = false;
+        }, 0);
+        pointerUpCleanupRef.current = null;
+      };
+      document.addEventListener('pointerup', resetOnPointerUp, { once: true });
+      pointerUpCleanupRef.current = () => {
+        document.removeEventListener('pointerup', resetOnPointerUp);
+      };
     },
     [onPointerDownProp, popoverOpenContext, triggerProps.disabled]
   );
 
-  if (mode === 'drawer') {
-    return (
-      <DrawerTrigger
-        {...triggerProps}
-        onPointerDown={handlePointerDown}
-        onClick={handleClick}
-      />
-    );
-  }
+  const Trigger = mode === 'drawer' ? DrawerTrigger : PopoverPrimitive.Trigger;
+  const triggerSlotProps =
+    mode === 'drawer'
+      ? {}
+      : { 'data-slot': 'popover-trigger' as const };
 
   return (
-    <PopoverPrimitive.Trigger
-      data-slot="popover-trigger"
+    <Trigger
       {...triggerProps}
+      {...triggerSlotProps}
       onPointerDown={handlePointerDown}
-      onClick={handleClick}
     />
   );
 }
@@ -229,29 +248,19 @@ function PopoverContent(props: PopoverContentProps) {
   const suppressFloatingOverlayMotion = useSuppressFloatingOverlayMotion();
   const { t } = useTranslation();
 
-  const handleInteractOutside = React.useCallback<
-    NonNullable<PopoverContentProps['onInteractOutside']>
-  >(
-    (event) => {
-      onInteractOutside?.(event);
-
-      if (shouldContainOutsideInteractions) {
-        stopOutsideInteractionPropagation(event);
-      }
-    },
+  const handleInteractOutside = React.useCallback(
+    bindOutsideInteractionHandler(
+      onInteractOutside,
+      shouldContainOutsideInteractions
+    ),
     [onInteractOutside, shouldContainOutsideInteractions]
   );
 
-  const handlePointerDownOutside = React.useCallback<
-    NonNullable<PopoverContentProps['onPointerDownOutside']>
-  >(
-    (event) => {
-      onPointerDownOutside?.(event);
-
-      if (shouldContainOutsideInteractions) {
-        stopOutsideInteractionPropagation(event);
-      }
-    },
+  const handlePointerDownOutside = React.useCallback(
+    bindOutsideInteractionHandler(
+      onPointerDownOutside,
+      shouldContainOutsideInteractions
+    ),
     [onPointerDownOutside, shouldContainOutsideInteractions]
   );
 
@@ -292,19 +301,10 @@ function PopoverContent(props: PopoverContentProps) {
     );
   }
 
-  const surfaceMotionClassName = (() => {
-    if (suppressFloatingOverlayMotion && !nestedEnterAnimation) {
-      return '';
-    }
-    if (nestedEnterAnimation) {
-      return 'data-[state=closed]:animate-out data-[state=closed]:fade-out-0';
-    }
-
-    return 'data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:slide-out-to-top-2 data-[state=open]:slide-in-from-top-2';
-  })();
-
-  const defaultPopoverPanelClassName =
-    'bg-background-base text-popover-foreground w-[calc(100vw-2rem)] sm:w-72 max-w-sm rounded-xl border p-4 shadow-md';
+  const surfaceMotionClassName = getPopoverSurfaceMotionClassName(
+    suppressFloatingOverlayMotion,
+    nestedEnterAnimation
+  );
 
   return (
     <PopoverPrimitive.Portal container={floatingLayerContainer ?? undefined}>
@@ -325,7 +325,7 @@ function PopoverContent(props: PopoverContentProps) {
                 surfaceMotionClassName
               )
             : cn(
-                defaultPopoverPanelClassName,
+                DEFAULT_POPOVER_PANEL_CLASS_NAME,
                 'pointer-events-auto z-[70] origin-(--radix-popover-content-transform-origin) outline-hidden',
                 surfaceMotionClassName,
                 className
@@ -338,7 +338,7 @@ function PopoverContent(props: PopoverContentProps) {
           <div
             className={cn(
               'animate-in fade-in-0 slide-in-from-top-2 duration-200 ease-out outline-hidden',
-              defaultPopoverPanelClassName,
+              DEFAULT_POPOVER_PANEL_CLASS_NAME,
               className
             )}
           >
@@ -357,16 +357,13 @@ function PopoverContent(props: PopoverContentProps) {
 function PopoverAnchor(
   props: React.ComponentProps<typeof PopoverPrimitive.Anchor>
 ) {
-  const { ...anchorProps } = props;
   const mode = usePopoverMode();
 
   if (mode === 'drawer') {
     return null;
   }
 
-  return (
-    <PopoverPrimitive.Anchor data-slot="popover-anchor" {...anchorProps} />
-  );
+  return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />;
 }
 
 export {

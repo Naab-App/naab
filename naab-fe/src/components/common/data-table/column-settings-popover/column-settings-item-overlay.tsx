@@ -16,16 +16,16 @@ export function ColumnSettingsItemOverlay(
     <div
       style={props.style}
       className={cn(
-        'box-border flex items-center rounded-md border border-border-default bg-background-surface shadow-sm outline-none ring-0',
+        'flex cursor-grabbing items-center rounded-md border border-border-default bg-background-surface shadow-sm',
         props.inDrawer ? 'min-h-9 gap-3 px-3 py-2.5' : 'min-h-7 gap-2 px-2 py-2'
       )}
     >
-      <div className="cursor-grabbing rounded p-0.5 text-text-secondary">
+      <span className="rounded p-0.5 text-text-secondary">
         <DotsSixVerticalIcon
           className={props.inDrawer ? 'size-5' : 'size-4'}
           weight="bold"
         />
-      </div>
+      </span>
       <TruncateText
         className={cn(
           'flex-1 font-medium text-text-primary',

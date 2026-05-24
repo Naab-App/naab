@@ -1,41 +1,51 @@
 import type { OtpResendFlow } from '@/@types/common/lib/otp-resend-cooldown';
 
-export type { OtpResendFlow } from '@/@types/common/lib/otp-resend-cooldown';
 export { OTP_RESEND_COOLDOWN_MS } from '@/constants/common/otp-resend-cooldown';
 
-function isLocalStorageAvailable(): boolean {
+const VERIFY_OTP_TYPE_TO_FLOW: Record<string, OtpResendFlow> = {
+  'reset-password': 'reset-password',
+  'email-verification': 'email-verification'
+};
+
+function canUseLocalStorage(): boolean {
   return (
     typeof window !== 'undefined' && typeof window.localStorage !== 'undefined'
   );
-}
-
-function normalizeEmailForOtpCooldown(email: string): string {
-  return email.trim().toLowerCase();
 }
 
 function resolveStorageKey(
   flow: OtpResendFlow,
   email: string | null
 ): string | null {
-  if (!email || email.length === 0) {
+  const trimmed = email?.trim();
+  if (!trimmed) {
     return null;
   }
-  const normalized = normalizeEmailForOtpCooldown(email);
-  if (flow === 'settings-password-change') {
-    return `naab:otp-resend-not-before:settings-password-change:${normalized}`;
+  const normalized = trimmed.toLowerCase();
+  const prefix =
+    flow === 'settings-password-change'
+      ? 'naab:otp-resend-not-before:settings-password-change'
+      : `naab:otp-resend-not-before:${flow}`;
+
+  return `${prefix}:${normalized}`;
+}
+
+function resolveStorageKeyOrNull(
+  flow: OtpResendFlow,
+  email: string | null
+): string | null {
+  if (!canUseLocalStorage()) {
+    return null;
   }
 
-  return `naab:otp-resend-not-before:${flow}:${normalized}`;
+  return resolveStorageKey(flow, email);
 }
 
 export function readPersistedOtpResendNotBefore(
   flow: OtpResendFlow,
   email: string | null
 ): number | null {
-  if (!isLocalStorageAvailable()) {
-    return null;
-  }
-  const key = resolveStorageKey(flow, email);
+  const key = resolveStorageKeyOrNull(flow, email);
   if (!key) {
     return null;
   }
@@ -58,10 +68,7 @@ export function persistOtpResendNotBefore(
   email: string | null,
   notBeforeMs: number
 ): void {
-  if (!isLocalStorageAvailable()) {
-    return;
-  }
-  const key = resolveStorageKey(flow, email);
+  const key = resolveStorageKeyOrNull(flow, email);
   if (!key) {
     return;
   }
@@ -72,10 +79,7 @@ export function clearOtpResendCooldown(
   flow: OtpResendFlow,
   email: string | null
 ): void {
-  if (!isLocalStorageAvailable()) {
-    return;
-  }
-  const key = resolveStorageKey(flow, email);
+  const key = resolveStorageKeyOrNull(flow, email);
   if (!key) {
     return;
   }
@@ -85,38 +89,29 @@ export function clearOtpResendCooldown(
 export function getOtpResendFlowFromVerifyOtpType(
   type: string | undefined
 ): OtpResendFlow | null {
-  if (type === 'reset-password') {
-    return 'reset-password';
-  }
-  if (type === 'email-verification') {
-    return 'email-verification';
+  if (type === undefined) {
+    return null;
   }
 
-  return null;
+  return VERIFY_OTP_TYPE_TO_FLOW[type] ?? null;
 }
 
 export function resolveInitialResendAvailableAt(
   type: string | undefined,
   email: string | undefined
 ): Date | null {
-  if (typeof window === 'undefined') {
-    return null;
-  }
   const flow = getOtpResendFlowFromVerifyOtpType(type);
-  if (!flow) {
+  if (!flow || !email?.trim()) {
     return null;
   }
-  const emailForStorage = email ?? null;
-  if (!emailForStorage) {
+  const notBefore = readPersistedOtpResendNotBefore(flow, email);
+  if (notBefore === null) {
     return null;
   }
-  const notBefore = readPersistedOtpResendNotBefore(flow, emailForStorage);
-  if (notBefore !== null && notBefore > Date.now()) {
+  if (notBefore > Date.now()) {
     return new Date(notBefore);
   }
-  if (notBefore !== null && notBefore <= Date.now()) {
-    clearOtpResendCooldown(flow, emailForStorage);
-  }
+  clearOtpResendCooldown(flow, email);
 
   return null;
 }

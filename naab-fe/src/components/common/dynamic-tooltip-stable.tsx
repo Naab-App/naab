@@ -99,7 +99,6 @@ interface DynamicTooltipContextValue {
   activateTrigger: (triggerId: string) => void;
   closeTooltip: () => void;
   scheduleClose: () => void;
-  cancelClose: () => void;
   resetOpenDelayOnTriggerChange: boolean;
   getTriggerIdForTarget: (target: EventTarget | null) => string | null;
   containsInteractiveTarget: (target: EventTarget | null) => boolean;
@@ -116,6 +115,12 @@ interface DynamicTooltipLabelProps {
   motionAxis: DynamicTooltipMotionAxis;
 }
 
+interface HiddenLabelMeasureProps {
+  label: ReactNode;
+  disabled: boolean | undefined;
+  measureRef: Ref<HTMLSpanElement>;
+}
+
 type DynamicTooltipTriggerProps = Omit<
   React.ComponentProps<'button'>,
   'children'
@@ -125,7 +130,6 @@ type DynamicTooltipTriggerProps = Omit<
   render?: ReactElement;
   children?: ReactNode;
   openDelay?: number;
-  closeDelay?: number;
 };
 
 export interface DynamicTooltipProviderProps {
@@ -160,6 +164,8 @@ const TOOLTIP_VERTICAL_CHROME_PX = 8;
 const DEFAULT_LABEL_WIDTH_PX = 48;
 const DEFAULT_LABEL_HEIGHT_PX = 16;
 const TEXT_MOTION_OFFSET_PX = 8;
+const HIDDEN_LABEL_MEASURE_CLASS =
+  'pointer-events-none fixed -z-10 m-0 block w-max whitespace-nowrap [font-family:inherit] text-xs font-normal leading-normal [inset-block-start:0] [inset-inline-start:-10000px]';
 
 const TEXT_MOTION_VARIANTS = {
   enter: (custom: TextMotionCustom) => ({
@@ -250,6 +256,18 @@ function isInternalDynamicTooltipHandle(
   handle: DynamicTooltipHandle
 ): handle is InternalDynamicTooltipHandle {
   return 'setController' in handle;
+}
+
+function chainHandlers<E>(
+  internal: (event: E) => void,
+  ...externals: Array<((event: E) => void) | undefined>
+) {
+  return (event: E) => {
+    internal(event);
+    for (const external of externals) {
+      external?.(event);
+    }
+  };
 }
 
 function getPhysicalSide(
@@ -442,7 +460,7 @@ function getTooltipLayout(props: {
   };
 }
 
-function getPositionTarget(layout: TooltipLayout): TargetAndTransition {
+function layoutToMotionTarget(layout: TooltipLayout): TargetAndTransition {
   const target: TargetAndTransition = {
     top: layout.top,
     width: layout.width,
@@ -458,6 +476,41 @@ function getPositionTarget(layout: TooltipLayout): TargetAndTransition {
   }
 
   return target;
+}
+
+function getElementProps(
+  element: ReactElement
+): React.ComponentPropsWithoutRef<'button'> & {
+  ref?: Ref<HTMLElement>;
+} {
+  return element.props as React.ComponentPropsWithoutRef<'button'> & {
+    ref?: Ref<HTMLElement>;
+  };
+}
+
+function omitTriggerOnlyProps(props: DynamicTooltipTriggerProps) {
+  const {
+    label: _label,
+    render: _render,
+    openDelay: _openDelay,
+    children,
+    ...elementProps
+  } = props;
+
+  return { elementProps, children };
+}
+
+function HiddenLabelMeasure(props: HiddenLabelMeasureProps) {
+  return (
+    <span
+      ref={props.measureRef}
+      className={HIDDEN_LABEL_MEASURE_CLASS}
+      hidden={props.disabled}
+      style={{ visibility: 'hidden' }}
+    >
+      {props.label}
+    </span>
+  );
 }
 
 function DynamicTooltipLabel(props: DynamicTooltipLabelProps) {
@@ -547,13 +600,7 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
 
   useLayoutEffect(() => {
     isOpenRef.current = isOpen;
-  }, [isOpen]);
-
-  useLayoutEffect(() => {
     activeTriggerInfoRef.current = activeTriggerInfo;
-  }, [activeTriggerInfo]);
-
-  useLayoutEffect(() => {
     onOpenChangeRef.current = props.onOpenChange;
     disabledRef.current = props.disabled;
     isRtlRef.current = isRtl;
@@ -824,14 +871,12 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
       activateTrigger: updateActiveTrigger,
       closeTooltip,
       scheduleClose,
-      cancelClose: clearCloseTimer,
       resetOpenDelayOnTriggerChange,
       getTriggerIdForTarget,
       containsInteractiveTarget
     }),
     [
       activeTriggerId,
-      clearCloseTimer,
       closeTooltip,
       containsInteractiveTarget,
       dynamicTooltipHandle,
@@ -857,7 +902,7 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
           isRtl
         })
       : null;
-  const positionTarget = layout ? getPositionTarget(layout) : undefined;
+  const positionTarget = layout ? layoutToMotionTarget(layout) : undefined;
   const popupStyle: DynamicTooltipStyle = {
     '--transform-origin':
       widthAnchor === 'right'
@@ -877,7 +922,7 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
             initial={false}
             onExitComplete={() => setIsMounted(false)}
           >
-            {isOpen && activeTriggerInfo && layout && (
+            {isOpen && activeTriggerInfo && layout && positionTarget && (
               <motion.div
                 ref={popupRef}
                 animate={positionTarget}
@@ -925,28 +970,8 @@ export function DynamicTooltipProvider(props: DynamicTooltipProviderProps) {
   );
 }
 
-function getElementProps(
-  element: ReactElement
-): React.ComponentPropsWithoutRef<'button'> & {
-  ref?: Ref<HTMLElement>;
-} {
-  return element.props as React.ComponentPropsWithoutRef<'button'> & {
-    ref?: Ref<HTMLElement>;
-  };
-}
-
 export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
   const dynamicTooltipContext = useDynamicTooltipContext();
-  const {
-    activateTrigger,
-    activeTriggerId,
-    containsInteractiveTarget,
-    getTriggerIdForTarget,
-    registerTrigger,
-    resetOpenDelayOnTriggerChange,
-    scheduleClose,
-    unregisterTrigger
-  } = dynamicTooltipContext;
   const generatedTriggerId = useId().replace(/:/g, '');
   const triggerId = props.id ?? generatedTriggerId;
   const triggerElementRef = useRef<HTMLElement | null>(null);
@@ -984,7 +1009,7 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
       triggerElementRef.current = element;
 
       if (element) {
-        registerTrigger(triggerId, {
+        dynamicTooltipContext.registerTrigger(triggerId, {
           element,
           label: labelRef.current,
           width: sizeRef.current.width,
@@ -992,12 +1017,12 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
           disabled: disabledRef.current
         });
       } else {
-        unregisterTrigger(triggerId, previousElement);
+        dynamicTooltipContext.unregisterTrigger(triggerId, previousElement);
       }
 
       assignRef(renderElementRefRef.current, element);
     },
-    [registerTrigger, triggerId, unregisterTrigger]
+    [dynamicTooltipContext, triggerId]
   );
 
   useLayoutEffect(() => {
@@ -1007,7 +1032,7 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
       return;
     }
 
-    registerTrigger(triggerId, {
+    dynamicTooltipContext.registerTrigger(triggerId, {
       element,
       label: props.label,
       width: measuredSize.width,
@@ -1015,11 +1040,11 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
       disabled: props.disabled
     });
   }, [
+    dynamicTooltipContext,
     measuredSize.height,
     measuredSize.width,
     props.disabled,
     props.label,
-    registerTrigger,
     triggerId
   ]);
 
@@ -1070,9 +1095,9 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
   const activateTriggerWithDelay = useCallback(() => {
     clearOpenTimer();
 
-    const isActiveTrigger = activeTriggerId === triggerId;
+    const isActiveTrigger = dynamicTooltipContext.activeTriggerId === triggerId;
     const shouldResetOpenDelay =
-      resetOpenDelayOnTriggerChange &&
+      dynamicTooltipContext.resetOpenDelayOnTriggerChange &&
       dynamicTooltipContext.isOpen &&
       !isActiveTrigger;
 
@@ -1080,29 +1105,20 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
       openDelay <= 0 ||
       (dynamicTooltipContext.isOpen && !shouldResetOpenDelay)
     ) {
-      activateTrigger(triggerId);
+      dynamicTooltipContext.activateTrigger(triggerId);
 
       return;
     }
 
     if (shouldResetOpenDelay) {
-      scheduleClose();
+      dynamicTooltipContext.scheduleClose();
     }
 
     openTimerRef.current = setTimeout(() => {
       openTimerRef.current = null;
-      activateTrigger(triggerId);
+      dynamicTooltipContext.activateTrigger(triggerId);
     }, openDelay);
-  }, [
-    activateTrigger,
-    activeTriggerId,
-    clearOpenTimer,
-    dynamicTooltipContext.isOpen,
-    openDelay,
-    resetOpenDelayOnTriggerChange,
-    scheduleClose,
-    triggerId
-  ]);
+  }, [clearOpenTimer, dynamicTooltipContext, openDelay, triggerId]);
 
   const handlePointerEnter = useCallback(
     (event: PointerEvent<HTMLElement>) => {
@@ -1117,30 +1133,25 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
     (event: PointerEvent<HTMLElement>) => {
       clearOpenTimer();
 
-      const relatedTriggerId = getTriggerIdForTarget(event.relatedTarget);
+      const relatedTriggerId = dynamicTooltipContext.getTriggerIdForTarget(
+        event.relatedTarget
+      );
 
       if (
-        resetOpenDelayOnTriggerChange &&
+        dynamicTooltipContext.resetOpenDelayOnTriggerChange &&
         relatedTriggerId != null &&
         relatedTriggerId !== triggerId
       ) {
-        scheduleClose();
+        dynamicTooltipContext.scheduleClose();
 
         return;
       }
 
-      if (!containsInteractiveTarget(event.relatedTarget)) {
-        scheduleClose();
+      if (!dynamicTooltipContext.containsInteractiveTarget(event.relatedTarget)) {
+        dynamicTooltipContext.scheduleClose();
       }
     },
-    [
-      clearOpenTimer,
-      containsInteractiveTarget,
-      getTriggerIdForTarget,
-      resetOpenDelayOnTriggerChange,
-      scheduleClose,
-      triggerId
-    ]
+    [clearOpenTimer, dynamicTooltipContext, triggerId]
   );
 
   const handleFocus = useCallback(
@@ -1163,109 +1174,90 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
   const handleBlur = useCallback(
     (event: FocusEvent<HTMLElement>) => {
       clearOpenTimer();
-      if (!containsInteractiveTarget(event.relatedTarget)) {
-        scheduleClose();
+      if (!dynamicTooltipContext.containsInteractiveTarget(event.relatedTarget)) {
+        dynamicTooltipContext.scheduleClose();
       }
     },
-    [clearOpenTimer, containsInteractiveTarget, scheduleClose]
+    [clearOpenTimer, dynamicTooltipContext]
   );
 
-  const state = activeTriggerId === triggerId ? 'open' : 'closed';
-  const triggerProps = {
-    ...props,
+  const state =
+    dynamicTooltipContext.activeTriggerId === triggerId ? 'open' : 'closed';
+  const { elementProps, children } = omitTriggerOnlyProps(props);
+  const renderElementProps =
+    props.render && isValidElement(props.render)
+      ? getElementProps(props.render)
+      : null;
+  const triggerHandlers = {
+    onFocus: chainHandlers(
+      handleFocus,
+      renderElementProps?.onFocus as
+        | ((event: FocusEvent<HTMLElement>) => void)
+        | undefined,
+      props.onFocus as ((event: FocusEvent<HTMLElement>) => void) | undefined
+    ),
+    onBlur: chainHandlers(
+      handleBlur,
+      renderElementProps?.onBlur as
+        | ((event: FocusEvent<HTMLElement>) => void)
+        | undefined,
+      props.onBlur as ((event: FocusEvent<HTMLElement>) => void) | undefined
+    ),
+    onPointerEnter: chainHandlers(
+      handlePointerEnter,
+      renderElementProps?.onPointerEnter as
+        | ((event: PointerEvent<HTMLElement>) => void)
+        | undefined,
+      props.onPointerEnter as
+        | ((event: PointerEvent<HTMLElement>) => void)
+        | undefined
+    ),
+    onPointerLeave: chainHandlers(
+      handlePointerLeave,
+      renderElementProps?.onPointerLeave as
+        | ((event: PointerEvent<HTMLElement>) => void)
+        | undefined,
+      props.onPointerLeave as
+        | ((event: PointerEvent<HTMLElement>) => void)
+        | undefined
+    )
+  };
+  const triggerBinding = {
     ref: setTriggerRef,
     id: triggerId,
-    className: props.className,
+    className: cn(renderElementProps?.className, props.className),
     disabled: props.disabled,
     'data-slot': 'dynamic-tooltip-trigger',
     'data-state': state,
-    onFocus: (event: FocusEvent<HTMLElement>) => {
-      handleFocus(event);
-      props.onFocus?.(event as FocusEvent<HTMLButtonElement>);
-    },
-    onBlur: (event: FocusEvent<HTMLElement>) => {
-      handleBlur(event);
-      props.onBlur?.(event as FocusEvent<HTMLButtonElement>);
-    },
-    onPointerEnter: (event: PointerEvent<HTMLElement>) => {
-      handlePointerEnter(event);
-      props.onPointerEnter?.(event as PointerEvent<HTMLButtonElement>);
-    },
-    onPointerLeave: (event: PointerEvent<HTMLElement>) => {
-      handlePointerLeave(event);
-      props.onPointerLeave?.(event as PointerEvent<HTMLButtonElement>);
-    }
+    ...triggerHandlers
   };
-  const {
-    label: _label,
-    render: _render,
-    openDelay: _openDelay,
-    closeDelay: _closeDelay,
-    disabled: _disabled,
-    children,
-    ...buttonProps
-  } = triggerProps;
+  const measure = (
+    <HiddenLabelMeasure
+      disabled={props.disabled}
+      label={props.label}
+      measureRef={widthMeasureRef}
+    />
+  );
 
   if (props.render && isValidElement(props.render)) {
-    const elementProps = getElementProps(props.render);
-    const renderedElement = props.render as ReactElement;
-
     return (
       <>
-        <span
-          ref={widthMeasureRef}
-          className="pointer-events-none fixed -z-10 m-0 block w-max whitespace-nowrap [font-family:inherit] text-xs font-normal leading-normal [inset-block-start:0] [inset-inline-start:-10000px]"
-          hidden={props.disabled}
-          style={{ visibility: 'hidden' }}
-        >
-          {props.label}
-        </span>
-        {cloneElement(renderedElement, {
-          ...buttonProps,
-          className: cn(elementProps.className, props.className),
-          onFocus: (event: FocusEvent<HTMLElement>) => {
-            handleFocus(event);
-            elementProps.onFocus?.(event as FocusEvent<HTMLButtonElement>);
-            props.onFocus?.(event as FocusEvent<HTMLButtonElement>);
-          },
-          onBlur: (event: FocusEvent<HTMLElement>) => {
-            handleBlur(event);
-            elementProps.onBlur?.(event as FocusEvent<HTMLButtonElement>);
-            props.onBlur?.(event as FocusEvent<HTMLButtonElement>);
-          },
-          onPointerEnter: (event: PointerEvent<HTMLElement>) => {
-            handlePointerEnter(event);
-            elementProps.onPointerEnter?.(
-              event as PointerEvent<HTMLButtonElement>
-            );
-            props.onPointerEnter?.(event as PointerEvent<HTMLButtonElement>);
-          },
-          onPointerLeave: (event: PointerEvent<HTMLElement>) => {
-            handlePointerLeave(event);
-            elementProps.onPointerLeave?.(
-              event as PointerEvent<HTMLButtonElement>
-            );
-            props.onPointerLeave?.(event as PointerEvent<HTMLButtonElement>);
-          },
-          ref: setTriggerRef,
-          'data-slot': 'dynamic-tooltip-trigger',
-          'data-state': state
-        } as React.ComponentPropsWithoutRef<'button'>)}
+        {measure}
+        {cloneElement(
+          props.render,
+          {
+            ...elementProps,
+            ...triggerBinding
+          } as React.ComponentPropsWithoutRef<'button'>
+        )}
       </>
     );
   }
 
   return (
     <>
-      <span
-        ref={widthMeasureRef}
-        className="pointer-events-none fixed -z-10 m-0 block w-max whitespace-nowrap [font-family:inherit] text-xs font-normal leading-normal [inset-block-start:0] [inset-inline-start:-10000px]"
-        hidden={props.disabled}
-        style={{ visibility: 'hidden' }}
-      >
-        {props.label}
-      </span>
-      <button disabled={props.disabled} {...buttonProps}>
+      {measure}
+      <button {...elementProps} {...triggerBinding}>
         {children}
       </button>
     </>

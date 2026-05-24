@@ -1,62 +1,49 @@
 import type { Id } from '../../_generated/dataModel';
 import type { MutationCtx, QueryCtx } from '../../_generated/server';
 import type { PermissionString } from '../../lib/rbac/constants';
+import { isDefined } from '../../lib/listing';
 import { getPermissionsByNames } from './permissionCatalog';
 
-type ReadCtx = QueryCtx | MutationCtx;
-type WriteCtx = MutationCtx;
-
 export async function listRolePermissionNames(
-  ctx: ReadCtx,
+  ctx: QueryCtx | MutationCtx,
   roleId: Id<'roles'>
 ): Promise<PermissionString[]> {
-  const rolePermissions = await ctx.db
+  const links = await ctx.db
     .query('rolePermissions')
     .withIndex('by_role', (q) => q.eq('roleId', roleId))
     .collect();
 
-  const names = new Set<string>();
-  for (const rolePermission of rolePermissions) {
-    const permission = await ctx.db.get(rolePermission.permissionId);
-    if (permission) {
-      names.add(permission.name);
-    }
-  }
+  const permissions = await Promise.all(
+    links.map((link) => ctx.db.get(link.permissionId))
+  );
 
-  return [...names].sort() as PermissionString[];
+  return [
+    ...new Set(
+      permissions.filter(isDefined).map((permission) => permission.name)
+    )
+  ].sort() as PermissionString[];
 }
 
 export async function replaceRolePermissions(
-  ctx: WriteCtx,
+  ctx: MutationCtx,
   roleId: Id<'roles'>,
   permissionNames: readonly string[]
 ): Promise<void> {
-  const permissions = await getPermissionsByNames(ctx, permissionNames);
-  const desiredIds = new Set(permissions.map((permission) => permission._id));
-  const existing = await ctx.db
-    .query('rolePermissions')
-    .withIndex('by_role', (q) => q.eq('roleId', roleId))
-    .collect();
+  const [permissions, existing] = await Promise.all([
+    getPermissionsByNames(ctx, permissionNames),
+    ctx.db
+      .query('rolePermissions')
+      .withIndex('by_role', (q) => q.eq('roleId', roleId))
+      .collect()
+  ]);
 
-  const seen = new Set<Id<'permissions'>>();
-  for (const rolePermission of existing) {
-    const permissionId = rolePermission.permissionId;
-    const shouldKeep = desiredIds.has(permissionId) && !seen.has(permissionId);
-
-    if (!shouldKeep) {
-      await ctx.db.delete(rolePermission._id);
-      continue;
-    }
-
-    seen.add(permissionId);
+  for (const link of existing) {
+    await ctx.db.delete(link._id);
   }
-
   for (const permission of permissions) {
-    if (!seen.has(permission._id)) {
-      await ctx.db.insert('rolePermissions', {
-        roleId,
-        permissionId: permission._id
-      });
-    }
+    await ctx.db.insert('rolePermissions', {
+      roleId,
+      permissionId: permission._id
+    });
   }
 }

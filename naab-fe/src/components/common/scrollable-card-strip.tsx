@@ -1,7 +1,5 @@
-import { type ReactNode, type RefObject, useRef } from 'react';
+import { type ReactNode, useRef } from 'react';
 import { CaretLeftIcon, CaretRightIcon } from '@phosphor-icons/react';
-import { useTranslation } from 'react-i18next';
-import { useBreakpoint } from '@/hooks/common/breakpoint';
 import { useHorizontalCardStepScroll } from '@/hooks/common/horizontal-card-step-scroll';
 import { useHorizontalScrollHints } from '@/hooks/common/horizontal-scroll-hints';
 import { useMouseImmediatePress } from '@/hooks/common/mouse-immediate-press';
@@ -11,33 +9,22 @@ import { cn } from '@/utils/common/cn';
 interface ScrollableCardStripProps {
   children: ReactNode;
   className?: string;
-  containerRef?: RefObject<HTMLDivElement | null>;
 }
 
 export function ScrollableCardStrip(props: ScrollableCardStripProps) {
-  const { t } = useTranslation();
-  const internalRef = useRef<HTMLDivElement>(null);
-  const scrollContainerRef = props.containerRef ?? internalRef;
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const scrollHints = useHorizontalScrollHints(scrollContainerRef);
   const cardStepScroll = useHorizontalCardStepScroll(scrollContainerRef);
-  const { isMobile } = useBreakpoint();
   const touchScreen = useTouchScreen();
   const { bindPress } = useMouseImmediatePress();
-  const canClickHints = !isMobile && !touchScreen.isPrimaryTouch;
-  const previousCardPress = canClickHints
-    ? bindPress(cardStepScroll.scrollToPreviousCard)
-    : undefined;
-  const nextCardPress = canClickHints
-    ? bindPress(cardStepScroll.scrollToNextCard)
-    : undefined;
+  const scrollLeftPress = touchScreen.isPrimaryTouch
+    ? undefined
+    : bindPress(cardStepScroll.scrollToPreviousCard);
+  const scrollRightPress = touchScreen.isPrimaryTouch
+    ? undefined
+    : bindPress(cardStepScroll.scrollToNextCard);
   const showLeftHint = scrollHints.showLeft && !cardStepScroll.hideLeftHint;
   const showRightHint = scrollHints.showRight && !cardStepScroll.hideRightHint;
-  const canClickLeftHint = canClickHints && showLeftHint;
-  const canClickRightHint = canClickHints && showRightHint;
-  const inactiveHintClass = 'pointer-events-none opacity-0';
-  const activeHintClass = canClickHints
-    ? 'pointer-events-none md:pointer-events-auto cursor-pointer'
-    : 'pointer-events-none';
 
   return (
     <div className="relative w-full">
@@ -52,13 +39,13 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
       </div>
       <button
         type="button"
-        aria-hidden={!canClickLeftHint}
-        aria-label={t('common.scrollToPreviousCard')}
-        tabIndex={canClickLeftHint ? undefined : -1}
-        {...(previousCardPress ?? {})}
+        {...(scrollLeftPress ?? {})}
         className={cn(
           'absolute inset-y-0 left-0 z-20 w-12 transition-opacity duration-300',
-          showLeftHint ? activeHintClass : inactiveHintClass
+          touchScreen.isPrimaryTouch ? 'pointer-events-none' : 'cursor-pointer',
+          showLeftHint
+            ? !touchScreen.isPrimaryTouch && 'md:pointer-events-auto'
+            : 'pointer-events-none opacity-0'
         )}
       >
         <CaretLeftIcon
@@ -68,13 +55,13 @@ export function ScrollableCardStrip(props: ScrollableCardStripProps) {
       </button>
       <button
         type="button"
-        aria-hidden={!canClickRightHint}
-        aria-label={t('common.scrollToNextCard')}
-        tabIndex={canClickRightHint ? undefined : -1}
-        {...(nextCardPress ?? {})}
+        {...(scrollRightPress ?? {})}
         className={cn(
           'absolute inset-y-0 right-0 z-20 w-12 transition-opacity duration-300',
-          showRightHint ? activeHintClass : inactiveHintClass
+          touchScreen.isPrimaryTouch ? 'pointer-events-none' : 'cursor-pointer',
+          showRightHint
+            ? !touchScreen.isPrimaryTouch && 'md:pointer-events-auto'
+            : 'pointer-events-none opacity-0'
         )}
       >
         <CaretRightIcon

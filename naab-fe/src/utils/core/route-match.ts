@@ -1,26 +1,31 @@
 import type { AnyRouter } from '@tanstack/react-router';
 
+function isRouteGroupMatch(
+  routeId: string,
+  group: 'admin' | 'auth' | 'app'
+): boolean {
+  const prefix = `/_${group}`;
+
+  return routeId === prefix || routeId.startsWith(`${prefix}/`);
+}
+
 export function isAdminRouteMatch(routeId: string): boolean {
-  return routeId === '/_admin' || routeId.startsWith('/_admin/');
+  return isRouteGroupMatch(routeId, 'admin');
 }
 
-function isRouteCodeWarmupShellRouteMatch(routeId: string): boolean {
-  return (
-    routeId === '/_app' ||
-    routeId.startsWith('/_app/') ||
-    routeId === '/_auth' ||
-    routeId.startsWith('/_auth/') ||
-    routeId === '/_admin' ||
-    routeId.startsWith('/_admin/')
-  );
-}
-
-export function isRouteCodeWarmupShellRouterActive(router: AnyRouter): boolean {
-  return router.state.matches.some((match) =>
-    isRouteCodeWarmupShellRouteMatch(match.routeId)
-  );
+export function isAuthRouteMatch(routeId: string): boolean {
+  return isRouteGroupMatch(routeId, 'auth');
 }
 
 export function isAppRouteMatch(routeId: string): boolean {
-  return routeId === '/_app' || routeId.startsWith('/_app/');
+  return isRouteGroupMatch(routeId, 'app');
+}
+
+export function isRouteCodeWarmupShellRouterActive(router: AnyRouter): boolean {
+  return router.state.matches.some(
+    (match) =>
+      isAppRouteMatch(match.routeId) ||
+      isAuthRouteMatch(match.routeId) ||
+      isAdminRouteMatch(match.routeId)
+  );
 }

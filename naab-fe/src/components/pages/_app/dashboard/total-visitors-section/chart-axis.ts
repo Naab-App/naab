@@ -19,70 +19,38 @@ export {
   CASH_FLOW_X_AXIS_HEIGHT
 } from '@/constants/pages/_app/dashboard';
 
-const EMPTY_CHART_DOMAIN: [number, number] = [0, 400];
-const EMPTY_CHART_TICKS = [100, 200, 300, 400];
-const TARGET_TICK_COUNT = 4;
-const CASH_FLOW_X_AXIS_PADDING_MOBILE = 8;
-const CASH_FLOW_X_AXIS_PADDING_DESKTOP = 12;
+const EMPTY_Y_AXIS_SCALE: CashFlowYAxisScale = {
+  domain: [0, 400],
+  ticks: [100, 200, 300, 400]
+};
 
-export function getCashFlowAxisLayoutDirection() {
-  return 'ltr' as const;
-}
-
-export function getCashFlowAxisRailDirection(isRTL: boolean) {
-  return isRTL ? 'rtl' : 'ltr';
-}
-
-export function getCashFlowAxisRailFlexDirection(isRTL: boolean) {
-  return isRTL ? 'flex-row-reverse' : 'flex-row';
-}
-
-export function getCashFlowAxisGapClass() {
-  return 'gap-1' as const;
-}
-
-export function getCashFlowAxisLabelPositionClass() {
-  return 'end-0 text-end' as const;
-}
-
-export function getCashFlowGuideLineClassName() {
-  return 'border-t border-border/50' as const;
-}
-
-export function getCashFlowXAxisPadding(isMobile: boolean) {
-  const padding = isMobile
-    ? CASH_FLOW_X_AXIS_PADDING_MOBILE
-    : CASH_FLOW_X_AXIS_PADDING_DESKTOP;
+export const getCashFlowAxisLayoutDirection = () => 'ltr' as const;
+export const getCashFlowAxisRailDirection = (isRTL: boolean) =>
+  isRTL ? ('rtl' as const) : ('ltr' as const);
+export const getCashFlowAxisRailFlexDirection = (isRTL: boolean) =>
+  isRTL ? ('flex-row-reverse' as const) : ('flex-row' as const);
+export const getCashFlowAxisGapClass = () => 'gap-1' as const;
+export const getCashFlowAxisLabelPositionClass = () => 'end-0 text-end' as const;
+export const getCashFlowGuideLineClassName = () =>
+  'border-t border-border/50' as const;
+export const getCashFlowXAxisStroke = () =>
+  ({ stroke: 'var(--border)', strokeWidth: 1 }) as const;
+export const getCashFlowXAxisPadding = (isMobile: boolean) => {
+  const padding = isMobile ? 8 : 12;
 
   return { left: padding, right: padding };
-}
-
-export function getCashFlowXAxisStroke() {
-  return {
-    stroke: 'var(--border)',
-    strokeWidth: 1
-  } as const;
-}
-
-export function shouldReverseCashFlowXAxis(isRTL: boolean) {
-  return !isRTL;
-}
-
-export function getCashFlowDataIndexFromVisualIndex(
+};
+export const shouldReverseCashFlowXAxis = (isRTL: boolean) => !isRTL;
+export const getCashFlowDataIndexFromVisualIndex = (
   visualIndex: number,
   dataLength: number,
   isXAxisReversed: boolean
-) {
-  return isXAxisReversed ? dataLength - 1 - visualIndex : visualIndex;
-}
+) => (isXAxisReversed ? dataLength - 1 - visualIndex : visualIndex);
 
 function getNiceStep(value: number) {
-  if (!Number.isFinite(value) || value <= 0) {
-    return 1;
-  }
+  if (!Number.isFinite(value) || value <= 0) return 1;
 
-  const exponent = Math.floor(Math.log10(value));
-  const base = 10 ** exponent;
+  const base = 10 ** Math.floor(Math.log10(value));
   const fraction = value / base;
 
   if (fraction <= 1) return base;
@@ -95,13 +63,10 @@ function getNiceStep(value: number) {
 
 export function getCashFlowYAxisScale(maxValue: number): CashFlowYAxisScale {
   if (!Number.isFinite(maxValue) || maxValue <= 0) {
-    return {
-      domain: EMPTY_CHART_DOMAIN,
-      ticks: EMPTY_CHART_TICKS
-    };
+    return EMPTY_Y_AXIS_SCALE;
   }
 
-  const step = getNiceStep(maxValue / TARGET_TICK_COUNT);
+  const step = getNiceStep(maxValue / 4);
   const tickCount = Math.max(1, Math.ceil(maxValue / step));
   const topValue = step * tickCount;
 
@@ -109,6 +74,33 @@ export function getCashFlowYAxisScale(maxValue: number): CashFlowYAxisScale {
     domain: [0, topValue],
     ticks: Array.from({ length: tickCount }, (_, index) => step * (index + 1))
   };
+}
+
+function pickEvenlySpacedIndices(length: number, maxTicks: number): number[] {
+  if (length === 0) return [];
+  if (length === 1) return [0];
+  if (length <= maxTicks) return Array.from({ length }, (_, i) => i);
+
+  const indices = new Set<number>();
+  indices.add(0);
+  indices.add(length - 1);
+  for (let i = 1; i <= maxTicks - 2; i++) {
+    indices.add(Math.round((i * (length - 1)) / (maxTicks - 1)));
+  }
+
+  return [...indices].sort((a, b) => a - b);
+}
+
+export function pickCashFlowXAxisTickValues(
+  items: Array<{ originalDate?: string }>,
+  maxTicks: number
+): string[] {
+  const indices = pickEvenlySpacedIndices(items.length, maxTicks);
+
+  return [...indices]
+    .map((i) => items[i]?.originalDate)
+    .filter((value): value is string => !!value)
+    .sort((a, b) => a.localeCompare(b));
 }
 
 export function buildCashFlowYAxisLabels(
@@ -122,21 +114,20 @@ export function buildCashFlowYAxisLabels(
     CASH_FLOW_CHART_MARGIN_TOP -
     CASH_FLOW_CHART_MARGIN_BOTTOM -
     CASH_FLOW_X_AXIS_HEIGHT;
+  const valueRange = maxValue - minValue;
 
-  if (maxValue <= minValue || usableHeight <= 0) {
+  if (valueRange <= 0 || usableHeight <= 0) {
     return [];
   }
 
-  return ticks
-    .filter((value) => value >= minValue && value <= maxValue)
-    .map((value) => {
-      const ratio = (value - minValue) / (maxValue - minValue);
-      const topPx =
-        CASH_FLOW_CHART_MARGIN_TOP + usableHeight - ratio * usableHeight;
+  return ticks.map((value) => {
+    const ratio = (value - minValue) / valueRange;
+    const topPx =
+      CASH_FLOW_CHART_MARGIN_TOP + usableHeight - ratio * usableHeight;
 
-      return {
-        value,
-        topPercent: Number(((topPx / chartHeight) * 100).toFixed(2))
-      };
-    });
+    return {
+      value,
+      topPercent: Number(((topPx / chartHeight) * 100).toFixed(2))
+    };
+  });
 }

@@ -13,4 +13,5 @@ export interface ResolveTextFieldDirectionOptions {
   placeholder?: string;
   type?: string;
   inputMode?: string;
+  ignoreEffectiveDir?: boolean;
 }

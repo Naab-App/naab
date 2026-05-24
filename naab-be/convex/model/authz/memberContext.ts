@@ -7,35 +7,7 @@ import { listRolePermissionNames } from "./rolePermissions";
 
 type ReadCtx = QueryCtx | MutationCtx;
 
-async function listMemberOverrides(
-  ctx: ReadCtx,
-  memberId: Id<"clinicMembers">,
-): Promise<{ name: string; effect: "grant" | "revoke" }[]> {
-  const overrides = await ctx.db
-    .query("memberPermissionOverrides")
-    .withIndex("by_member", (q) => q.eq("memberId", memberId))
-    .collect();
-
-  const hydrated = await Promise.all(
-    overrides.map(async (override) => {
-      const permission = await ctx.db.get(override.permissionId);
-      if (!permission) {
-        return null;
-      }
-
-      return { name: permission.name, effect: override.effect };
-    }),
-  );
-
-  return hydrated.filter(
-    (entry): entry is { name: string; effect: "grant" | "revoke" } =>
-      entry !== null,
-  );
-}
-
 export interface LoadedMemberContext {
-  memberId: Id<"clinicMembers">;
-  roleId: Id<"roles">;
   roleName: string;
   isOwner: boolean;
   permissions: ReadonlySet<string>;
@@ -60,30 +32,27 @@ export async function loadMemberContext(
   ]);
   const roleName = role?.name ?? SYSTEM_ROLES.PATIENT;
   const isOwner = roleName === SYSTEM_ROLES.OWNER;
-  let permissions: Set<string>;
+  const permissions = isOwner
+    ? new Set<string>([RBAC.OWNER_WILDCARD])
+    : new Set(await listRolePermissionNames(ctx, member.roleId));
 
-  if (isOwner) {
-    permissions = new Set<string>([RBAC.OWNER_WILDCARD]);
-  } else {
-    const rolePermissionNames = await listRolePermissionNames(
-      ctx,
-      member.roleId,
-    );
-    permissions = new Set<string>(rolePermissionNames);
-
-    const overrides = await listMemberOverrides(ctx, member._id);
+  if (!isOwner) {
+    const overrides = await ctx.db
+      .query("memberPermissionOverrides")
+      .withIndex("by_member", (q) => q.eq("memberId", member._id))
+      .collect();
     for (const override of overrides) {
+      const permission = await ctx.db.get(override.permissionId);
+      if (!permission) continue;
       if (override.effect === "grant") {
-        permissions.add(override.name);
+        permissions.add(permission.name);
       } else {
-        permissions.delete(override.name);
+        permissions.delete(permission.name);
       }
     }
   }
 
   return {
-    memberId: member._id,
-    roleId: member.roleId,
     roleName,
     isOwner,
     permissions,

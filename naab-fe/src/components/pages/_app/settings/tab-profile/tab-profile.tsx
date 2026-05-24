@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next';
 import { SettingsDescriptionRow } from '@/components/pages/_app/settings/settings-row';
 import { ProfileAvatar } from '@/components/pages/_app/settings/tab-profile/profile-avatar';
 import { ProfileRow } from '@/components/pages/_app/settings/tab-profile/profile-row';
-import { COPY_CONTROL_TRANSITION_CLASSNAME } from '@/constants/common/copy-control';
 import type { ProfileHook } from '@/hooks/pages/_app/settings/profile';
 
 interface TabProfileProps {
@@ -11,27 +10,6 @@ interface TabProfileProps {
 
 export function TabProfile(props: TabProfileProps) {
   const { t } = useTranslation();
-  const formatRole = (role: string) => {
-    return t(`settings.profile.roles.${role}` as never);
-  };
-  const passwordActionLabel = props.profile.isPasswordStatusLoading
-    ? t('settings.password.checking')
-    : props.profile.hasPassword
-      ? t('settings.password.changeAction')
-      : t('settings.password.setAction');
-  const backendVersionValue =
-    props.profile.backendVersionStatus === 'ready' &&
-    props.profile.backendVersion
-      ? props.profile.backendVersion
-      : props.profile.backendVersionStatus === 'loading'
-        ? t('settings.profile.backendVersionLoading')
-        : props.profile.backendVersionStatus === 'error'
-          ? t('settings.profile.backendVersionError')
-          : t('settings.profile.backendVersionUnavailable');
-  const appVersionsValue = `${props.profile.frontendVersion}|${backendVersionValue}`;
-  const canCopyBackendVersion =
-    props.profile.backendVersionStatus === 'ready' &&
-    !!props.profile.backendVersion;
 
   return (
     <div className="flex flex-col">
@@ -48,53 +26,25 @@ export function TabProfile(props: TabProfileProps) {
         label={t('settings.profile.userId')}
         value={
           <span className="font-mono text-xs bg-background-surface px-2 py-1 rounded">
-            {props.profile.profileData.id.slice(0, 8)}...
-            {props.profile.profileData.id.slice(-4)}
+            {props.profile.userIdDisplay}
           </span>
         }
-        action={{
-          label: t('settings.profile.copy'),
-          onClick: props.profile.handleCopyId,
-          variant: props.profile.isIdCopied ? 'success' : 'outline',
-          className: COPY_CONTROL_TRANSITION_CLASSNAME
-        }}
+        action={props.profile.copyIdAction}
       />
       <ProfileRow
         label={t('settings.profile.email')}
         value={props.profile.profileData.email || '-'}
-        action={
-          props.profile.profileData.email
-            ? {
-                label: t('settings.profile.copy'),
-                onClick: props.profile.handleCopyEmail,
-                variant: props.profile.isEmailCopied ? 'success' : 'outline',
-                className: COPY_CONTROL_TRANSITION_CLASSNAME
-              }
-            : undefined
-        }
+        action={props.profile.copyEmailAction}
       />
       <ProfileRow
         label={t('settings.profile.backendVersion')}
-        value={appVersionsValue}
-        action={
-          canCopyBackendVersion
-            ? {
-                label: t('settings.profile.copy'),
-                onClick: props.profile.handleCopyBackendVersion,
-                variant: props.profile.isBackendVersionCopied
-                  ? 'success'
-                  : 'outline',
-                className: COPY_CONTROL_TRANSITION_CLASSNAME
-              }
-            : undefined
-        }
+        value={props.profile.appVersionsDisplayValue}
+        action={props.profile.copyBackendVersionAction}
       />
       <ProfileRow
         label={t('settings.profile.role')}
         value={
-          <span className="capitalize">
-            {formatRole(props.profile.profileData.role)}
-          </span>
+          <span className="capitalize">{props.profile.roleLabel}</span>
         }
       />
       <SettingsDescriptionRow
@@ -102,7 +52,7 @@ export function TabProfile(props: TabProfileProps) {
         description={t('settings.password.description')}
         bordered
         action={{
-          label: passwordActionLabel,
+          label: props.profile.passwordActionLabel,
           onClick: props.profile.handleOpenPasswordDialog,
           disabled: props.profile.isPasswordStatusLoading,
           variant: props.profile.hasPassword ? 'outline' : 'primary'

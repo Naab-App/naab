@@ -25,7 +25,6 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
       onValueChange={timeZoneSelector.handleSelect}
       getItemValue={(option) => option.value}
       getItemLabel={(option) => option.longName}
-      getItemSearchValue={(option) => option.searchLabel}
       filterItems={false}
       align="start"
       sideOffset={8}
@@ -38,16 +37,9 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
         value: timeZoneSelector.query,
         onValueChange: timeZoneSelector.setQuery,
         placeholder: t('bigCalendar.timeZone.searchPlaceholder'),
-        autoFocus: true,
-        containerClassName: 'p-3',
-        inputClassName:
-          'h-9 rounded-md border border-border-default bg-background-surface px-3 focus-visible:ring-1 focus-visible:ring-ring'
+        autoFocus: true
       }}
-      noResultsLabel={
-        timeZoneSelector.query.trim()
-          ? t('common.dataTable.criteriaEmptyDescription')
-          : t('bigCalendar.timeZone.noResults')
-      }
+      noResultsLabel={t('bigCalendar.timeZone.noResults')}
       renderTrigger={() => (
         <Button
           variant="ghost"

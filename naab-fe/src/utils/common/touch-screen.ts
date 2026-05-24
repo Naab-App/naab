@@ -8,20 +8,18 @@ export function detectTouchScreen(): TouchScreenState {
     return { isPrimaryTouch: false, hasTouchCapability: false };
   }
 
-  const canUseMatchMedia = typeof window.matchMedia === 'function';
-  const maxTouchPoints =
-    typeof navigator === 'undefined' ? 0 : navigator.maxTouchPoints;
+  const maxTouchPoints = navigator.maxTouchPoints;
+  const matches =
+    typeof window.matchMedia === 'function'
+      ? (query: string) => window.matchMedia(query).matches
+      : () => false;
 
-  const isPrimaryTouch =
-    canUseMatchMedia &&
-    window.matchMedia('(pointer: coarse)').matches &&
-    window.matchMedia('(hover: none)').matches;
-
-  const hasTouchCapability =
-    maxTouchPoints > 0 ||
-    (canUseMatchMedia && window.matchMedia('(any-pointer: coarse)').matches);
-
-  return { isPrimaryTouch, hasTouchCapability };
+  return {
+    isPrimaryTouch:
+      matches('(pointer: coarse)') && matches('(hover: none)'),
+    hasTouchCapability:
+      maxTouchPoints > 0 || matches('(any-pointer: coarse)')
+  };
 }
 
 export function hasTouchScreenCapability(): boolean {

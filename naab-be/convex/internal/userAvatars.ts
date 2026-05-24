@@ -1,6 +1,6 @@
 import { v } from "convex/values";
 import { internal } from "../_generated/api";
-import { internalAction, internalMutation, internalQuery } from "../_generated/server";
+import { internalAction, internalMutation } from "../_generated/server";
 import { buildGoogleAvatarImportKey } from "../lib/s3Keys";
 import { publicUrlForS3ObjectKey, putObjectBytes, safeDeleteObject } from "../lib/s3";
 import {
@@ -9,59 +9,22 @@ import {
   validateImageHeadMetadata,
 } from "../model/storage";
 
-const GOOGLE_IMAGE_HOST_SUFFIX = ".googleusercontent.com";
-
-function isGoogleImageHost(hostname: string): boolean {
-  const normalizedHostname = hostname.toLowerCase();
-
-  return (
-    normalizedHostname === "googleusercontent.com" ||
-    normalizedHostname.endsWith(GOOGLE_IMAGE_HOST_SUFFIX)
-  );
-}
-
 function normaliseGooglePictureUrl(value: string): string | null {
   try {
     const url = new URL(value);
-    if (url.protocol !== "https:" || !isGoogleImageHost(url.hostname)) {
+    const host = url.hostname.toLowerCase();
+    if (
+      url.protocol !== "https:" ||
+      (host !== "googleusercontent.com" && !host.endsWith(".googleusercontent.com"))
+    ) {
       return null;
     }
-
-    url.username = "";
-    url.password = "";
 
     return url.toString();
   } catch {
     return null;
   }
 }
-
-function parseContentLength(value: string | null): number | null {
-  if (!value) {
-    return null;
-  }
-
-  const parsed = Number(value);
-
-  return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
-}
-
-export const getGoogleAccountUserId = internalQuery({
-  args: {
-    accountId: v.string(),
-  },
-  returns: v.union(v.id("users"), v.null()),
-  handler: async (ctx, args) => {
-    const account = await ctx.db
-      .query("authAccounts")
-      .withIndex("providerAndAccountId", (q) =>
-        q.eq("provider", "google").eq("providerAccountId", args.accountId),
-      )
-      .unique();
-
-    return account?.userId ?? null;
-  },
-});
 
 export const finalizeGoogleAvatarImport = internalMutation({
   args: {
@@ -116,10 +79,11 @@ export const importGoogleAvatar = internalAction({
         return null;
       }
 
-      const contentLength = parseContentLength(
-        response.headers.get("content-length"),
-      );
-      if (contentLength !== null && contentLength > MAX_IMAGE_SIZE) {
+      const headerLength = Number(response.headers.get("content-length"));
+      if (
+        Number.isFinite(headerLength) &&
+        headerLength > MAX_IMAGE_SIZE
+      ) {
         return null;
       }
 

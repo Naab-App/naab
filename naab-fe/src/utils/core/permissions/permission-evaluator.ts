@@ -14,49 +14,45 @@ export interface PermissionData {
   isOwner?: boolean;
 }
 
-function resolvePermissions(data: PermissionData | null | undefined) {
-  return new Set(data?.permissions ?? []);
+function evaluatePermissions(
+  data: PermissionData | null | undefined,
+  check: (permissions: ReadonlySet<string>) => boolean
+): boolean {
+  if (!data) {
+    return false;
+  }
+  if (data.isOwner) {
+    return true;
+  }
+
+  return check(new Set(data.permissions ?? []));
 }
 
 export function hasPermission(
   data: PermissionData | null | undefined,
   permission: Permission
 ): boolean {
-  if (!data) {
-    return false;
-  }
-  if (data.isOwner) {
-    return true;
-  }
-
-  const permissions = resolvePermissions(data);
-
-  return hasPermissionValue(permissions, permission);
+  return evaluatePermissions(data, (permissions) =>
+    hasPermissionValue(permissions, permission)
+  );
 }
 
 export function hasAnyPermission(
   data: PermissionData | null | undefined,
   permissions: readonly Permission[]
 ): boolean {
-  if (!data) {
-    return false;
-  }
-  if (data.isOwner) {
-    return true;
-  }
-
-  return hasAnyPermissionValue(resolvePermissions(data), permissions);
+  return evaluatePermissions(data, (permissionSet) =>
+    hasAnyPermissionValue(permissionSet, permissions)
+  );
 }
 
 export function hasAllPermission(
   data: PermissionData | null | undefined,
   permissions: readonly Permission[]
 ): boolean {
-  if (data?.isOwner) {
-    return true;
-  }
-
-  return hasAllPermissionValues(resolvePermissions(data), permissions);
+  return evaluatePermissions(data, (permissionSet) =>
+    hasAllPermissionValues(permissionSet, permissions)
+  );
 }
 
 export function canAccess(

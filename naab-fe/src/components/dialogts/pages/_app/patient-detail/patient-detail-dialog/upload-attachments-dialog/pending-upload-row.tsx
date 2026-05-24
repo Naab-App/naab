@@ -3,7 +3,7 @@ import { CheckCircleIcon, TrashSimpleIcon, XIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
-import { getAttachmentAppearance } from '@/components/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
+import { getAttachmentAppearance } from '@/utils/pages/_app/patient-detail/tab-patient-information/attachment-file-appearance';
 import type { PendingUpload } from '@/hooks/pages/_app/patient-detail/upload-attachments-dialog';
 import { cn } from '@/utils/common/cn';
 import { formatLocalizedFileSize } from '@/utils/common/file-size';

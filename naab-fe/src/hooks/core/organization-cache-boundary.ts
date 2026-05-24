@@ -1,34 +1,33 @@
 import { useEffect, useRef } from 'react';
-import { clearPersistedQueryCache } from '@/lib/convex/auth-session';
+import { clearClinicQueryCacheAndInvalidateRoutes } from '@/lib/convex/clinic-switch';
 import { useSession } from '@/lib/convex/data/auth';
-import { useRouter } from '@tanstack/react-router';
-import { invalidateClinicSwitchRoutes } from '@/utils/common/invalidate-clinic-switch-routes';
+import { useRouter, useRouterState } from '@tanstack/react-router';
+import { isAuthRouteMatch } from '@/utils/core/route-match';
 
 export function useOrganizationCacheBoundary() {
   const router = useRouter();
   const { data } = useSession();
+  const isAuthRoute = useRouterState({
+    select: (state) =>
+      state.matches.some((match) => isAuthRouteMatch(match.routeId))
+  });
   const userId = data?.user.id;
   const orgId = data?.session.activeOrganizationId;
   const boundaryKey = userId && orgId ? `${userId}:${orgId}` : null;
-  const prevKeyRef = useRef<string | null | undefined>(undefined);
+  const trackedBoundaryRef = useRef<{
+    key: string | null;
+    hasTracked: boolean;
+  }>({ key: null, hasTracked: false });
 
   useEffect(() => {
     if (!boundaryKey) return;
 
-    const prevKey = prevKeyRef.current;
-    prevKeyRef.current = boundaryKey;
-    if (
-      prevKey === undefined ||
-      prevKey === boundaryKey ||
-      router.state.matches.some(
-        (m) => m.routeId === '/_auth' || m.routeId.startsWith('/_auth/')
-      )
-    ) {
-      return;
-    }
+    const tracked = trackedBoundaryRef.current;
+    const didChange = tracked.hasTracked && tracked.key !== boundaryKey;
+    trackedBoundaryRef.current = { key: boundaryKey, hasTracked: true };
 
-    void clearPersistedQueryCache().finally(() => {
-      void invalidateClinicSwitchRoutes(router);
-    });
-  }, [boundaryKey, router]);
+    if (!didChange || isAuthRoute) return;
+
+    void clearClinicQueryCacheAndInvalidateRoutes(router);
+  }, [boundaryKey, isAuthRoute, router]);
 }

@@ -147,7 +147,6 @@ function notionPayload(
 ) {
   return buildNotionBugReportPagePayload(
     report as Doc<'bugReports'>,
-    'Alpha Clinic',
     TEST_NOTION_ENV,
     reporterNotionUserId
   );

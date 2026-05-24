@@ -1,10 +1,7 @@
 import { CaretDownIcon } from '@phosphor-icons/react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
-import {
-  ANIMATION,
-  EXPAND_BUTTON
-} from '@/components/pages/_app/dashboard/popular-treatments-section/treatment-list/constants';
+import { ANIMATION, EXPAND_BUTTON } from '@/constants/pages/_app/dashboard';
 
 interface ExpandCollapseButtonProps {
   isExpanded: boolean;
