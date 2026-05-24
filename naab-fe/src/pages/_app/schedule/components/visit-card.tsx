@@ -81,7 +81,7 @@ export function VisitCard(props: VisitCardProps) {
       )}
     >
       <div className="flex items-center justify-between gap-3">
-        <TruncateText className="min-w-0 text-xs font-medium text-text-secondary">
+        <TruncateText className="text-xs font-medium text-text-secondary">
           {timeRange}
         </TruncateText>
         <span
@@ -96,7 +96,7 @@ export function VisitCard(props: VisitCardProps) {
       <div className="flex min-w-0 items-start justify-between gap-3 mt-2">
         <TruncateText
           as="p"
-          className="min-w-0 flex-1 text-sm font-semibold text-text-primary leading-snug"
+          className="flex-1 text-sm font-semibold text-text-primary leading-snug"
         >
           {props.visit.title}
         </TruncateText>

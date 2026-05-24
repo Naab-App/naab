@@ -16,7 +16,7 @@ export function AllPatientsTableFooter(props: AllPatientsTableFooterProps) {
     <div className="flex w-full min-w-0 flex-row items-center justify-between gap-2 md:gap-3 border-t border-border-default pt-3 md:pt-4 text-sm text-text-secondary">
       <TruncateText
         as="span"
-        className="min-w-0 flex-1 text-start tabular-nums text-text-tertiary"
+        className="flex-1 tabular-nums text-text-tertiary"
       >
         {dataTable.totalRows > 0 &&
           t('common.dataTable.showingEntries', {

@@ -111,8 +111,6 @@ function getEventPixelBounds(
 }
 
 const EMPTY_STATE: ColumnOverflowState = {
-  columnsWithAbove: new Set<string>(),
-  columnsWithBelow: new Set<string>(),
   hasAnyAbove: false,
   hasAnyBelow: false
 };
@@ -194,32 +192,31 @@ export function useColumnOverflow(
       scrollTop + viewportHeight - safeHeaderOffset
     );
 
-    const above = new Set<string>();
-    const below = new Set<string>();
+    let hasAnyAbove = false;
+    let hasAnyBelow = false;
 
-    for (const [columnId, positions] of pixelBoundsByColumn) {
-      let hasAbove = false;
-      let hasBelow = false;
+    for (const positions of pixelBoundsByColumn.values()) {
+      let columnHasAbove = false;
+      let columnHasBelow = false;
 
       for (const { topPixels, bottomPixels } of positions) {
-        if (!hasAbove && bottomPixels <= effectiveScrollTop) {
-          hasAbove = true;
+        if (!columnHasAbove && bottomPixels <= effectiveScrollTop) {
+          columnHasAbove = true;
         }
-        if (!hasBelow && topPixels >= effectiveBottom) {
-          hasBelow = true;
+        if (!columnHasBelow && topPixels >= effectiveBottom) {
+          columnHasBelow = true;
         }
-        if (hasAbove && hasBelow) break;
+        if (columnHasAbove && columnHasBelow) break;
       }
 
-      if (hasAbove) above.add(columnId);
-      if (hasBelow) below.add(columnId);
+      if (columnHasAbove) hasAnyAbove = true;
+      if (columnHasBelow) hasAnyBelow = true;
+      if (hasAnyAbove && hasAnyBelow) break;
     }
 
     return {
-      columnsWithAbove: above,
-      columnsWithBelow: below,
-      hasAnyAbove: above.size > 0,
-      hasAnyBelow: below.size > 0
+      hasAnyAbove,
+      hasAnyBelow
     };
   }, [pixelBoundsByColumn, scrollState, externalScrollState, headerOffset]);
 }

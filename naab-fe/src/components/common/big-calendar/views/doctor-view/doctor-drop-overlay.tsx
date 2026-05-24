@@ -1,9 +1,9 @@
-import { type RefObject, useReducer, useRef } from 'react';
+import { type RefObject, useRef } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { useDndMonitor } from '@dnd-kit/core';
 import { useCalendarContext } from '@/components/common/big-calendar/calendar-context';
 import { MIN_BADGE_HEIGHT_PX } from '@/components/common/big-calendar/dnd/draggable-event-badge';
 import { EventDropIndicator } from '@/components/common/big-calendar/dnd/event-drop-indicator';
+import { useDropOverlayForceRender } from '@/hooks/common/big-calendar/use-drop-overlay-force-render';
 import {
   calculateOverlapLayout,
   getOverlappingEventStyle
@@ -15,67 +15,57 @@ import type {
 
 interface ActiveDropOverlayLayerProps {
   activeEvent: CalendarEvent | null;
+
   dragType: 'move' | 'resize' | 'resize-top' | null;
+
   doctors: { id: string }[];
+
   columnWidth: number;
+
   columnOffsetMultiplier: number;
+
   dragOverDoctorIdRef: RefObject<string | null>;
+
   snappedDeltaMinutesRef: RefObject<number>;
-  hasDragConflictRef: RefObject<boolean>;
+
   segmentsByDoctorId: Map<string, CalendarEventRenderSegment[]>;
-  sessionOverlapOrderByEventId?: ReadonlyMap<CalendarEvent['id'], number>;
-  activeMoveLaneSelection?: {
-    targetDoctorId: string;
-    laneIndex: number | null;
-  } | null;
+
   firstHour: number;
+
   totalHeight: number;
+
   selectedDayWindow: CalendarDayWindow | null;
+
   timeZone?: string;
 }
 
 export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
   const calendar = useCalendarContext();
+
   const pixelsPerHour = calendar.pixelsPerHour;
-  const [, forceRender] = useReducer((x: number) => x + 1, 0);
+
   const lastRenderedRef = useRef({
     snappedDelta: 0,
-    hasDragConflict: false,
+
     dragOverDoctorId: null as string | null
   });
 
-  useDndMonitor({
-    onDragMove() {
-      const cur = lastRenderedRef.current;
-      const nextSnap = props.snappedDeltaMinutesRef.current;
-      const nextConflict = props.hasDragConflictRef.current;
-      const nextDoctor = props.dragOverDoctorIdRef.current;
-      if (
-        cur.snappedDelta !== nextSnap ||
-        cur.hasDragConflict !== nextConflict ||
-        cur.dragOverDoctorId !== nextDoctor
-      ) {
-        forceRender();
-      }
+  useDropOverlayForceRender({
+    hasDragStateChanged: () => {
+      const current = lastRenderedRef.current;
+
+      return (
+        current.snappedDelta !== props.snappedDeltaMinutesRef.current ||
+        current.dragOverDoctorId !== props.dragOverDoctorIdRef.current
+      );
     },
-    onDragStart() {
-      forceRender();
-    },
-    onDragEnd() {
+
+    onDragComplete: () => {
       lastRenderedRef.current = {
         snappedDelta: 0,
-        hasDragConflict: false,
+
         dragOverDoctorId: null
       };
-      forceRender();
-    },
-    onDragCancel() {
-      lastRenderedRef.current = {
-        snappedDelta: 0,
-        hasDragConflict: false,
-        dragOverDoctorId: null
-      };
-      forceRender();
     }
   });
 
@@ -84,12 +74,12 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
   }
 
   const dragOverDoctorId = props.dragOverDoctorIdRef.current;
+
   const snappedDeltaMinutes = props.snappedDeltaMinutesRef.current;
-  const hasDragConflict = props.hasDragConflictRef.current;
 
   lastRenderedRef.current = {
     snappedDelta: snappedDeltaMinutes,
-    hasDragConflict,
+
     dragOverDoctorId
   };
 
@@ -98,6 +88,7 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
   }
 
   const doctorIndex = props.doctors.findIndex((d) => d.id === dragOverDoctorId);
+
   if (doctorIndex === -1) {
     return null;
   }
@@ -110,42 +101,44 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
   }
 
   const doctorSegments = props.segmentsByDoctorId.get(dragOverDoctorId) ?? [];
-  const overlapLayout = calculateOverlapLayout(doctorSegments, {
-    orderOverrides: props.sessionOverlapOrderByEventId,
-    forcedLane:
-      props.activeMoveLaneSelection?.targetDoctorId === dragOverDoctorId &&
-      props.activeMoveLaneSelection.laneIndex !== null &&
-      props.activeEvent
-        ? {
-            eventId: props.activeEvent.id,
-            laneIndex: props.activeMoveLaneSelection.laneIndex
-          }
-        : null
-  });
+
+  const overlapLayout = calculateOverlapLayout(doctorSegments);
+
   const overlaySegment = doctorSegments.find(
     (segment) => segment.id === props.activeEvent?.id
   );
+
   if (!overlaySegment) {
     return null;
   }
 
   const style = getOverlappingEventStyle(
     overlaySegment,
+
     props.firstHour,
+
     overlapLayout.positions.get(overlaySegment.id) ?? {
       column: 0,
+
       totalColumns: 1
     },
+
     props.timeZone,
+
     pixelsPerHour
   );
 
   const baseTopPx = Number.parseFloat(style.top);
+
   const baseHeightPx = Number.parseFloat(style.height);
+
   const snappedPixelY = (snappedDeltaMinutes / 60) * pixelsPerHour;
+
   const previewTopPx = baseTopPx + snappedPixelY;
+
   const previewHeightPx = Math.max(
     MIN_BADGE_HEIGHT_PX,
+
     Number.isFinite(baseHeightPx) ? baseHeightPx : MIN_BADGE_HEIGHT_PX
   );
 
@@ -154,7 +147,9 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
       className="pointer-events-none absolute top-0 overflow-hidden"
       style={{
         width: `${props.columnWidth}px`,
+
         transform: `translateX(${columnOffset}px)`,
+
         height: `${props.totalHeight}px`
       }}
     >
@@ -162,17 +157,15 @@ export function ActiveDropOverlayLayer(props: ActiveDropOverlayLayerProps) {
         className="absolute z-5 px-0.5"
         style={{
           top: `${previewTopPx}px`,
+
           height: `${previewHeightPx}px`,
+
           left: style.left,
+
           width: style.width
         }}
       >
-        <EventDropIndicator
-          variant="flush"
-          snappedOffsetY={0}
-          dayOffset={0}
-          hasConflict={hasDragConflict}
-        />
+        <EventDropIndicator variant="flush" />
       </div>
     </div>
   );

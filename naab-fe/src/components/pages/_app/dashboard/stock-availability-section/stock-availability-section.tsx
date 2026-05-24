@@ -27,7 +27,7 @@ export function StockAvailabilitySection(props: StockAvailabilitySectionProps) {
     <Card
       ref={containerRef}
       gap="dashboard"
-      className="flex-1 w-full min-h-0 max-h-97 overflow-hidden flex flex-col"
+      className="flex w-full min-h-0 flex-col overflow-hidden sm:flex-1 sm:max-h-97 xl:max-h-97"
     >
       <CardHeader className="p-0 md:p-0">
         <CardTitle className="flex flex-col gap-y-0">

@@ -43,5 +43,9 @@ export const WARMUP_QUERY_REF_REGISTRY: Record<string, WarmupQueryReference> = {
     convexApi.subscriptions.getForActiveClinic,
   'subscriptions:getPlans': convexApi.subscriptions.getPlans,
   'adminUsers:list': convexApi.adminUsers.list,
-  'savedFilters:list': convexApi.savedFilters.list
+  'savedFilters:list': convexApi.savedFilters.list,
+  'clinics:listForSelection': convexApi.clinics.listForSelection,
+  'clinics:getActive': convexApi.clinics.getActive,
+  'notifications:listMine': convexApi.notifications.listMine,
+  'notifications:getUnreadCount': convexApi.notifications.getUnreadCount
 };

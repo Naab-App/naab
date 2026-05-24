@@ -37,7 +37,7 @@ export function AllPatientsTableSection() {
   };
 
   return (
-    <Card gap="dashboardDense" className="h-full !gap-0 @container">
+    <Card gap="dashboardDense" className="!gap-0 @container">
       <CardHeader className="flex flex-col gap-y-0 mb-4">
         <CardTitle>{t('dashboard.allCustomers.title')}</CardTitle>
         <CardDescription className="hidden md:block">
@@ -94,16 +94,15 @@ export function AllPatientsTableSection() {
             </Select>
           }
         />
-        <div className="relative flex-1 min-h-[240px]">
+        <div className="relative min-h-[240px]">
           <div
             className={cn(
-              'rounded-lg md:rounded-xl overflow-hidden transition-opacity duration-300 ease-out h-full',
+              'rounded-lg md:rounded-xl overflow-hidden transition-opacity duration-300 ease-out',
               isTransitioning && 'opacity-40 pointer-events-none'
             )}
           >
             <DataTableCore
               dataTable={allPatientsTable.dataTable}
-              containerClassName="h-full"
               headerClassName="bg-transparent [&_tr]:border-b [&_tr]:border-border-default"
               headerRowClassName="bg-transparent border-b border-border-default hover:bg-transparent"
               headerCellClassName="text-black"
@@ -127,7 +126,7 @@ export function AllPatientsTableSection() {
       </CardContent>
       <CardFooter
         className={cn(
-          'w-full mt-auto p-0 md:p-0',
+          'w-full p-0 md:p-0',
           isTransitioning && 'pointer-events-none'
         )}
       >

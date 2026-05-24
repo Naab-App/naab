@@ -57,7 +57,7 @@ export function SettingsValueRow(props: SettingsValueRowProps) {
           {props.label}
         </TruncateText>
         {typeof props.value === 'string' || typeof props.value === 'number' ? (
-          <TruncateText className="w-fit min-w-0 text-sm md:text-base text-text-primary">
+          <TruncateText className="text-sm md:text-base text-text-primary">
             {String(props.value)}
           </TruncateText>
         ) : (

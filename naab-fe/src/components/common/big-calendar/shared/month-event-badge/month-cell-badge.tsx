@@ -95,7 +95,7 @@ export function MonthCellBadge(props: MonthCellBadgeProps) {
         {props.enableHoverState && <EventHoverActions event={props.event} />}
         <div className="flex min-h-0 w-full flex-col gap-0.5 overflow-hidden">
           <div className="flex items-center justify-between gap-1">
-            <TruncateText as="p" className="min-w-0 font-semibold">
+            <TruncateText as="p" className="font-semibold">
               {props.displayTitle}
             </TruncateText>
             <div

@@ -12,6 +12,7 @@ import { AppHeader } from '@/components/core/app-header';
 import { Sidebar } from '@/components/pages/_app/side-bar/sidebar';
 import { getRouteType } from '@/constants/core/route-config';
 import { useDocumentTitle } from '@/hooks/core/document-title';
+import { useNotificationsLiveSubscription } from '@/hooks/core/notifications-live-subscription';
 import { useRoutePermissionRedirect } from '@/hooks/core/route-permission-redirect';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/utils/common/cn';
@@ -65,6 +66,13 @@ function RouteComponent() {
     ? null
     : [sessionUserId, sessionOrganizationId ?? 'no-organization'].join(':');
   const shouldHoldShellForSession = session.isPending && sessionUserId === null;
+  const shouldRenderAppShell =
+    isProtectedAppPathname &&
+    !isLoggingOut &&
+    !routePermissionRedirect.isDenied &&
+    !shouldHoldShellForSession;
+
+  useNotificationsLiveSubscription({ enabled: shouldRenderAppShell });
 
   useEffect(() => {
     if (isLoggingOut) {
@@ -94,12 +102,7 @@ function RouteComponent() {
     router
   ]);
 
-  if (
-    !isProtectedAppPathname ||
-    isLoggingOut ||
-    routePermissionRedirect.isDenied ||
-    shouldHoldShellForSession
-  ) {
+  if (!shouldRenderAppShell) {
     return <AppRouteAccessPending />;
   }
 

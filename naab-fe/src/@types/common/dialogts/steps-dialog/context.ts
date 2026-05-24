@@ -36,6 +36,8 @@ export interface StepsDialogContextValue {
   goPrevious: () => void;
   isFirstStep: boolean;
   isLastStep: boolean;
+  isStepTransitioning: boolean;
+  setStepTransitioning: (transitioning: boolean) => void;
   stepConfigs: Map<number, StepConfig>;
   registerStepConfig: (index: number, config: StepConfig) => void;
   unregisterStepConfig: (index: number) => void;

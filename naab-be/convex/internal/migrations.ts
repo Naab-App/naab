@@ -9,6 +9,7 @@ import {
   type SubscriptionPlanId,
   type SubscriptionSourceId,
 } from "../lib/subscriptions";
+import { DEFAULT_TREATMENT_SCOPE } from "@naab/shared/clinical";
 import { SYSTEM_ROLES } from "../lib/rbac/constants";
 import { findDentistByMember } from "../model/authz/dentist";
 import { isActiveMember, loadMember } from "../model/authz/membership";
@@ -533,5 +534,49 @@ export const stripStockItemCatalogMetadata = internalMutation({
     }
 
     return { total: items.length, updated };
+  },
+});
+
+export const backfillTreatmentScope = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const treatments = await ctx.db.query("treatments").collect();
+    let updated = 0;
+
+    for (const treatment of treatments) {
+      if (treatment.scope !== undefined) {
+        continue;
+      }
+
+      await ctx.db.patch(treatment._id, { scope: DEFAULT_TREATMENT_SCOPE });
+      updated += 1;
+    }
+
+    return { total: treatments.length, updated };
+  },
+});
+
+export const backfillVisitToothTreatmentScope = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    const rows = await ctx.db.query("visitToothTreatments").collect();
+    let updated = 0;
+
+    for (const row of rows) {
+      const needsToothNumbers = row.toothNumbers === undefined;
+      const needsScope = row.scope === undefined;
+
+      if (!needsToothNumbers && !needsScope) {
+        continue;
+      }
+
+      await ctx.db.patch(row._id, {
+        ...(needsToothNumbers ? { toothNumbers: [row.toothNumber] } : {}),
+        ...(needsScope ? { scope: DEFAULT_TREATMENT_SCOPE } : {}),
+      });
+      updated += 1;
+    }
+
+    return { total: rows.length, updated };
   },
 });

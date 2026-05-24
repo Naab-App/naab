@@ -7,10 +7,10 @@ import {
   createTreatmentFormSchema
 } from '@/schemas/pages/_app/treatments/treatment-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 import { usePermissions } from '@/hooks/common/permissions';
 import type {
@@ -27,6 +27,7 @@ function getFormValuesFromTreatment(
     name: treatment.name,
     price: parseNumeric(treatment.price),
     color: treatment.color,
+    scope: treatment.scope,
     isActive: treatment.isActive,
     sortOrder: 0
   };
@@ -48,7 +49,11 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
 
   const formSchema = useMemo(() => createTreatmentFormSchema(t), [t]);
 
-  const form = useAppForm<TreatmentFormInputSchema, unknown, TreatmentFormSchema>({
+  const form = useAppForm<
+    TreatmentFormInputSchema,
+    unknown,
+    TreatmentFormSchema
+  >({
     defaultValues: getTreatmentCreateFormDefaults(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
@@ -124,6 +129,7 @@ export function useStandaloneTreatmentDialog(): TreatmentsHook['treatmentDialog'
       name: values.name.trim(),
       price: values.price ?? 0,
       color: values.color.toUpperCase(),
+      scope: values.scope,
       isActive: selectedTreatment ? values.isActive : true
     };
 

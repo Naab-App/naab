@@ -507,7 +507,7 @@ export function PermissionList(props: PermissionListProps) {
                 role="rowheader"
                 className="sticky start-0 z-10 flex min-h-16 items-center border-border-default bg-background-base border-e px-4 py-4 text-start"
               >
-                <TruncateText className="min-w-0 text-sm font-medium text-text-primary">
+                <TruncateText className="text-sm font-medium text-text-primary">
                   {t(`staffPermissions.resources.${row.group.resource}`)}
                 </TruncateText>
               </div>

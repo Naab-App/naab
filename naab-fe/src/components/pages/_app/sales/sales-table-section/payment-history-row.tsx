@@ -192,7 +192,7 @@ export function PaymentHistoryRow(props: PaymentHistoryRowProps) {
               </TruncateText>
             </TableCell>
             <TableCell className="text-[15px] py-3 text-text-primary max-w-48 min-w-0 overflow-hidden">
-              <TruncateText className="w-auto min-w-0 max-w-48">
+              <TruncateText>
                 {payment.paidByPatientName}
               </TruncateText>
             </TableCell>

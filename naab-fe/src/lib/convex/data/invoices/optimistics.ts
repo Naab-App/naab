@@ -8,6 +8,7 @@ import type {
   AddInvoicePaymentRequest,
   AddInvoiceSplitPaymentRequest,
   CreateInvoiceRequest,
+  GetInvoicesQueryParams,
   InvoiceListItem,
   InvoiceListResponse,
   InvoicePayment,
@@ -19,7 +20,6 @@ import {
 } from '@/lib/convex/data/patients/optimistics';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import type { PatientResponse } from '@/lib/convex/data/patients/types';
-import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import {
   type StatImpact,
   type StatOptimisticSnapshot,
@@ -40,6 +40,7 @@ import type {
   VisitListResponse,
   VisitResponse
 } from '@/lib/convex/data/visits/types';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import {
   type QueryCacheSnapshot,
   createOptimisticId,
@@ -1176,7 +1177,10 @@ function applyInvoicePaymentChangeToCaches(
       const receivedAtMs = Date.parse(cachedPaymentBefore.payment.receivedAt);
       const totalAmount = parseAmount(invoice.totalAmount) ?? 0;
       const nextPaidAmount = parseAmount(invoice.paidAmount) ?? 0;
-      const previousPaidAmount = Math.max(0, nextPaidAmount - paymentUpdate.delta);
+      const previousPaidAmount = Math.max(
+        0,
+        nextPaidAmount - paymentUpdate.delta
+      );
       statSnapshot = applyInvoiceStatImpacts(
         queryClient,
         collectInvoicePaymentDeltaStatImpacts({
@@ -1747,21 +1751,212 @@ function collectCachedPlanVisitBillingSnapshots(
   queryClient: QueryClient,
   treatmentPlanId: string
 ): VisitInvoiceBillingSnapshot[] {
-  const visits: VisitInvoiceBillingSnapshot[] = [];
+  const byId = new Map<string, VisitInvoiceBillingSnapshot>();
+
   const queries = queryClient.getQueryCache().findAll({
-    predicate: (query) => query.queryKey[1] === VISIT_LIST_QUERY_NAME
+    predicate: (query) =>
+      query.queryKey[0] === 'convexQuery' &&
+      (query.queryKey[1] === VISIT_LIST_QUERY_NAME ||
+        query.queryKey[1] === VISIT_DETAIL_QUERY_NAME)
   });
 
   for (const query of queries) {
-    const list = queryClient.getQueryData<VisitListResponse>(query.queryKey);
-    for (const visit of list?.data ?? []) {
-      if (visit.treatmentPlanId === treatmentPlanId) {
-        visits.push(visit);
+    if (query.queryKey[1] === VISIT_LIST_QUERY_NAME) {
+      const list = queryClient.getQueryData<VisitListResponse>(query.queryKey);
+      for (const visit of list?.data ?? []) {
+        if (visit.treatmentPlanId === treatmentPlanId) {
+          byId.set(visit.id, visit);
+        }
+      }
+      continue;
+    }
+
+    const visit = queryClient.getQueryData<VisitResponse>(query.queryKey);
+    if (visit?.treatmentPlanId === treatmentPlanId) {
+      byId.set(visit.id, visit);
+    }
+  }
+
+  const plan = getCachedTreatmentPlanById(queryClient, treatmentPlanId);
+  for (const summary of plan?.visits ?? []) {
+    if (byId.has(summary.id)) {
+      continue;
+    }
+
+    const cachedVisit = getCachedVisitById(queryClient, summary.id);
+    if (cachedVisit?.treatmentPlanId === treatmentPlanId) {
+      byId.set(cachedVisit.id, cachedVisit);
+    }
+  }
+
+  return Array.from(byId.values());
+}
+
+function toVisitInvoiceBillingSnapshot(
+  visit: Pick<
+    VisitResponse,
+    | 'id'
+    | 'invoiceId'
+    | 'totalPrice'
+    | 'invoicePaidAmount'
+    | 'invoiceStatus'
+    | 'treatmentPlanId'
+    | 'status'
+  >
+): VisitInvoiceBillingSnapshot {
+  return {
+    id: visit.id,
+    invoiceId: visit.invoiceId,
+    totalPrice: visit.totalPrice,
+    invoicePaidAmount: visit.invoicePaidAmount,
+    invoiceStatus: visit.invoiceStatus,
+    treatmentPlanId: visit.treatmentPlanId,
+    status: visit.status
+  };
+}
+
+function patchVisitInPaymentCaches(
+  queryClient: QueryClient,
+  snapshots: QueryCacheSnapshot[],
+  visit: VisitResponse
+): void {
+  runVisitPaymentCacheUpdates(
+    queryClient,
+    snapshots,
+    (previous, _args, queryName) => {
+      if (queryName === VISIT_DETAIL_QUERY_NAME) {
+        const current = previous as VisitResponse | undefined;
+
+        return current?.id === visit.id ? visit : current;
+      }
+      if (queryName === VISIT_LIST_QUERY_NAME) {
+        return mapPaginatedList<VisitResponse, VisitListResponse>(
+          previous as VisitListResponse | undefined,
+          (row) => (row.id === visit.id ? visit : row)
+        );
+      }
+
+      return mapCachedArray(
+        previous as DashboardTodayVisitsResponse | undefined,
+        (row) =>
+          row.id === visit.id
+            ? applyVisitBillingSnapshotToDashboardTodayVisit(row, visit)
+            : row
+      );
+    }
+  );
+}
+
+export function ensureOptimisticInvoiceLinksForVisits(
+  queryClient: QueryClient,
+  visits: VisitResponse[]
+): VisitInvoiceBillingSnapshot[] {
+  const snapshots: VisitInvoiceBillingSnapshot[] = [];
+
+  for (const inputVisit of visits) {
+    const cachedVisit = getCachedVisitById(queryClient, inputVisit.id);
+    let visit: VisitResponse = cachedVisit
+      ? { ...cachedVisit, ...inputVisit }
+      : inputVisit;
+
+    if (!visit.invoiceId) {
+      if (visit.treatmentPlanId) {
+        const planInvoiceFields = resolvePlanInvoiceFieldsForVisit(
+          queryClient,
+          visit.treatmentPlanId
+        );
+        if (planInvoiceFields?.invoiceId) {
+          visit = { ...visit, ...planInvoiceFields };
+        }
+      } else {
+        visit = {
+          ...visit,
+          invoiceId: createOptimisticInvoiceId(),
+          invoiceStatus: 'pending',
+          invoicePaidAmount: 0
+        };
+      }
+
+      if (visit.invoiceId) {
+        patchVisitInPaymentCaches(queryClient, [], visit);
+      }
+    }
+
+    if (visit.invoiceId) {
+      upsertOptimisticInvoiceCachesForVisit(queryClient, visit);
+    }
+
+    snapshots.push(toVisitInvoiceBillingSnapshot(visit));
+  }
+
+  return snapshots;
+}
+
+export interface PaymentInvoiceCacheSource {
+  invoiceId?: string | null;
+  treatmentPlanId?: string | null;
+}
+
+export function getPaymentInvoiceFromCache(
+  queryClient: QueryClient,
+  source: PaymentInvoiceCacheSource
+): InvoiceResponse | InvoiceListItem | null {
+  let invoiceId = source.invoiceId ?? null;
+
+  if (source.treatmentPlanId) {
+    const plan = getCachedTreatmentPlanById(
+      queryClient,
+      source.treatmentPlanId
+    );
+    const planInvoiceId = plan?.invoice?.id ?? null;
+    if (planInvoiceId) {
+      invoiceId = planInvoiceId;
+    }
+  }
+
+  if (!invoiceId) {
+    return null;
+  }
+
+  const detail = getCachedInvoiceById(queryClient, invoiceId);
+  if (detail) {
+    return detail;
+  }
+
+  const listItem = findCachedInvoiceListItem(queryClient, invoiceId);
+  if (listItem) {
+    return listItem;
+  }
+
+  if (isOptimisticInvoiceId(invoiceId)) {
+    const queries = queryClient.getQueryCache().findAll({
+      predicate: (query) => query.queryKey[1] === VISIT_LIST_QUERY_NAME
+    });
+
+    for (const query of queries) {
+      const list = queryClient.getQueryData<VisitListResponse>(query.queryKey);
+      const visit = list?.data.find((item) => item.invoiceId === invoiceId);
+      if (visit) {
+        return buildOptimisticInvoiceListItemFromVisit(
+          queryClient,
+          visit,
+          null
+        );
+      }
+    }
+
+    if (source.treatmentPlanId) {
+      const plan = getCachedTreatmentPlanById(
+        queryClient,
+        source.treatmentPlanId
+      );
+      if (plan?.invoice?.id === invoiceId) {
+        return buildOptimisticInvoiceListItemFromPlan(plan, null);
       }
     }
   }
 
-  return visits;
+  return null;
 }
 
 export function collectBillingSnapshotsForVisit(
@@ -1953,6 +2148,189 @@ function buildOptimisticInvoiceListItemFromPlan(
   } as InvoiceListItem;
 }
 
+type InvoiceListQueryArgs = GetInvoicesQueryParams;
+
+function getInvoiceListArgs(
+  args: Record<string, unknown> | null
+): InvoiceListQueryArgs {
+  return (args as InvoiceListQueryArgs | null) ?? {};
+}
+
+function isExplicitlyPagedInvoiceList(args: InvoiceListQueryArgs): boolean {
+  return args.page !== undefined || args.limit !== undefined;
+}
+
+function canInsertMissingInvoice(args: InvoiceListQueryArgs): boolean {
+  return !isExplicitlyPagedInvoiceList(args) || (args.page ?? 1) <= 1;
+}
+
+function matchesInvoiceListArgs(
+  invoice: InvoiceListItem,
+  args: InvoiceListQueryArgs
+): boolean {
+  if (args.patientId && invoice.patientId !== args.patientId) {
+    return false;
+  }
+
+  return matchesInvoiceListStatus(invoice, args);
+}
+
+function parseInvoiceListTimestamp(value: string | undefined): number {
+  if (!value) {
+    return 0;
+  }
+
+  const parsed = Date.parse(value);
+
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function compareInvoiceListItems(
+  left: InvoiceListItem,
+  right: InvoiceListItem,
+  sortBy: InvoiceListQueryArgs['sortBy'],
+  sortOrder: NonNullable<InvoiceListQueryArgs['sortOrder']> | 'desc'
+): number {
+  const order = sortOrder ?? 'desc';
+  let comparison: number;
+
+  switch (sortBy) {
+    case 'invoiceNumber':
+      comparison = String(left.invoiceNumber).localeCompare(
+        String(right.invoiceNumber),
+        undefined,
+        { numeric: true }
+      );
+      break;
+    case 'totalAmount':
+      comparison =
+        (parseAmount(left.totalAmount) ?? 0) -
+        (parseAmount(right.totalAmount) ?? 0);
+      break;
+    case 'balance':
+      comparison =
+        (parseAmount(left.balance) ?? 0) - (parseAmount(right.balance) ?? 0);
+      break;
+    case 'status':
+      comparison = left.status.localeCompare(right.status);
+      break;
+    case 'patientName':
+    case 'dentistName':
+    case 'branchName':
+    case 'createdAt':
+    default:
+      comparison =
+        parseInvoiceListTimestamp(left.createdAt) -
+        parseInvoiceListTimestamp(right.createdAt);
+      break;
+  }
+
+  return order === 'asc' ? comparison : -comparison;
+}
+
+function sortInvoiceListData(
+  data: InvoiceListItem[],
+  args: InvoiceListQueryArgs
+): InvoiceListItem[] {
+  const sortBy = args.sortBy ?? 'createdAt';
+  const sortOrder = args.sortOrder ?? 'desc';
+
+  return [...data].sort((left, right) =>
+    compareInvoiceListItems(left, right, sortBy, sortOrder)
+  );
+}
+
+function buildInvoiceListMeta(
+  previous: InvoiceListResponse['meta'],
+  total: number,
+  args: InvoiceListQueryArgs
+): InvoiceListResponse['meta'] {
+  const page = previous.page;
+  const limit = isExplicitlyPagedInvoiceList(args)
+    ? previous.limit
+    : Math.max(total, 1);
+  const totalPages = Math.max(Math.ceil(total / limit), 1);
+
+  return {
+    ...previous,
+    total,
+    page,
+    limit,
+    totalPages,
+    hasNextPage: page < totalPages,
+    hasPrevPage: page > 1
+  };
+}
+
+function mergeInvoiceIntoList(
+  previous: InvoiceListResponse | undefined,
+  invoice: InvoiceListItem,
+  args: InvoiceListQueryArgs
+): InvoiceListResponse | undefined {
+  if (!previous) {
+    return previous;
+  }
+
+  const existingIndex = previous.data.findIndex(
+    (item) => item.id === invoice.id
+  );
+  const shouldInclude = matchesInvoiceListArgs(invoice, args);
+
+  if (!shouldInclude) {
+    if (existingIndex === -1) {
+      return previous;
+    }
+
+    return {
+      ...previous,
+      data: previous.data.filter((item) => item.id !== invoice.id),
+      meta: updateMetaTotal(previous.meta, -1) as InvoiceListResponse['meta']
+    };
+  }
+
+  if (existingIndex === -1 && !canInsertMissingInvoice(args)) {
+    return previous;
+  }
+
+  const mergedData =
+    existingIndex === -1
+      ? [...previous.data, invoice]
+      : previous.data.map((item) => (item.id === invoice.id ? invoice : item));
+  let data = sortInvoiceListData(mergedData, args);
+  const total =
+    existingIndex === -1 ? previous.meta.total + 1 : previous.meta.total;
+
+  if (isExplicitlyPagedInvoiceList(args) && data.length > previous.meta.limit) {
+    data = data.slice(0, previous.meta.limit);
+  }
+
+  return {
+    data,
+    meta: buildInvoiceListMeta(previous.meta, total, args)
+  };
+}
+
+function syncOptimisticInvoiceListItemToCache(
+  queryClient: QueryClient,
+  item: InvoiceListItem
+): void {
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      query.queryKey[0] === 'convexQuery' &&
+      query.queryKey[1] === INVOICE_LIST_QUERY_NAME
+  });
+
+  for (const query of queries) {
+    const args = getInvoiceListArgs(
+      isRecord(query.queryKey[2]) ? query.queryKey[2] : null
+    );
+
+    queryClient.setQueryData<InvoiceListResponse>(query.queryKey, (previous) =>
+      mergeInvoiceIntoList(previous, item, args)
+    );
+  }
+}
+
 export function upsertOptimisticInvoiceCachesForVisit(
   queryClient: QueryClient,
   visit: VisitResponse
@@ -1975,7 +2353,7 @@ export function upsertOptimisticInvoiceCachesForVisit(
         ({ ...item, payments: item.payments ?? [] } as InvoiceResponse)
     );
   }
-  syncEntityInConvexListQueries(queryClient, INVOICE_LIST_QUERY_NAME, item);
+  syncOptimisticInvoiceListItemToCache(queryClient, item);
 }
 
 export function upsertOptimisticInvoiceCachesForTreatmentPlan(
@@ -2002,7 +2380,7 @@ export function upsertOptimisticInvoiceCachesForTreatmentPlan(
         ({ ...item, payments: item.payments ?? [] } as InvoiceResponse)
     );
   }
-  syncEntityInConvexListQueries(queryClient, INVOICE_LIST_QUERY_NAME, item);
+  syncOptimisticInvoiceListItemToCache(queryClient, item);
 }
 
 export function resolvePlanInvoiceFieldsForVisit(
@@ -2032,6 +2410,16 @@ export function syncCrossEntityBillingFromVisits(
     return null;
   }
 
+  const expandedVisits = visits.map((snapshot) => {
+    const cachedVisit = getCachedVisitById(queryClient, snapshot.id);
+
+    return cachedVisit ? { ...cachedVisit, ...snapshot } : (snapshot as VisitResponse);
+  });
+  const linkedVisits = ensureOptimisticInvoiceLinksForVisits(
+    queryClient,
+    expandedVisits
+  );
+
   const outstandingBefore = new Map<
     string,
     {
@@ -2044,7 +2432,7 @@ export function syncCrossEntityBillingFromVisits(
     }
   >();
 
-  for (const visit of visits) {
+  for (const visit of linkedVisits) {
     if (!visit.invoiceId || outstandingBefore.has(visit.invoiceId)) {
       continue;
     }
@@ -2067,7 +2455,7 @@ export function syncCrossEntityBillingFromVisits(
     });
   }
 
-  syncVisitBillingTotalsToInvoiceCaches(queryClient, visits);
+  syncVisitBillingTotalsToInvoiceCaches(queryClient, linkedVisits);
 
   const statImpacts: StatImpact[] = [];
   for (const [invoiceId, before] of outstandingBefore) {
@@ -2081,7 +2469,7 @@ export function syncCrossEntityBillingFromVisits(
   }
 
   const seenInvoiceIds = new Set<string>();
-  for (const visit of visits) {
+  for (const visit of linkedVisits) {
     if (!visit.invoiceId || seenInvoiceIds.has(visit.invoiceId)) {
       continue;
     }
@@ -2137,7 +2525,7 @@ export function applyOptimisticInvoiceCreate(
   body: CreateInvoiceRequest
 ): OptimisticInvoiceMutationSnapshot {
   const optimisticInvoiceId = createOptimisticInvoiceId();
-  const snapshots: QueryCacheSnapshot[] = [];
+  const snapshots = takeCrossEntityBillingCacheSnapshots(queryClient);
 
   if (body.visitId) {
     const visit = getCachedVisitById(queryClient, body.visitId);

@@ -21,6 +21,7 @@ import {
 interface RestockTableProps {
   items: RestockItem[];
   contentMinHeight: number;
+  visibleRowCount: number;
   onUpdateQuantity: (stockItemId: string, quantity: number) => void;
 }
 
@@ -29,6 +30,7 @@ const RESTOCK_TABLE_MAX_CONTENT_HEIGHT = 174;
 export function RestockTable(props: RestockTableProps) {
   const { t } = useTranslation();
   const hasItems = props.items.length > 0;
+  const showFullEmptyState = props.visibleRowCount >= 3;
 
   return (
     <div className="overflow-hidden">
@@ -52,7 +54,9 @@ export function RestockTable(props: RestockTableProps) {
           </TableRow>
         </TableHeader>
         <TableBody
-          className="block w-full overflow-y-auto"
+          className={
+            hasItems ? 'block w-full overflow-y-auto' : 'block w-full overflow-hidden'
+          }
           style={{
             minHeight: props.contentMinHeight,
             maxHeight: RESTOCK_TABLE_MAX_CONTENT_HEIGHT
@@ -62,7 +66,7 @@ export function RestockTable(props: RestockTableProps) {
             props.items.map((item) => (
               <TableRow key={item.stockItemId} className="flex w-full">
                 <TableCell className="flex min-w-0 flex-1 items-center">
-                  <TruncateText className="w-fit min-w-0 max-w-64 text-start font-medium">
+                  <TruncateText className="font-medium">
                     {item.name}
                   </TruncateText>
                 </TableCell>
@@ -88,16 +92,22 @@ export function RestockTable(props: RestockTableProps) {
                   className="flex items-center justify-center"
                   style={{ minHeight: props.contentMinHeight }}
                 >
-                  <Empty>
-                    <EmptyHeader>
-                      <EmptyMedia variant="icon">
-                        <PackageIcon className="size-5" />
-                      </EmptyMedia>
-                      <EmptyTitle>
-                        {t('stock.restockDialog.emptyStateTitle')}
-                      </EmptyTitle>
-                    </EmptyHeader>
-                  </Empty>
+                  {showFullEmptyState ? (
+                    <Empty className="p-4 md:p-6">
+                      <EmptyHeader>
+                        <EmptyMedia variant="icon">
+                          <PackageIcon className="size-5" />
+                        </EmptyMedia>
+                        <EmptyTitle>
+                          {t('stock.restockDialog.emptyStateTitle')}
+                        </EmptyTitle>
+                      </EmptyHeader>
+                    </Empty>
+                  ) : (
+                    <p className="text-sm text-text-secondary">
+                      {t('stock.restockDialog.emptyStateTitle')}
+                    </p>
+                  )}
                 </div>
               </TableCell>
             </TableRow>

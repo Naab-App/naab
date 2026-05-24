@@ -2,6 +2,8 @@ import type { UnbrandConvexIds } from '@/lib/convex/ids';
 import type { api } from '@convex-be/_generated/api';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
+export type { TreatmentScope } from '@naab/shared/clinical';
+
 export type TreatmentResponse = FunctionReturnType<typeof api.treatments.get>;
 
 export type TreatmentListResponse = FunctionReturnType<

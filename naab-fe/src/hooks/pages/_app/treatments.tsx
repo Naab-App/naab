@@ -4,7 +4,10 @@ import type {
   DataTableRowActionsConfig,
   DataTableTabsConfig
 } from '@/@types/common/data-table';
-import type { TreatmentListResponse } from '@/lib/convex/data/treatments';
+import type {
+  TreatmentListResponse,
+  TreatmentScope
+} from '@/lib/convex/data/treatments';
 import { hooks as treatmentsHooks } from '@/lib/convex/data/treatments';
 import { handleError } from '@/lib/errors';
 import {
@@ -15,6 +18,10 @@ import {
 import type { TreatmentTabFilter } from '@/schemas/routes/_app/treatments';
 import { zodResolver } from '@hookform/resolvers/zod';
 import {
+  DEFAULT_TREATMENT_SCOPE,
+  TREATMENT_SCOPES
+} from '@naab/shared/clinical';
+import {
   CheckCircleIcon,
   MinusCircleIcon,
   PencilSimpleIcon,
@@ -24,12 +31,12 @@ import {
 import type { ColumnDef } from '@tanstack/react-table';
 import type { TFunction } from 'i18next';
 import type { UseFormReturn } from 'react-hook-form';
-import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Badge } from '@/components/ui/badge';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import { useAppForm } from '@/hooks/common/app-form';
 import { usePermissions } from '@/hooks/common/permissions';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import { getTreatmentCreateFormDefaults } from '@/utils/pages/_app/treatments/treatment-create-defaults';
@@ -41,6 +48,7 @@ export interface TreatmentRow {
   name: string;
   price: string;
   color: string;
+  scope: TreatmentScope;
   isActive: boolean;
   status: TreatmentStatus;
 }
@@ -89,6 +97,26 @@ export function buildTreatmentsColumns(
             className="block size-5 rounded-[0.6rem] border border-black/10"
             style={{ backgroundColor: color }}
           />
+        );
+      }
+    },
+    {
+      accessorKey: 'scope',
+      header: t('treatments.columns.scope'),
+      meta: {
+        filterType: 'enum',
+        filterOptions: TREATMENT_SCOPES.map((scope) => ({
+          label: t(`treatments.scope.${scope}`),
+          value: scope
+        }))
+      },
+      cell: (info) => {
+        const scope = info.getValue<TreatmentScope>();
+
+        return (
+          <Badge variant="secondary" className="uppercase tracking-wide">
+            {t(`treatments.scope.${scope}`)}
+          </Badge>
         );
       }
     },
@@ -153,6 +181,7 @@ function getFormValuesFromTreatment(
     name: treatment.name,
     price: parseNumeric(treatment.price),
     color: treatment.color,
+    scope: treatment.scope,
     isActive: treatment.isActive,
     sortOrder: 0
   };
@@ -177,6 +206,7 @@ export function useTreatments(props: TreatmentsPropsHook) {
       name: treatment.name,
       price: treatment.price,
       color: treatment.color,
+      scope: treatment.scope ?? DEFAULT_TREATMENT_SCOPE,
       isActive: treatment.isActive,
       status: treatment.isActive ? 'active' : 'inactive'
     })) ?? [];
@@ -203,7 +233,11 @@ export function useTreatments(props: TreatmentsPropsHook) {
     [t]
   );
 
-  const form = useAppForm<TreatmentFormInputSchema, unknown, TreatmentFormSchema>({
+  const form = useAppForm<
+    TreatmentFormInputSchema,
+    unknown,
+    TreatmentFormSchema
+  >({
     defaultValues: getTreatmentCreateFormDefaults(),
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
@@ -281,6 +315,7 @@ export function useTreatments(props: TreatmentsPropsHook) {
       name: values.name.trim(),
       price: values.price ?? 0,
       color: values.color.toUpperCase(),
+      scope: values.scope,
       isActive: selectedTreatment ? values.isActive : true
     };
 

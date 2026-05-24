@@ -5,6 +5,7 @@ import { TruncateText } from '@/components/common/truncate-text';
 import type { InvoiceTreatment } from '@/hooks/pages/_app/sales/payment-dialog';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
+import { formatTreatmentPlacementLabel } from '@/utils/common/treatment-placement-label';
 
 interface TreatmentsTableProps {
   treatments: InvoiceTreatment[];
@@ -116,55 +117,74 @@ export function TreatmentsTable(props: TreatmentsTableProps) {
             </tr>
           </thead>
           <tbody>
-            {props.treatments.map((treatment) => (
-              <tr
-                key={treatment.id}
-                className="relative z-0 border-b border-border-subtle last:border-b-0 bg-background-base hover:bg-background-surface/50 transition-colors"
-                style={{ height: `${TREATMENT_ROW_HEIGHT}px` }}
-              >
-                <td
-                  className={cn(pad, 'align-middle min-w-0 max-w-0 text-start')}
+            {props.treatments.map((treatment) => {
+              const placementLabel = formatTreatmentPlacementLabel(t, {
+                scope: treatment.scope,
+                toothNumber: treatment.toothNumber,
+                toothNumbers: treatment.toothNumbers,
+                placements: treatment.placements
+              });
+
+              return (
+                <tr
+                  key={treatment.id}
+                  className="relative z-0 border-b border-border-subtle last:border-b-0 bg-background-base hover:bg-background-surface/50 transition-colors"
+                  style={{ height: `${TREATMENT_ROW_HEIGHT}px` }}
                 >
-                  <div
+                  <td
                     className={cn(
-                      'flex min-w-0 items-center gap-3',
-                      isRtl ? 'justify-end' : 'justify-start'
+                      pad,
+                      'align-middle min-w-0 max-w-0 text-start'
                     )}
-                    dir="ltr"
                   >
-                    <TruncateText className="min-w-0 text-sm text-text-primary">
-                      {treatment.treatmentName}
-                    </TruncateText>
-                    <PillIcon
-                      className="size-5 shrink-0 text-text-secondary [transform:none]"
-                      weight="duotone"
-                    />
-                  </div>
-                </td>
-                <td
-                  className={cn(
-                    pad,
-                    'text-sm font-medium text-text-primary',
-                    qtyCol
-                  )}
-                >
-                  <span dir="ltr" className="tabular-nums">
-                    {treatment.quantity}
-                  </span>
-                </td>
-                <td
-                  className={cn(
-                    pad,
-                    'text-sm font-medium text-text-primary',
-                    priceCol
-                  )}
-                >
-                  <span dir="ltr">
-                    {formatCurrency(parseNumeric(treatment.effectivePrice))}
-                  </span>
-                </td>
-              </tr>
-            ))}
+                    <div
+                      className={cn(
+                        'flex min-w-0 items-center gap-3',
+                        isRtl ? 'justify-end' : 'justify-start'
+                      )}
+                      dir="ltr"
+                    >
+                      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <TruncateText className="text-sm text-text-primary">
+                          {treatment.treatmentName}
+                        </TruncateText>
+                        {placementLabel ? (
+                          <TruncateText className="text-xs text-text-tertiary">
+                            {placementLabel}
+                          </TruncateText>
+                        ) : null}
+                      </div>
+                      <PillIcon
+                        className="size-5 shrink-0 text-text-secondary [transform:none]"
+                        weight="duotone"
+                      />
+                    </div>
+                  </td>
+                  <td
+                    className={cn(
+                      pad,
+                      'text-sm font-medium text-text-primary',
+                      qtyCol
+                    )}
+                  >
+                    <span dir="ltr" className="tabular-nums">
+                      {treatment.quantity}
+                    </span>
+                  </td>
+                  <td
+                    className={cn(
+                      pad,
+                      'text-sm font-medium text-text-primary',
+                      priceCol
+                    )}
+                  >
+                    <span dir="ltr">
+                      {formatCurrency(parseNumeric(treatment.effectivePrice))}
+                    </span>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
           <tfoot className="sticky bottom-0 z-10 bg-background-surface">
             <tr className="border-t border-border-subtle bg-background-surface">

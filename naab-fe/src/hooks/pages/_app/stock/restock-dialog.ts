@@ -264,18 +264,17 @@ export function useRestockDialog() {
 
   const itemsArray = React.useMemo(() => Array.from(items.values()), [items]);
 
-  const tableContentMinHeight = React.useMemo(() => {
+  const tableVisibleRowCount = React.useMemo(() => {
     const stockItemsCount = Math.max(
       stockCatalogQuery.data?.meta.total ?? 0,
       items.size
     );
-    const visibleRowCount = Math.min(
-      stockItemsCount,
-      RESTOCK_TABLE_MAX_VISIBLE_ROWS
-    );
 
-    return visibleRowCount * RESTOCK_TABLE_ROW_HEIGHT;
+    return Math.min(stockItemsCount, RESTOCK_TABLE_MAX_VISIBLE_ROWS);
   }, [items.size, stockCatalogQuery.data?.meta.total]);
+
+  const tableContentMinHeight =
+    tableVisibleRowCount * RESTOCK_TABLE_ROW_HEIGHT;
 
   const totalExpenseAmount = React.useMemo(() => {
     const branchMultiplier = isAllBranchesSelected ? branches.length : 1;
@@ -304,6 +303,7 @@ export function useRestockDialog() {
     items: itemsArray,
     itemsMap: items,
     tableContentMinHeight,
+    tableVisibleRowCount,
     notes,
     recordExpense,
     totalExpenseAmount,

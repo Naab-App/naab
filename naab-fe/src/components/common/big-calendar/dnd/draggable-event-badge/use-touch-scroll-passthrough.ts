@@ -48,7 +48,9 @@ export function useTouchScrollPassthrough(
   options?: UseTouchScrollPassthroughOptions
 ) {
   const touchStateRef = useRef<TouchState | null>(null);
-  const holdFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdFeedbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
   const [isTouchHoldFeedback, setIsTouchHoldFeedback] = useState(false);
   const shouldIgnoreTouch = options?.shouldIgnoreTouch;
 
@@ -110,7 +112,10 @@ export function useTouchScrollPassthrough(
         clearHoldFeedback();
       }
 
-      if (!state.isScrolling && elapsed < CALENDAR_TOUCH_DRAG_ACTIVATION_DELAY_MS) {
+      if (
+        !state.isScrolling &&
+        elapsed < CALENDAR_TOUCH_DRAG_ACTIVATION_DELAY_MS
+      ) {
         if (holdDistance > SCROLL_ACTIVATION_THRESHOLD) {
           state.isScrolling = true;
           clearHoldFeedback();

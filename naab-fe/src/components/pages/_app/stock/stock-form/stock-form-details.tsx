@@ -104,7 +104,11 @@ export function StockFormDetails(props: StockFormDetailsProps) {
               name="lowStockThreshold"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel required className="text-sm font-medium">
+                  <FormLabel
+                    required
+                    className="text-sm font-medium"
+                    hint={t('stock.form.lowStockThresholdHint')}
+                  >
                     {t('stock.form.lowStockThreshold')}
                   </FormLabel>
                   <FormControl>

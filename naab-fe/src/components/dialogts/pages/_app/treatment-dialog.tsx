@@ -1,6 +1,8 @@
+import { TREATMENT_SCOPES } from '@naab/shared/clinical';
 import { CaretDownIcon, ToothIcon } from '@phosphor-icons/react';
 import { HexColorInput, HexColorPicker } from 'react-colorful';
 import { useTranslation } from 'react-i18next';
+import { CardSelect } from '@/components/common/card-select';
 import {
   DialogWrapper,
   DialogWrapperForm
@@ -32,6 +34,10 @@ export function TreatmentDialog(props: TreatmentDialogProps) {
   const title = dialog.isEditMode
     ? t('treatments.addTreatmentDialog.editTitle')
     : t('treatments.addTreatmentDialog.title');
+  const scopeOptions = TREATMENT_SCOPES.map((scope) => ({
+    value: scope,
+    label: t(`treatments.scope.${scope}`)
+  }));
 
   return (
     <DialogWrapper
@@ -179,6 +185,34 @@ export function TreatmentDialog(props: TreatmentDialogProps) {
               )}
             />
           </div>
+          <FormField
+            control={dialog.form.control}
+            name="scope"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel
+                  required
+                  hint={t('treatments.addTreatmentDialog.scopeHint')}
+                >
+                  {t('treatments.addTreatmentDialog.scopeLabel')}
+                </FormLabel>
+                <FormControl>
+                  <CardSelect
+                    options={scopeOptions}
+                    value={field.value}
+                    onChange={field.onChange}
+                    disabled={dialog.isSubmitting}
+                  />
+                </FormControl>
+                {dialog.isEditMode ? (
+                  <p className="text-xs text-text-tertiary">
+                    {t('treatments.addTreatmentDialog.scopeEditHint')}
+                  </p>
+                ) : null}
+                <FormMessage />
+              </FormItem>
+            )}
+          />
           {dialog.isEditMode && (
             <FormField
               control={dialog.form.control}

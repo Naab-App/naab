@@ -85,7 +85,7 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
           />
           <TruncateText
             as="p"
-            className="min-w-0 flex-1 w-fit max-w-fit text-start text-sm leading-4 font-medium text-text-primary"
+            className="flex-1 text-sm leading-4 font-medium text-text-primary"
           >
             {props.currentBranch?.name ?? props.t('stock.filters.selectBranch')}
           </TruncateText>
@@ -103,13 +103,13 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
           <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
             <TruncateText
               as="p"
-              className="w-fit min-w-0 max-w-full text-start text-sm font-medium text-text-primary"
+              className="text-sm font-medium text-text-primary"
             >
               {branch.name}
             </TruncateText>
             <TruncateText
               as="p"
-              className="w-fit min-w-0 max-w-full text-start text-xs text-text-tertiary"
+              className="text-xs text-text-tertiary"
             >
               {formatBranchLocation(
                 branch,

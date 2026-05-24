@@ -1,10 +1,15 @@
 import type { AuthedQueryCtx, ClinicQueryCtx } from "../../functions";
 import { collectAdminWarmupEntriesForPath } from "./adminHandlers";
-import { collectAppWarmupEntriesForPath } from "./handlers";
+import { collectAuthWarmupEntriesForPath } from "./authHandlers";
+import {
+  collectAppWarmupEntriesForPath,
+  collectGlobalAppWarmupEntries,
+} from "./handlers";
 import { createClinicWarmupRunner } from "./runner";
 import {
   isAdminWarmupPath,
   isAppWarmupPath,
+  isAuthWarmupPath,
   normalizeWarmupPathname,
 } from "./paths";
 import type { WarmupClientHints, WarmupEntry, WarmupForPathsResult } from "./types";
@@ -57,6 +62,40 @@ export async function collectAppWarmup(
         hints,
         ctx.dentistId,
       );
+      entries.push(...pathEntries);
+    } catch {
+      skippedPaths.push(path);
+    }
+  }
+
+  try {
+    await collectGlobalAppWarmupEntries(runner, entries);
+  } catch {
+    // Global user-scoped warmup should not fail path-scoped warmup.
+  }
+
+  return {
+    entries: dedupeWarmupEntries(entries),
+    skippedPaths,
+  };
+}
+
+export async function collectAuthWarmup(
+  ctx: AuthedQueryCtx,
+  paths: string[],
+): Promise<WarmupForPathsResult> {
+  const entries: WarmupEntry[] = [];
+  const skippedPaths: string[] = [];
+
+  for (const rawPath of paths) {
+    const path = normalizeWarmupPathname(rawPath);
+    if (!isAuthWarmupPath(path)) {
+      skippedPaths.push(path);
+      continue;
+    }
+
+    try {
+      const pathEntries = await collectAuthWarmupEntriesForPath(ctx, path);
       entries.push(...pathEntries);
     } catch {
       skippedPaths.push(path);

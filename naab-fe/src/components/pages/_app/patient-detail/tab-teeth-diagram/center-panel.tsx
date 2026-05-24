@@ -17,10 +17,7 @@ import { cn } from '@/utils/common/cn';
 interface CenterPanelProps {
   diagram: TeethDiagramHook;
   treatmentDragStore: TreatmentDragStore;
-  getIsTreatmentDropDisabled: (
-    toothNumber: number,
-    treatmentId: string
-  ) => boolean;
+  getIsTreatmentDropDisabled: (toothNumber: number) => boolean;
   showNumbers?: boolean;
 }
 

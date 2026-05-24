@@ -30,14 +30,14 @@ function PatientListItem(props: {
       <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
         <TruncateText
           as="span"
-          className="w-fit min-w-0 max-w-80 text-start text-sm font-medium text-text-primary"
+          className="text-sm font-medium text-text-primary"
         >
           {props.item.fullName}
         </TruncateText>
         {props.item.customId && (
           <TruncateText
             as="span"
-            className="w-fit min-w-0 max-w-80 text-start text-xs text-text-tertiary"
+            className="text-xs text-text-tertiary"
           >
             #{props.item.customId}
           </TruncateText>

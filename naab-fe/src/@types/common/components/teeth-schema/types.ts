@@ -1,3 +1,5 @@
+import type { TreatmentScope } from '@naab/shared/clinical';
+
 export type ToothStatus = 'healthy' | 'warning' | 'danger';
 
 export interface ToothData {
@@ -5,6 +7,7 @@ export interface ToothData {
   status: ToothStatus;
   comment?: string;
   treatmentIds?: string[];
+  sharedTreatmentIds?: string[];
 }
 
 export type TeethData = Record<number, ToothData>;
@@ -14,6 +17,7 @@ export interface ToothTreatmentCatalogItem {
   name: string;
   code?: string | null;
   color: string;
+  scope?: TreatmentScope;
   isActive: boolean;
 }
 

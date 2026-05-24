@@ -77,7 +77,7 @@ const NavigationLinkLabel = memo(function NavigationLinkLabel(
     <TruncateText
       as="p"
       className={cn(
-        'text-sm font-medium flex-1 text-start transition-opacity duration-300',
+        'text-sm font-medium flex-1  transition-opacity duration-300',
         props.isSidebarOpen ? 'opacity-100' : 'opacity-0'
       )}
     >

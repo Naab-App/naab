@@ -39,7 +39,7 @@ export function PlanCardCompact(props: PlanCardCompactProps) {
         <div className="flex items-center gap-2">
           <TruncateText
             as="h3"
-            className="min-w-0 text-base font-semibold text-text-primary"
+            className="text-base font-semibold text-text-primary"
           >
             {t(props.plan.nameKey)}
           </TruncateText>

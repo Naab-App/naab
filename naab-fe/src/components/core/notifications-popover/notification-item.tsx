@@ -135,7 +135,7 @@ export function NotificationItem(props: NotificationItemProps) {
         <div className="flex min-w-0 items-center">
           <TruncateText
             className={cn(
-              'w-fit max-w-fit text-sm',
+              'text-sm',
               props.notification.isRead
                 ? 'text-text-secondary'
                 : 'font-medium text-text-primary'

@@ -36,6 +36,7 @@ export function StepsDialog(props: StepsDialogProps) {
   const [activeStep, setActiveStep] = React.useState(defaultStep);
   const [totalSteps, setTotalSteps] = React.useState(0);
   const [direction, setDirection] = React.useState(1);
+  const [isStepTransitioning, setStepTransitioning] = React.useState(false);
   const stepConfigsRef = React.useRef<Map<number, StepConfig>>(new Map());
   const [configVersion, forceUpdate] = React.useReducer((x) => x + 1, 0);
   const dialogId = React.useId();
@@ -50,9 +51,19 @@ export function StepsDialog(props: StepsDialogProps) {
 
   const [delayedRootOpen, setDelayedRootOpen] = React.useState(open ?? false);
   const [isClosing, setIsClosing] = React.useState(false);
+  const closeTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | null>(
+    null
+  );
 
   const effectiveOpen = (open ?? false) && !isClosing;
   const rootOpen = effectiveOpen || delayedRootOpen;
+
+  const clearCloseTimeout = React.useCallback(() => {
+    if (closeTimeoutRef.current !== null) {
+      clearTimeout(closeTimeoutRef.current);
+      closeTimeoutRef.current = null;
+    }
+  }, []);
 
   const handleOpenChange = React.useCallback(
     (nextOpen: boolean) => {
@@ -63,12 +74,15 @@ export function StepsDialog(props: StepsDialogProps) {
         }
       }
       if (nextOpen) {
+        clearCloseTimeout();
         setIsClosing(false);
         if (!isControlled) setUncontrolledOpen(true);
         onOpenChange?.(true);
       } else {
+        clearCloseTimeout();
         setIsClosing(true);
-        setTimeout(() => {
+        closeTimeoutRef.current = setTimeout(() => {
+          closeTimeoutRef.current = null;
           setIsClosing(false);
           if (!isControlled) setUncontrolledOpen(false);
           onOpenChange?.(false);
@@ -76,7 +90,13 @@ export function StepsDialog(props: StepsDialogProps) {
         }, exitAnimationDuration);
       }
     },
-    [defaultStep, exitAnimationDuration, isControlled, onOpenChange]
+    [
+      clearCloseTimeout,
+      defaultStep,
+      exitAnimationDuration,
+      isControlled,
+      onOpenChange
+    ]
   );
 
   const closeDialog = React.useCallback(() => {
@@ -101,15 +121,23 @@ export function StepsDialog(props: StepsDialogProps) {
     }
   }, [effectiveOpen, exitAnimationDuration]);
 
-  React.useEffect(() => {
+  React.useLayoutEffect(() => {
     if (!open) {
       return;
     }
 
+    clearCloseTimeout();
     setIsClosing(false);
     setActiveStep(defaultStep);
     setDirection(1);
-  }, [defaultStep, open]);
+    setStepTransitioning(false);
+  }, [clearCloseTimeout, defaultStep, open]);
+
+  React.useEffect(() => {
+    return () => {
+      clearCloseTimeout();
+    };
+  }, [clearCloseTimeout]);
 
   React.useEffect(() => {
     if (open) {
@@ -197,6 +225,8 @@ export function StepsDialog(props: StepsDialogProps) {
       goPrevious,
       isFirstStep,
       isLastStep,
+      isStepTransitioning,
+      setStepTransitioning,
       stepConfigs: stepConfigsRef.current,
       registerStepConfig,
       unregisterStepConfig
@@ -214,6 +244,8 @@ export function StepsDialog(props: StepsDialogProps) {
       goPrevious,
       isFirstStep,
       isLastStep,
+      isStepTransitioning,
+      setStepTransitioning,
       registerStepConfig,
       unregisterStepConfig,
       closeDialog

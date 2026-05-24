@@ -47,10 +47,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
           }}
           onPointerDown={(event) => event.stopPropagation()}
         >
-          <TruncateText
-            as="span"
-            className="min-w-0 max-w-[120px] sm:max-w-[180px]"
-          >
+          <TruncateText as="span">
             {allergy.name}
           </TruncateText>
           <XIcon className="size-3 shrink-0 opacity-90" />
@@ -74,7 +71,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
               allergy.dangerLevel === 'danger' ? 'bg-error' : 'bg-primary'
             )}
           />
-          <TruncateText as="span" className="min-w-0 flex-1 text-start">
+          <TruncateText as="span" className="flex-1">
             {allergy.name}
           </TruncateText>
           {ctx.selected && (

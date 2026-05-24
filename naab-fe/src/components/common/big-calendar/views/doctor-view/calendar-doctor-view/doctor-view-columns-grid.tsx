@@ -36,13 +36,7 @@ interface DoctorViewColumnsGridProps {
   resizingTopEventId: CalendarEvent['id'] | null;
   resizeTopDeltaMinutes: number;
   snappedDeltaMinutesRef: RefObject<number>;
-  hasDragConflictRef: RefObject<boolean>;
   dragOverDoctorIdRef: RefObject<string | null>;
-  sessionOverlapOrderByEventId?: ReadonlyMap<CalendarEvent['id'], number>;
-  activeMoveLaneSelection?: {
-    targetDoctorId: string;
-    laneIndex: number | null;
-  } | null;
   canCreateInDoctorColumn: (doctorId: string) => boolean;
   onTimeSlotClick: (doctorId: string, hour: number, minute: number) => void;
   onTimeSlotRangeSelect?: (
@@ -125,16 +119,6 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
               resizingTopEventId={props.resizingTopEventId}
               resizeTopDeltaMinutes={columnResizeTopDeltaMinutes}
               disableDragDrop={props.disableDragDrop}
-              sessionOverlapOrderByEventId={props.sessionOverlapOrderByEventId}
-              forcedLaneSelection={
-                props.activeMoveLaneSelection?.targetDoctorId === doctorId &&
-                props.activeEvent
-                  ? {
-                      eventId: props.activeEvent.id,
-                      laneIndex: props.activeMoveLaneSelection.laneIndex
-                    }
-                  : null
-              }
             />
           </div>
         );
@@ -147,10 +131,7 @@ export function DoctorViewColumnsGrid(props: DoctorViewColumnsGridProps) {
         columnOffsetMultiplier={props.columnOffsetMultiplier}
         dragOverDoctorIdRef={props.dragOverDoctorIdRef}
         snappedDeltaMinutesRef={props.snappedDeltaMinutesRef}
-        hasDragConflictRef={props.hasDragConflictRef}
         segmentsByDoctorId={props.segmentsByDoctorId}
-        sessionOverlapOrderByEventId={props.sessionOverlapOrderByEventId}
-        activeMoveLaneSelection={props.activeMoveLaneSelection}
         firstHour={earliestEventHour}
         totalHeight={props.totalRowsHeight}
         selectedDayWindow={props.selectedDayWindow}

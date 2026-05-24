@@ -136,7 +136,7 @@ interface DialogWrapperActionsProps {
 
 function DialogWrapperTitleContent(props: { children: ReactNode }) {
   return (
-    <TruncateText className="w-full min-w-0">{props.children}</TruncateText>
+    <TruncateText>{props.children}</TruncateText>
   );
 }
 
@@ -203,7 +203,7 @@ export function DialogWrapperHeader(props: DialogWrapperHeaderProps) {
         </DialogWrapperTitle>
         {props.subtitle && (
           <p className="min-w-0 text-start text-xs text-text-tertiary">
-            <TruncateText className="min-w-0">{props.subtitle}</TruncateText>
+            <TruncateText>{props.subtitle}</TruncateText>
           </p>
         )}
       </div>
@@ -328,7 +328,7 @@ function DialogWrapperContent(
               <DialogDescription asChild>
                 <TruncateText
                   as="p"
-                  className="text-base font-medium text-text-secondary w-fit max-w-fit"
+                  className="text-base font-medium text-text-secondary"
                 >
                   {props.description}
                 </TruncateText>

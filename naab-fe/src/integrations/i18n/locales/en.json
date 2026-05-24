@@ -52,6 +52,18 @@
     "scrollUp": "Scroll up",
     "scrollDown": "Scroll down",
     "dentist": "Dentist",
+    "treatmentPlacement": {
+      "tooth": "Tooth {{number}}",
+      "upperJaw": "Upper jaw",
+      "lowerJaw": "Lower jaw",
+      "fullMouth": "Full mouth",
+      "multipleTeeth_one": "{{count}} tooth",
+      "multipleTeeth_other": "{{count}} teeth",
+      "multiplePlacements_one": "{{count}} placement",
+      "multiplePlacements_other": "{{count}} placements",
+      "removeTreatment": "Remove treatment",
+      "removeFromPlacement": "Remove from {{placement}}"
+    },
     "language": {
       "english": "English",
       "arabic": "Arabic"
@@ -669,6 +681,7 @@
     "editDentistDialog": {
       "title": "Edit Dentist",
       "commissionRateLabel": "Commission rate",
+      "commissionRateHint": "Dentist share of treatment revenue",
       "updateSuccess": "Dentist updated successfully",
       "validation": {
         "commissionRateMin": "Commission rate must be at least 0%",
@@ -735,6 +748,8 @@
       "title": "Edit Staff Member",
       "roleLabel": "Role",
       "rolePlaceholder": "Select role",
+      "commissionRateLabel": "Commission rate",
+      "commissionRateHint": "Dentist share of treatment revenue",
       "removeButton": "Remove",
       "removeConfirmTitle": "Remove Staff Member",
       "removeConfirmDescription": "Are you sure you want to remove {{name}} from your clinic?",
@@ -751,7 +766,8 @@
         "superAdmin": "Super Admin"
       },
       "validation": {
-        "roleRequired": "Please select a role"
+        "roleRequired": "Please select a role",
+        "commissionRateMin": "Commission rate must be at least 0%"
       },
       "addDentistSuccess": "Successfully added as dentist",
       "dentistRoleNote": "Staff with dentist role are always dentists"
@@ -1113,6 +1129,7 @@
       "pricePlaceholder": "Enter price",
       "branchStockSimple": "Branch stock",
       "lowStockThreshold": "Low stock threshold",
+      "lowStockThresholdHint": "Notified when stock goes below",
       "lowStockThresholdPlaceholder": "Enter low stock threshold",
       "quantityPlaceholder": "Enter quantity",
       "productImage": "Product image",
@@ -1237,6 +1254,8 @@
       "BRANCH_CODE_TAKEN": "A branch with this generated code already exists.",
       "ROLE_NAME_TAKEN": "A role with this name already exists.",
       "TREATMENT_NAME_TAKEN": "A treatment with this name already exists.",
+      "TREATMENT_SCOPE_INVALID": "Select a valid treatment scope.",
+      "TREATMENT_SCOPE_LOCKED": "Scope can't be changed after this treatment has been used on a visit.",
       "ROLE_ASSIGNED_TO_MEMBERS": "This role cannot be deleted while it is still assigned to members.",
       "SUBSCRIPTION_TRIAL_ALREADY_USED": "This account has already used its free trial.",
       "SUBSCRIPTION_TRIAL_NOT_ACTIVE": "This account is not currently in an active free trial.",
@@ -2802,10 +2821,16 @@
       "name": "Name",
       "price": "Price",
       "color": "Color",
+      "scope": "Scope",
       "status": "Status",
       "code": "Code",
       "description": "Description",
       "sortOrder": "Sort order"
+    },
+    "scope": {
+      "tooth": "Tooth-specific",
+      "jaw": "Jaw-specific",
+      "full_mouth": "Full mouth"
     },
     "status": {
       "active": "Active",
@@ -2830,6 +2855,9 @@
       "pricePlaceholder": "e.g., 250",
       "colorLabel": "Color",
       "colorPickerLabel": "Pick treatment color",
+      "scopeLabel": "Default placement",
+      "scopeHint": "Default scope when adding this treatment on the teeth diagram.",
+      "scopeEditHint": "Existing visit placements keep their original scope. Only new placements use this default.",
       "statusLabel": "Status",
       "validation": {
         "nameRequired": "Treatment name is required",
@@ -2901,6 +2929,7 @@
       "nameLabel": "Name",
       "namePlaceholder": "e.g. Penicillin",
       "dangerLevelLabel": "Danger level",
+      "dangerLevelHint": "Visible on the patient screen",
       "descriptionLabel": "Description",
       "descriptionPlaceholder": "Describe the allergy...",
       "cancelButton": "Cancel",
@@ -2959,6 +2988,11 @@
     "searchTreatments": "Search in treatments...",
     "catalogDragHint": "Drag the treatment to the tooth to add it",
     "placeOnTooth": "Drop the treatment on a tooth",
+    "placeOnJaw": "Drop on a tooth to apply to the whole jaw",
+    "placeOnFullMouth": "Drop on a tooth to apply to the full mouth",
+    "scopedPlacementJaw": "Jaw",
+    "scopedPlacementFullMouth": "Full mouth",
+    "scopedPlacementMultipleTeeth": "{{count}} teeth",
     "attachMedicalEquipment": "Attach equipment",
     "noTreatmentsFound": "No treatments found",
     "noTreatmentsCriteriaTitle": "No matching treatments",

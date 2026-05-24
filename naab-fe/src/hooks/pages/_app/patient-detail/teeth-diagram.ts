@@ -26,11 +26,13 @@ import { useVisitsTreatmentPlansPermissions } from '@/hooks/common/visits-treatm
 import type { PatientDetailHook } from '@/hooks/pages/_app/patient-detail';
 import {
   EMPTY_PENDING,
-  computeInvoicesRefetchAfterFirstTreatment,
+  buildBatchSyncOperations,
+  buildCreateOnlyPendingSnapshot,
+  extractCreatedVisitIdsByTempId,
+  pendingChangesReferencePendingCreates,
   reconcileSyncedChanges
 } from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
 import type {
-  BatchSyncOperations,
   PendingChanges
 } from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
 import {
@@ -38,7 +40,7 @@ import {
   areToothTreatmentMapsEqual,
   buildOptimisticVisits,
   compareTreatmentCatalogNewestFirst,
-  getToothTreatmentAssignmentKey,
+  getToothTreatmentSetAssignmentKey,
   getVisitDentition,
   getVisitSortTimestamp,
   pickFallbackVisitWhenCurrentMissing
@@ -51,6 +53,13 @@ import { usePendingAddVisitStore } from '@/stores/pending-add-visit';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { createClientId } from '@/utils/common/client-id';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
+import {
+  getToothSetKey,
+  normalizeToothNumbers,
+  normalizeTreatmentScope,
+  resolvePlacementPayload,
+  resolvePlacementTarget
+} from '@/utils/common/treatment-scope';
 
 function isVisitEditLocked(_visit: VisitResponse | null): boolean {
   return false;
@@ -70,6 +79,7 @@ interface PendingVisitIdResolution {
 
 const DEFAULT_CREATED_VISIT_DURATION_MINUTES = 15;
 const NEW_VISIT_AUTO_SAVE_DELAY_MS = 220;
+const BATCH_SAVE_FAILURE_COOLDOWN_MS = 5000;
 
 function generateTempId(): string {
   return `temp-${createClientId()}`;
@@ -121,12 +131,13 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   const tempIdMapRef = useRef<Map<string, string>>(new Map());
   const visitRenderIdsRef = useRef<Map<string, string>>(new Map());
   const savingSnapshotRef = useRef<PendingChanges | null>(null);
+  const batchSyncOnSuccessModeRef = useRef<'full' | 'create-only'>('full');
   const pendingChangesRef = useRef<PendingChanges>(EMPTY_PENDING);
   const batchSavePromiseRef = useRef<Promise<BatchSyncResponse> | null>(null);
+  const batchSaveFailureCooldownUntilRef = useRef(0);
   const pendingVisitIdResolutionsRef = useRef<
     Map<string, PendingVisitIdResolution>
   >(new Map());
-  const invoicesRefetchAfterFirstTreatmentRef = useRef(false);
   const removalPreAppliedPatientPriceDeltaRef = useRef(0);
   const syncCompletedRef = useRef(false);
   const previousVisitsRef = useRef<VisitResponse[] | null>(null);
@@ -335,7 +346,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     ]
   );
 
-  useSyncOptimisticVisitInvoiceTotals(visits);
+  useSyncOptimisticVisitInvoiceTotals(visits, patientId);
 
   useEffect(() => {
     if (!selectedVisitId || selectedVisitId.startsWith('temp-')) {
@@ -463,11 +474,17 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
 
     if (selectedVisit) {
       for (const tt of selectedVisit.toothTreatments) {
-        if (!map[tt.toothNumber]) {
-          map[tt.toothNumber] = { color: tt.treatmentColor, treatmentIds: [] };
+        const toothNumbers = normalizeToothNumbers(
+          tt.toothNumber,
+          tt.toothNumbers
+        );
+        for (const toothNumber of toothNumbers) {
+          if (!map[toothNumber]) {
+            map[toothNumber] = { color: tt.treatmentColor, treatmentIds: [] };
+          }
+          map[toothNumber].treatmentIds.push(tt.id);
+          map[toothNumber].color = tt.treatmentColor;
         }
-        map[tt.toothNumber].treatmentIds.push(tt.treatmentId);
-        map[tt.toothNumber].color = tt.treatmentColor;
       }
     } else {
       const sortedVisits = [...visits].sort((a, b) => {
@@ -479,14 +496,20 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           continue;
         }
         for (const tt of v.toothTreatments) {
-          if (!map[tt.toothNumber]) {
-            map[tt.toothNumber] = {
-              color: tt.treatmentColor,
-              treatmentIds: []
-            };
+          const toothNumbers = normalizeToothNumbers(
+            tt.toothNumber,
+            tt.toothNumbers
+          );
+          for (const toothNumber of toothNumbers) {
+            if (!map[toothNumber]) {
+              map[toothNumber] = {
+                color: tt.treatmentColor,
+                treatmentIds: []
+              };
+            }
+            map[toothNumber].treatmentIds.push(tt.id);
+            map[toothNumber].color = tt.treatmentColor;
           }
-          map[tt.toothNumber].treatmentIds.push(tt.treatmentId);
-          map[tt.toothNumber].color = tt.treatmentColor;
         }
       }
     }
@@ -524,14 +547,12 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         data.createdVisitIdsByClientTempId ?? {};
 
       if (!snapshot) {
-        invoicesRefetchAfterFirstTreatmentRef.current = false;
         setPendingChanges(EMPTY_PENDING);
         settleVisitIdResolutions(null, tempIdMapRef.current);
 
         return;
       }
 
-      invoicesRefetchAfterFirstTreatmentRef.current = false;
       const createdVisitIdsByTempId = new Map<string, string>();
       snapshot.createVisits.forEach((pv, index) => {
         const realId =
@@ -575,6 +596,12 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         }
       }
 
+      if (batchSyncOnSuccessModeRef.current === 'create-only') {
+        batchSyncOnSuccessModeRef.current = 'full';
+        syncCompletedRef.current = false;
+        return;
+      }
+
       syncCompletedRef.current = true;
 
       queueMicrotask(() => {
@@ -586,10 +613,11 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       });
     },
     onError: (error) => {
+      batchSaveFailureCooldownUntilRef.current =
+        Date.now() + BATCH_SAVE_FAILURE_COOLDOWN_MS;
       settleVisitIdResolutions(savingSnapshotRef.current, new Map());
       savingSnapshotRef.current = null;
       syncCompletedRef.current = false;
-      invoicesRefetchAfterFirstTreatmentRef.current = false;
       notifyBatchSaveFailure(error);
     }
   });
@@ -613,26 +641,109 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     );
   }, []);
 
-  const handleAddTreatmentToTooth = useCallback(
-    (treatmentId: string, toothNumber: number) => {
+  const resolveTargetVisitForPlacement = useCallback(() => {
+    let targetVisitId = selectedVisitId;
+    let targetVisit: VisitResponse | null =
+      visits.find((v) => v.id === targetVisitId) ?? null;
+
+    if (!targetVisitId) {
+      const draftVisit = visits.find(
+        (v) =>
+          v.status === 'draft' &&
+          getVisitDentition(v) === patientDefaultDentition
+      );
+      if (draftVisit) {
+        targetVisitId = draftVisit.id;
+        targetVisit = draftVisit;
+      }
+    }
+
+    return { targetVisitId, targetVisit };
+  }, [patientDefaultDentition, selectedVisitId, visits]);
+
+  const canPlaceTreatmentAtTooth = useCallback(
+    (treatment: Pick<TreatmentCatalogItem, 'id' | 'scope'>, anchorToothNumber: number) => {
+      const { targetVisitId, targetVisit } = resolveTargetVisitForPlacement();
+      if (!targetVisitId) {
+        return true;
+      }
+
+      const dentition = targetVisit
+        ? getVisitDentition(targetVisit)
+        : patientDefaultDentition;
+      const scope = normalizeTreatmentScope(treatment.scope);
+      const target = resolvePlacementTarget(
+        scope,
+        anchorToothNumber,
+        dentition
+      );
+      const payload = resolvePlacementPayload(target);
+      const assignmentKey = getToothTreatmentSetAssignmentKey(
+        payload.toothNumbers,
+        treatment.id
+      );
+
+      const hasExistingAssignment = targetVisit?.toothTreatments.some(
+        (tt) =>
+          getToothTreatmentSetAssignmentKey(
+            normalizeToothNumbers(tt.toothNumber, tt.toothNumbers),
+            tt.treatmentId
+          ) === assignmentKey
+      );
+      if (hasExistingAssignment) {
+        return false;
+      }
+
+      return !pendingChanges.addTreatments.some((pendingTreatment) => {
+        if (
+          pendingTreatment.visitId !== targetVisitId ||
+          pendingTreatment.body.treatmentId !== treatment.id
+        ) {
+          return false;
+        }
+
+        const pendingNumbers = normalizeToothNumbers(
+          pendingTreatment.body.toothNumber,
+          pendingTreatment.body.toothNumbers
+        );
+
+        return getToothSetKey(pendingNumbers) === getToothSetKey(payload.toothNumbers);
+      });
+    },
+    [
+      patientDefaultDentition,
+      pendingChanges.addTreatments,
+      resolveTargetVisitForPlacement
+    ]
+  );
+
+  const handleAddTreatmentPlacement = useCallback(
+    (treatmentId: string, anchorToothNumber: number) => {
       if (treatmentId.startsWith('local-treatment-')) {
         return;
       }
 
-      const tempId = generateTempId();
       const treatment = treatmentsCatalogMap.get(treatmentId);
+      if (
+        treatment &&
+        !canPlaceTreatmentAtTooth(treatment, anchorToothNumber)
+      ) {
+        return;
+      }
+
+      const tempId = generateTempId();
+      const queuedAtIso = new Date().toISOString();
       const treatmentSnapshot = treatment
         ? {
             name: treatment.name,
             color: treatment.color,
             code: treatment.code ?? null,
-            price: treatment.price
+            price: treatment.price,
+            scope: treatment.scope
           }
         : undefined;
 
-      let targetVisitId = selectedVisitId;
-      let targetVisit: VisitResponse | null =
-        visits.find((v) => v.id === targetVisitId) ?? null;
+      let { targetVisitId, targetVisit } = resolveTargetVisitForPlacement();
 
       if (!targetVisitId) {
         const draftVisit = visits.find(
@@ -653,6 +764,17 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           setSelectedVisitId(draftVisit.id);
         }
       }
+
+      const dentition = targetVisit
+        ? getVisitDentition(targetVisit)
+        : patientDefaultDentition;
+      const scope = normalizeTreatmentScope(treatment?.scope);
+      const target = resolvePlacementTarget(
+        scope,
+        anchorToothNumber,
+        dentition
+      );
+      const payload = resolvePlacementPayload(target);
 
       const priceOverride = targetVisitId
         ? (sessionPriceOverridesByVisitId[targetVisitId]?.[treatmentId] ?? null)
@@ -681,6 +803,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             ...prev.createVisits,
             {
               tempId: newVisitTempId,
+              queuedAtIso,
               data: {
                 patientId,
                 dentistId,
@@ -696,8 +819,15 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             ...prev.addTreatments,
             {
               tempId,
+              queuedAtIso,
               visitId: newVisitTempId,
-              body: { toothNumber, treatmentId, priceOverride },
+              body: {
+                toothNumber: payload.toothNumber,
+                toothNumbers: payload.toothNumbers,
+                scope: payload.scope,
+                treatmentId,
+                priceOverride
+              },
               treatmentSnapshot
             }
           ]
@@ -716,20 +846,29 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
         return;
       }
 
-      const hasExistingAssignment = targetVisit?.toothTreatments.some(
-        (tt) => tt.toothNumber === toothNumber && tt.treatmentId === treatmentId
-      );
-      if (hasExistingAssignment) {
-        return;
-      }
-
       setPendingChanges((prev) => {
-        const hasPendingDuplicate = prev.addTreatments.some(
-          (t) =>
-            t.visitId === targetVisitId &&
-            t.body.toothNumber === toothNumber &&
-            t.body.treatmentId === treatmentId
+        const assignmentKey = getToothTreatmentSetAssignmentKey(
+          payload.toothNumbers,
+          treatmentId
         );
+        const hasPendingDuplicate = prev.addTreatments.some((pendingTreatment) => {
+          if (
+            pendingTreatment.visitId !== targetVisitId ||
+            pendingTreatment.body.treatmentId !== treatmentId
+          ) {
+            return false;
+          }
+
+          const pendingNumbers = normalizeToothNumbers(
+            pendingTreatment.body.toothNumber,
+            pendingTreatment.body.toothNumbers
+          );
+
+          return (
+            getToothTreatmentSetAssignmentKey(pendingNumbers, treatmentId) ===
+            assignmentKey
+          );
+        });
 
         if (hasPendingDuplicate) {
           return prev;
@@ -741,8 +880,15 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
             ...prev.addTreatments,
             {
               tempId,
+              queuedAtIso,
               visitId: targetVisitId,
-              body: { toothNumber, treatmentId, priceOverride },
+              body: {
+                toothNumber: payload.toothNumber,
+                toothNumbers: payload.toothNumbers,
+                scope: payload.scope,
+                treatmentId,
+                priceOverride
+              },
               treatmentSnapshot
             }
           ]
@@ -750,8 +896,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       });
     },
     [
+      canPlaceTreatmentAtTooth,
       visitsTreatmentPlansPermissions,
-      selectedVisitId,
+      resolveTargetVisitForPlacement,
       visits,
       patientId,
       defaultBranchId,
@@ -761,6 +908,13 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       patientDefaultDentition,
       useVisits
     ]
+  );
+
+  const handleAddTreatmentToTooth = useCallback(
+    (treatmentId: string, toothNumber: number) => {
+      handleAddTreatmentPlacement(treatmentId, toothNumber);
+    },
+    [handleAddTreatmentPlacement]
   );
 
   const handleRemoveToothTreatment = useCallback(
@@ -1037,6 +1191,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       const tempId = generateTempId();
       visitRenderIdsRef.current.set(tempId, tempId);
       const visitIdResolution = getVisitIdResolution(tempId);
+      const queuedAtIso = new Date().toISOString();
 
       let scheduledAt: string | null = null;
       let endTime: string | null = null;
@@ -1056,6 +1211,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           ...prev.createVisits,
           {
             tempId,
+            queuedAtIso,
             data: {
               patientId,
               dentistId,
@@ -1158,6 +1314,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       quantity: number
     ) => {
       const tempId = generateTempId();
+      const queuedAtIso = new Date().toISOString();
       const normalizedQuantity = Math.max(1, parseNumeric(quantity));
       setPendingChanges((prev) => ({
         ...prev,
@@ -1165,6 +1322,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           ...prev.addStockItems,
           {
             tempId,
+            queuedAtIso,
             visitId,
             stockItemId,
             stockItemName,
@@ -1275,60 +1433,22 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       return batchSavePromiseRef.current;
     }
 
-    const seenSyncTreatmentKeys = new Set<string>();
-    const addTreatmentsForSync = pendingChanges.addTreatments.filter((t) => {
-      const key = `${t.visitId}:${getToothTreatmentAssignmentKey(
-        t.body.toothNumber,
-        t.body.treatmentId
-      )}`;
+    const emptyResponse = Promise.resolve({
+      patientId,
+      changedVisits: [],
+      removedVisitIds: [],
+      createdVisitIds: [],
+      createdVisitIdsByClientTempId: {}
+    } satisfies BatchSyncResponse);
 
-      if (seenSyncTreatmentKeys.has(key)) {
-        return false;
-      }
-
-      seenSyncTreatmentKeys.add(key);
-
-      return true;
-    });
-
-    invoicesRefetchAfterFirstTreatmentRef.current =
-      computeInvoicesRefetchAfterFirstTreatment(
-        pendingChanges,
-        addTreatmentsForSync,
-        serverVisits
-      );
-
-    savingSnapshotRef.current = pendingChanges;
-    syncCompletedRef.current = false;
-
-    const operations: BatchSyncOperations = {
-      createVisits: pendingChanges.createVisits.map((cv) => ({
-        ...cv.data,
-        clientTempId: cv.tempId
-      })),
-      updateVisits: pendingChanges.updateVisits.map((uv) => ({
-        visitId: uv.visitId,
-        body: uv.data as UpdateVisitRequest
-      })),
-      deleteVisitIds: pendingChanges.deleteVisitIds,
-      addTreatments: addTreatmentsForSync.map((t) => ({
-        visitId: t.visitId.startsWith('temp-')
-          ? `__temp_${pendingChanges.createVisits.findIndex((cv) => cv.tempId === t.visitId)}__`
-          : t.visitId,
-        body: t.body
-      })),
-      removeTreatmentIds: pendingChanges.removeTreatmentIds,
-      updateTreatments: pendingChanges.updateTreatments,
-      addStockItems: pendingChanges.addStockItems.map((s) => ({
-        visitId: s.visitId.startsWith('temp-')
-          ? `__temp_${pendingChanges.createVisits.findIndex((cv) => cv.tempId === s.visitId)}__`
-          : s.visitId,
-        stockItemId: s.stockItemId,
-        quantity: s.quantity
-      })),
-      removeStockItemIds: pendingChanges.removeStockItemIds,
-      updateStockItems: pendingChanges.updateStockItems
-    };
+    const snapshotPendingChanges = pendingChangesRef.current;
+    const initialOperations = buildBatchSyncOperations(
+      snapshotPendingChanges,
+      tempIdMapRef.current
+    );
+    if (!initialOperations) {
+      return emptyResponse;
+    }
 
     let dentistContext: BatchSyncDentistContext | null = null;
     const visitDentistId = selectedVisit?.dentistId ?? defaultDentistId;
@@ -1340,31 +1460,94 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       };
     }
 
-    const savePromise = batchSyncMutateAsync({
+    const baseRequest = {
       patientId,
-      operations,
-      syncInvoices: true,
+      syncInvoices: true as const,
       dentistContext,
-      preAppliedPatientPriceDelta:
-        removalPreAppliedPatientPriceDeltaRef.current,
+      preAppliedPatientPriceDelta: removalPreAppliedPatientPriceDeltaRef.current,
       optimisticVisits: visits
-    }).finally(() => {
+    };
+
+    const needsPhasedSave =
+      pendingChangesReferencePendingCreates(snapshotPendingChanges) &&
+      ((initialOperations.addTreatments?.length ?? 0) > 0 ||
+        (initialOperations.addStockItems?.length ?? 0) > 0);
+
+    const savePromise = (async (): Promise<BatchSyncResponse> => {
+      let pendingForFollowUp = snapshotPendingChanges;
+      let latestResult: BatchSyncResponse | null = null;
+
+      if (needsPhasedSave) {
+        const createOnlySnapshot =
+          buildCreateOnlyPendingSnapshot(snapshotPendingChanges);
+        const createOperations = buildBatchSyncOperations(
+          createOnlySnapshot,
+          tempIdMapRef.current
+        );
+        if (!createOperations) {
+          return await emptyResponse;
+        }
+
+        batchSyncOnSuccessModeRef.current = 'create-only';
+        savingSnapshotRef.current = createOnlySnapshot;
+        syncCompletedRef.current = false;
+
+        const createResult = await batchSyncMutateAsync({
+          ...baseRequest,
+          operations: createOperations
+        });
+        latestResult = createResult;
+
+        const createdVisitIdsByTempId = extractCreatedVisitIdsByTempId(
+          createOnlySnapshot,
+          createResult
+        );
+        for (const [tempId, realId] of createdVisitIdsByTempId) {
+          const renderId =
+            visitRenderIdsRef.current.get(tempId) ?? tempId;
+          tempIdMapRef.current.set(tempId, realId);
+          visitRenderIdsRef.current.delete(tempId);
+          visitRenderIdsRef.current.set(realId, renderId);
+        }
+
+        pendingForFollowUp = reconcileSyncedChanges(
+          snapshotPendingChanges,
+          createOnlySnapshot,
+          createdVisitIdsByTempId
+        );
+      }
+
+      const followUpOperations = buildBatchSyncOperations(
+        pendingForFollowUp,
+        tempIdMapRef.current
+      );
+      if (!followUpOperations) {
+        return latestResult ?? (await emptyResponse);
+      }
+
+      savingSnapshotRef.current = pendingForFollowUp;
+      syncCompletedRef.current = false;
+      batchSyncOnSuccessModeRef.current = 'full';
+
+      return batchSyncMutateAsync({
+        ...baseRequest,
+        operations: followUpOperations
+      });
+    })().finally(() => {
       batchSavePromiseRef.current = null;
+      batchSyncOnSuccessModeRef.current = 'full';
     });
 
     batchSavePromiseRef.current = savePromise;
 
     return savePromise;
   }, [
-    pendingChanges,
     patientId,
     batchSyncMutateAsync,
-    selectedVisitId,
     selectedVisit?.dentistId,
     defaultDentistId,
     permissions.dentistId,
     permissions.commissionRate,
-    serverVisits,
     visits
   ]);
 
@@ -1406,9 +1589,13 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     if (!hasUnsavedChanges) return;
     if (isSaving) return;
 
+    const cooldownRemainingMs =
+      batchSaveFailureCooldownUntilRef.current - Date.now();
+    const delayMs = Math.max(autoSaveDelayMs, cooldownRemainingMs);
+
     const timeoutId = window.setTimeout(() => {
       handleBatchSave().catch(() => undefined);
-    }, autoSaveDelayMs);
+    }, delayMs);
 
     return () => {
       window.clearTimeout(timeoutId);
@@ -1433,6 +1620,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     syncCompletedRef.current = false;
     tempIdMapRef.current.clear();
     batchSavePromiseRef.current = null;
+    batchSaveFailureCooldownUntilRef.current = 0;
     clearPendingVisitIdResolutions();
     const firstServerVisit = serverVisits[0];
     if (firstServerVisit && selectedVisitId?.startsWith('temp-')) {
@@ -1496,6 +1684,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     closePriceOverrideDialog,
 
     addTreatmentToTooth: handleAddTreatmentToTooth,
+    addTreatmentPlacement: handleAddTreatmentPlacement,
+    canPlaceTreatmentAtTooth,
     removeToothTreatment: handleRemoveToothTreatment,
     updateToothTreatmentPrice: handleUpdateToothTreatmentPrice,
 

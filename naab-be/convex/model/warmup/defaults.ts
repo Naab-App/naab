@@ -11,6 +11,8 @@ const HOUR_MS = 60 * 60 * 1000;
 const MINUTES_TO_MS = 60 * 1000;
 const LOCAL_MONTH_REFERENCE_DAY = 15;
 const LOCAL_MONTH_REFERENCE_HOUR = 12;
+/** Matches `NOTIFICATIONS_POPOVER_LIMIT` in naab-fe. */
+export const NOTIFICATIONS_WARMUP_LIMIT = 20;
 export const ALL_BRANCH_STOCK_SCOPE_VALUE = "__all_branches__";
 
 /** Matches `useTablePageQuery` defaults in naab-fe (`initialPage` 1, `initialPageSize` 10). */

@@ -1,6 +1,7 @@
 import type { InvoiceData } from '@/@types/pages/_app/sales/invoice-pdf/invoice-pdf';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { parseNumeric } from '@/utils/common/currency';
+import { formatTreatmentPlacementLabel } from '@/utils/common/treatment-placement-label';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 import {
   type PdfRenderContext,
@@ -19,6 +20,7 @@ import type {
 import { getInvoiceDueDate } from '@/utils/pages/_app/sales/invoice-print-types';
 
 function mapInvoiceTreatments(
+  ctx: PdfRenderContext,
   invoice: InvoicePrintSource
 ): InvoiceData['treatments'] {
   const treatments = (invoice.treatments ?? []) as InvoicePrintTreatmentRow[];
@@ -27,7 +29,13 @@ function mapInvoiceTreatments(
     id: treatment.id,
     treatmentName: treatment.treatmentName,
     toothNumber: treatment.toothNumber,
-    effectivePrice: parseNumeric(treatment.effectivePrice)
+    effectivePrice: parseNumeric(treatment.effectivePrice),
+    placementLabel: formatTreatmentPlacementLabel(ctx.t, {
+      scope: treatment.scope,
+      toothNumber: treatment.toothNumber,
+      toothNumbers: treatment.toothNumbers ?? [treatment.toothNumber],
+      placements: treatment.placements
+    })
   }));
 }
 
@@ -42,7 +50,7 @@ export function mapInvoiceToPdfData(
   const tax = 0;
   const total = subtotal + tax;
   const paidAmount = parseNumeric(invoice.paidAmount);
-  const treatments = mapInvoiceTreatments(invoice);
+  const treatments = mapInvoiceTreatments(ctx, invoice);
   const effectiveStatus = invoice.status;
   const statusLabel = getInvoiceStatusLabel(effectiveStatus, t);
   const treatmentCountLabel = t('sales.invoicePdf.treatmentCount', {

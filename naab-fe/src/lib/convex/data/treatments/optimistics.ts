@@ -17,7 +17,11 @@ import {
   updateMatchingConvexQueryDataForFunctionNames,
   updateMetaTotal
 } from '@/lib/convex/optimistics';
-import { DEFAULT_TREATMENT_COLOR } from '@naab/shared/clinical';
+import {
+  DEFAULT_TREATMENT_COLOR,
+  DEFAULT_TREATMENT_SCOPE
+} from '@naab/shared/clinical';
+import type { TreatmentScope } from '@naab/shared/clinical';
 import type { QueryClient } from '@tanstack/react-query';
 import { getFunctionName } from 'convex/server';
 
@@ -34,6 +38,7 @@ type TreatmentCacheItem = Record<string, unknown> & {
   code?: string | null;
   description?: string | null;
   color?: string | null;
+  scope?: TreatmentScope;
   price?: string | number;
   sortOrder?: number;
   isActive?: boolean;
@@ -143,6 +148,10 @@ function buildOptimisticTreatment(
       body.color !== undefined
         ? normalizeTreatmentColor(body.color)
         : current.color,
+    scope:
+      body.scope !== undefined
+        ? body.scope
+        : (current.scope ?? DEFAULT_TREATMENT_SCOPE),
     sortOrder:
       body.sortOrder !== undefined ? body.sortOrder : current.sortOrder,
     isActive: body.isActive !== undefined ? body.isActive : current.isActive,

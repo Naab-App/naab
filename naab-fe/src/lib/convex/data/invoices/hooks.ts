@@ -6,7 +6,9 @@ import {
   applyOptimisticInvoicePayment,
   applyOptimisticInvoicePaymentAmount,
   applyOptimisticInvoicePaymentDeletion,
+  getPaymentInvoiceFromCache,
   isOptimisticInvoiceId,
+  type PaymentInvoiceCacheSource,
   type VisitInvoiceBillingSnapshot,
   removeInvoiceFromCache,
   replaceOptimisticInvoicePaymentIds,
@@ -500,3 +502,5 @@ export const hooks = {
     });
   }
 };
+
+export { getPaymentInvoiceFromCache, type PaymentInvoiceCacheSource };

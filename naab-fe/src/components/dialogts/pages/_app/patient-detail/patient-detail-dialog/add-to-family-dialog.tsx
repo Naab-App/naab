@@ -163,11 +163,11 @@ function AddToFamilyDialogContent(props: AddToFamilyDialogContentProps) {
               </AvatarFallback>
             </Avatar>
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <TruncateText className="w-full text-sm font-medium text-text-primary">
+              <TruncateText className="text-sm font-medium text-text-primary">
                 {family.name}
               </TruncateText>
               {family.headPatientName && (
-                <TruncateText className="w-full text-xs text-text-tertiary">
+                <TruncateText className="text-xs text-text-tertiary">
                   {family.headPatientName}
                 </TruncateText>
               )}

@@ -1,7 +1,8 @@
 import { api as convexApi } from '@/lib/convex/api';
 import type {
   DashboardTodayVisit,
-  DashboardTodayVisitsResponse
+  DashboardTodayVisitsResponse,
+  GetDashboardTodayVisitsQueryParams
 } from '@/lib/convex/data/dashboard/types';
 import {
   applyOptimisticVisitDeleteBilling,
@@ -15,17 +16,22 @@ import {
   upsertOptimisticInvoiceCachesForVisit
 } from '@/lib/convex/data/invoices/optimistics';
 import {
+  type StatOptimisticSnapshot,
   applyStatImpacts,
   buildPopularTreatmentImpacts,
   buildVisitMyPatientImpacts,
-  mergeStatSnapshotIntoRollback,
-  type StatOptimisticSnapshot
+  mergeStatSnapshotIntoRollback
 } from '@/lib/convex/data/statistics/optimistics';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
+import {
+  removeVisitFromTreatmentPlanCache,
+  syncTreatmentPlansForVisit
+} from '@/lib/convex/data/treatment-plans/optimistics';
 import type {
   BatchSyncOperations,
   CreateVisitRequest,
   GetVisitsQueryParams,
+  ToothHistoryResponse,
   UpdateVisitRequest,
   VisitListResponse,
   VisitResponse
@@ -64,7 +70,7 @@ type VisitListQueryKey = readonly [
 type DashboardTodayVisitsQueryKey = readonly [
   typeof CONVEX_QUERY,
   string,
-  unknown
+  GetDashboardTodayVisitsQueryParams
 ];
 
 interface DashboardTodayVisitCacheSnapshot {
@@ -173,26 +179,126 @@ function applyVisitUpdateToDashboardRow<T extends DashboardTodayVisit>(
   };
 }
 
+function computeDayBoundsMs(
+  referenceTimestamp: number,
+  timezoneOffsetMinutes: number | undefined
+): { startMs: number; endMs: number } {
+  const offsetMinutes = timezoneOffsetMinutes ?? 0;
+  const localNow = referenceTimestamp - offsetMinutes * 60 * 1000;
+  const local = new Date(localNow);
+  local.setUTCHours(0, 0, 0, 0);
+  const startLocalMs = local.getTime();
+  const startMs = startLocalMs + offsetMinutes * 60 * 1000;
+  const endMs = startMs + 24 * 60 * 60 * 1000;
+
+  return { startMs, endMs };
+}
+
+function matchesDashboardTodayVisitsQuery(
+  visit: VisitResponse,
+  args: GetDashboardTodayVisitsQueryParams,
+  currentTimestampMs = Date.now()
+): boolean {
+  if (FINISHED_VISIT_STATUSES.has(visit.status)) {
+    return false;
+  }
+
+  const scheduledMs = parseTimestamp(visit.scheduledAt);
+  if (scheduledMs === null) {
+    return false;
+  }
+
+  const referenceTimestamp = args.referenceTimestamp ?? currentTimestampMs;
+  const currentTimestamp = args.currentTimestamp ?? currentTimestampMs;
+  const { startMs, endMs } = computeDayBoundsMs(
+    referenceTimestamp,
+    args.timezoneOffsetMinutes
+  );
+  const queryStartMs = Math.max(startMs, currentTimestamp);
+
+  if (queryStartMs >= endMs) {
+    return false;
+  }
+  if (scheduledMs < queryStartMs || scheduledMs >= endMs) {
+    return false;
+  }
+  if (scheduledMs <= currentTimestamp) {
+    return false;
+  }
+
+  return true;
+}
+
+function visitResponseToDashboardTodayVisit(
+  visit: VisitResponse
+): DashboardTodayVisit {
+  const scheduledAt = parseTimestamp(visit.scheduledAt) ?? 0;
+  const endTime = parseTimestamp(visit.endTime);
+  const patientArrived = visit.patientArrived ?? !!visit.patientArrivedAt;
+
+  return {
+    id: visit.id,
+    patientId: visit.patientId,
+    dentistId: visit.dentistId,
+    branchId: visit.branchId,
+    organizationId: visit.organizationId,
+    treatmentPlanId: visit.treatmentPlanId ?? null,
+    patientName: visit.patientName,
+    dentistName: visit.dentistName ?? '',
+    status: visit.status,
+    scheduledAt,
+    endTime,
+    patientArrived,
+    patientArrivedAt: parseTimestamp(visit.patientArrivedAt),
+    title: visit.title,
+    notes: visit.notes,
+    totalPrice: visit.totalPrice,
+    invoiceId: visit.invoiceId,
+    invoiceStatus: visit.invoiceStatus,
+    invoicePaidAmount: visit.invoicePaidAmount
+  } as DashboardTodayVisit;
+}
+
+function sortDashboardTodayVisits(
+  visits: DashboardTodayVisitsResponse
+): DashboardTodayVisitsResponse {
+  return [...visits].sort(
+    (left, right) => left.scheduledAt - right.scheduledAt
+  );
+}
+
 function mergeVisitIntoDashboardTodayVisits(
   previous: DashboardTodayVisitsResponse | undefined,
-  visit: VisitResponse
+  visit: VisitResponse,
+  args: GetDashboardTodayVisitsQueryParams
 ): DashboardTodayVisitsResponse | undefined {
   if (!previous) {
     return previous;
   }
 
-  let didChange = false;
-  const next = previous.map((row) => {
-    if (row.id !== visit.id) {
-      return row;
+  const existingIndex = previous.findIndex((row) => row.id === visit.id);
+  const shouldInclude = matchesDashboardTodayVisitsQuery(visit, args);
+
+  if (!shouldInclude) {
+    if (existingIndex === -1) {
+      return previous;
     }
 
-    didChange = true;
+    return previous.filter((item) => item.id !== visit.id);
+  }
 
-    return applyVisitUpdateToDashboardRow(row, visit);
-  });
+  if (existingIndex === -1) {
+    return sortDashboardTodayVisits([
+      ...previous,
+      visitResponseToDashboardTodayVisit(visit)
+    ]);
+  }
 
-  return didChange ? next : previous;
+  const next = previous.map((row) =>
+    row.id === visit.id ? applyVisitUpdateToDashboardRow(row, visit) : row
+  );
+
+  return sortDashboardTodayVisits(next);
 }
 
 function syncVisitResponseToCacheWithRollbacks(
@@ -236,11 +342,19 @@ function syncVisitResponseToCacheWithRollbacks(
   });
 
   for (const query of dashboardQueries) {
+    const queryKey = query.queryKey;
+
+    if (!isDashboardTodayVisitsQueryKey(queryKey)) {
+      continue;
+    }
+
+    const args = queryKey[2];
+
     setQueryDataWithOptimisticRollback<DashboardTodayVisitsResponse>(
       queryClient,
       rollbacks,
-      query.queryKey,
-      (previous) => mergeVisitIntoDashboardTodayVisits(previous, visit)
+      queryKey,
+      (previous) => mergeVisitIntoDashboardTodayVisits(previous, visit, args)
     );
   }
 }
@@ -279,7 +393,8 @@ function isDashboardTodayVisitsQueryKey(
 ): queryKey is DashboardTodayVisitsQueryKey {
   return (
     queryKey[0] === CONVEX_QUERY &&
-    queryKey[1] === DASHBOARD_TODAY_VISITS_QUERY_NAME
+    queryKey[1] === DASHBOARD_TODAY_VISITS_QUERY_NAME &&
+    isRecord(queryKey[2])
   );
 }
 
@@ -543,6 +658,165 @@ export function syncVisitResponseToCache(
   visit: VisitResponse
 ): void {
   syncVisitResponseToCacheWithRollbacks(queryClient, visit, []);
+  syncTreatmentPlansForVisit(queryClient, visit);
+}
+
+export function syncOptimisticPatientVisitsToCache(
+  queryClient: QueryClient,
+  patientId: string,
+  visits: VisitResponse[]
+): void {
+  const computedIds = new Set(visits.map((visit) => visit.id));
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) => isVisitListQueryKey(query.queryKey)
+  });
+
+  for (const query of queries) {
+    const queryKey = query.queryKey;
+    if (!isVisitListQueryKey(queryKey)) {
+      continue;
+    }
+
+    const args = queryKey[2];
+    if (args.patientId && args.patientId !== patientId) {
+      continue;
+    }
+
+    queryClient.setQueryData<VisitListResponse>(queryKey, (previous) => {
+      if (!previous) {
+        return previous;
+      }
+
+      let next = previous;
+      const filteredData = previous.data.filter((row) => {
+        if (row.patientId !== patientId) {
+          return true;
+        }
+
+        return computedIds.has(row.id);
+      });
+
+      if (filteredData.length !== previous.data.length) {
+        next = {
+          data: filteredData,
+          meta: buildListMeta(
+            previous.meta,
+            Math.max(
+              0,
+              previous.meta.total - (previous.data.length - filteredData.length)
+            ),
+            args
+          )
+        };
+      }
+
+      for (const visit of visits) {
+        if (visit.patientId !== patientId) {
+          continue;
+        }
+
+        const merged = mergeVisitIntoList(next, visit, args);
+        if (merged) {
+          next = merged;
+        }
+      }
+
+      return next;
+    });
+  }
+
+  for (const visit of visits) {
+    syncVisitResponseToCache(queryClient, visit);
+  }
+}
+
+export function syncOptimisticToothHistoryFromVisits(
+  queryClient: QueryClient,
+  patientId: string,
+  visits: VisitResponse[]
+): void {
+  const data = visits
+    .flatMap((visit) =>
+      visit.toothTreatments.map((treatment) => ({
+        id: treatment.id,
+        toothNumber: treatment.toothNumber,
+        toothNumbers: treatment.toothNumbers ?? [treatment.toothNumber],
+        scope: treatment.scope ?? 'tooth',
+        treatmentId: treatment.treatmentId,
+        treatmentName: treatment.treatmentName,
+        treatmentColor: treatment.treatmentColor,
+        treatmentCode: treatment.treatmentCode ?? null,
+        effectivePrice: treatment.effectivePrice,
+        visitId: visit.id,
+        visitTitle: visit.title ?? null,
+        visitStatus: visit.status,
+        visitDentition: visit.dentition,
+        visitDate: visit.scheduledAt ?? visit.createdAt,
+        dentistName: visit.dentistName ?? null
+      }))
+    )
+    .sort((left, right) => {
+      const leftTime = left.visitDate ? Date.parse(left.visitDate) : 0;
+      const rightTime = right.visitDate ? Date.parse(right.visitDate) : 0;
+
+      return rightTime - leftTime;
+    });
+
+  queryClient.setQueryData<ToothHistoryResponse>(
+    visitQueries.toothHistory(patientId).queryKey,
+    { data }
+  );
+}
+
+export function collectCachedVisitsForPatient(
+  queryClient: QueryClient,
+  patientId: string
+): VisitResponse[] {
+  const visitsById = new Map<string, VisitResponse>();
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) => isVisitListQueryKey(query.queryKey)
+  });
+
+  for (const query of queries) {
+    const queryKey = query.queryKey;
+    if (!isVisitListQueryKey(queryKey)) {
+      continue;
+    }
+
+    const args = queryKey[2];
+    if (args.patientId && args.patientId !== patientId) {
+      continue;
+    }
+
+    const list = queryClient.getQueryData<VisitListResponse>(queryKey);
+    for (const visit of list?.data ?? []) {
+      if (visit.patientId === patientId) {
+        visitsById.set(visit.id, visit);
+      }
+    }
+  }
+
+  return Array.from(visitsById.values());
+}
+
+export function syncOptimisticToothHistoryAfterVisitUpdate(
+  queryClient: QueryClient,
+  patientId: string,
+  updatedVisit: VisitResponse
+): void {
+  const visitsById = new Map(
+    collectCachedVisitsForPatient(queryClient, patientId).map((visit) => [
+      visit.id,
+      visit
+    ])
+  );
+
+  visitsById.set(updatedVisit.id, updatedVisit);
+  syncOptimisticToothHistoryFromVisits(
+    queryClient,
+    patientId,
+    Array.from(visitsById.values())
+  );
 }
 
 export function applyOptimisticVisitUpdate(
@@ -649,20 +923,15 @@ export function applyOptimisticBatchSyncVisits(
     removeDashboardTodayVisitFromCache(queryClient, visitId);
   }
 
-  for (const visit of visits) {
-    if (deletedIds.has(visit.id)) {
-      continue;
-    }
+  const activeVisits = visits.filter((visit) => !deletedIds.has(visit.id));
 
+  for (const visit of activeVisits) {
     syncVisitResponseToCache(queryClient, visit);
-    if (visit.invoiceId) {
-      upsertOptimisticInvoiceCachesForVisit(queryClient, visit);
-    }
   }
 
   const statSnapshot = syncCrossEntityBillingFromVisits(
     queryClient,
-    visits.filter((visit) => !deletedIds.has(visit.id))
+    activeVisits
   );
 
   return {
@@ -845,6 +1114,7 @@ export function removeVisitFromCache(
   queryClient: QueryClient,
   visitId: string
 ): void {
+  const cachedVisit = getVisitFromCache(queryClient, visitId);
   const detailQueryKey = getVisitDetailQueryKey(visitId);
   if (detailQueryKey) {
     queryClient.removeQueries({
@@ -868,6 +1138,14 @@ export function removeVisitFromCache(
 
     queryClient.setQueryData<VisitListResponse>(queryKey, (previous) =>
       removeVisitFromList(previous, visitId, args)
+    );
+  }
+
+  if (cachedVisit?.treatmentPlanId) {
+    removeVisitFromTreatmentPlanCache(
+      queryClient,
+      cachedVisit.treatmentPlanId,
+      visitId
     );
   }
 }
@@ -999,6 +1277,7 @@ export function applyOptimisticVisitCreate(
     rollback: mergeBillingRollbackWithStats(() => {
       restoreQueryCacheSnapshots(queryClient, snapshots);
       removeVisitFromCache(queryClient, optimisticVisit.id);
+      removeDashboardTodayVisitFromCache(queryClient, optimisticVisit.id);
       if (
         optimisticVisit.invoiceId &&
         isOptimisticInvoiceId(optimisticVisit.invoiceId)
@@ -1027,6 +1306,8 @@ export function replaceOptimisticVisitCreate(
     isOptimistic: undefined
   };
   replaceOptimisticVisitInCache(queryClient, optimisticVisitId, nextVisit);
+  removeDashboardTodayVisitFromCache(queryClient, optimisticVisitId);
+  syncVisitResponseToCache(queryClient, nextVisit);
   if (nextVisit.invoiceId) {
     upsertOptimisticInvoiceCachesForVisit(queryClient, nextVisit);
   }
@@ -1058,6 +1339,7 @@ export function rollbackOptimisticVisitCreate(
 ): void {
   const visit = getVisitFromCache(queryClient, optimisticVisitId);
   removeVisitFromCache(queryClient, optimisticVisitId);
+  removeDashboardTodayVisitFromCache(queryClient, optimisticVisitId);
   if (visit?.invoiceId && isOptimisticInvoiceId(visit.invoiceId)) {
     removeInvoiceFromCache(queryClient, visit.invoiceId);
   }

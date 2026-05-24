@@ -1,8 +1,12 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import {
   type InvoiceListItem,
+  type InvoiceResponse,
   hooks as invoiceHooks
 } from '@/lib/convex/data/invoices';
+import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
+import { getErrorMessage } from '@/lib/errors';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -53,17 +57,18 @@ export type UsePaymentDetailsDialogHook = ReturnType<
 
 export function usePaymentDetailsDialog() {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
-  const [invoice, setInvoice] = useState<InvoiceListItem | null>(null);
+  const [invoice, setInvoice] = useState<InvoiceResponse | null>(null);
   const [isPrinting, setIsPrinting] = useState(false);
+  const [isOpening, setIsOpening] = useState(false);
+  const openRequestRef = useRef(0);
+
   const invoiceDetailQuery = invoiceHooks.useGetInvoice(invoice?.id ?? '', {
     enabled: isOpen && !!invoice?.id
   });
 
-  const invoiceSnapshot =
-    (invoiceDetailQuery.data as InvoiceListItem | undefined) ?? invoice;
-  const invoiceDetailPending =
-    isOpen && !!invoice?.id && invoiceDetailQuery.isPending;
+  const invoiceSnapshot = invoiceDetailQuery.data ?? invoice;
 
   const subtotal = invoiceSnapshot
     ? parseNumeric(invoiceSnapshot.totalAmount)
@@ -79,8 +84,11 @@ export function usePaymentDetailsDialog() {
       id: string;
       treatmentName: string;
       toothNumber: number;
+      toothNumbers?: number[];
+      scope?: InvoiceTreatment['scope'];
       effectivePrice: number | string | null | undefined;
       quantity?: number | string | null;
+      placements?: InvoiceTreatment['placements'];
     }
 
     const invoiceRecord = invoiceSnapshot as Record<string, unknown> | null;
@@ -91,8 +99,11 @@ export function usePaymentDetailsDialog() {
       id: t.id,
       treatmentName: t.treatmentName,
       toothNumber: t.toothNumber,
+      toothNumbers: t.toothNumbers ?? [t.toothNumber],
+      scope: t.scope ?? 'tooth',
       effectivePrice: parseNumeric(t.effectivePrice),
-      quantity: normalizeInvoiceTreatmentQuantity(t.quantity)
+      quantity: normalizeInvoiceTreatmentQuantity(t.quantity),
+      placements: t.placements
     }));
   }, [invoiceSnapshot]);
 
@@ -116,13 +127,44 @@ export function usePaymentDetailsDialog() {
       : new Date();
   const showPaidAtTime = shouldShowPaymentTime(payments);
 
-  const openDialog = useCallback((invoiceData: InvoiceListItem) => {
-    setInvoice(invoiceData);
-    setIsOpen(true);
-  }, []);
+  const openDialog = useCallback(
+    async (invoiceData: InvoiceListItem) => {
+      const requestId = ++openRequestRef.current;
+      setIsOpening(true);
+      setIsOpen(false);
+
+      try {
+        const detailed = await queryClient.fetchQuery(
+          invoiceQueries.detail(invoiceData.id)
+        );
+
+        if (requestId !== openRequestRef.current) {
+          return;
+        }
+
+        setInvoice(detailed);
+        setIsOpen(true);
+      } catch (error) {
+        if (requestId !== openRequestRef.current) {
+          return;
+        }
+
+        toast.error(getErrorMessage(error));
+        setInvoice(null);
+        setIsOpen(false);
+      } finally {
+        if (requestId === openRequestRef.current) {
+          setIsOpening(false);
+        }
+      }
+    },
+    [queryClient]
+  );
 
   const closeDialog = useCallback(() => {
+    openRequestRef.current += 1;
     setIsOpen(false);
+    setIsOpening(false);
   }, []);
 
   const handlePrintReceipt = useCallback(async () => {
@@ -143,6 +185,7 @@ export function usePaymentDetailsDialog() {
 
   return {
     isOpen,
+    isOpening,
     invoice: invoiceSnapshot,
     subtotal,
     discount,
@@ -152,7 +195,6 @@ export function usePaymentDetailsDialog() {
     paidAt,
     showPaidAtTime,
     isPrinting,
-    isLoading: invoiceDetailPending,
     openDialog,
     closeDialog,
     handlePrintReceipt,

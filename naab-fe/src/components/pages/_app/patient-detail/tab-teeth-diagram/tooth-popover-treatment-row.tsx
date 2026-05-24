@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { XCircleIcon } from '@phosphor-icons/react';
 import { motion } from 'motion/react';
+import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { isSlabOverItem } from '@/components/ui/floating-list-slab';
 import {
@@ -10,6 +11,11 @@ import {
 import type { AddedTreatmentItem } from '@/hooks/pages/_app/patient-detail/tooth-popover-content';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
+import {
+  formatTreatmentPlacementLabel,
+  formatTreatmentPlacementRemovalLabel,
+  isSharedTreatmentPlacement
+} from '@/utils/common/treatment-placement-label';
 
 interface ToothPopoverTreatmentRowProps {
   treatment: AddedTreatmentItem;
@@ -18,6 +24,7 @@ interface ToothPopoverTreatmentRowProps {
 }
 
 export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
+  const { t } = useTranslation();
   const [isHovered, setIsHovered] = useState(false);
   const toothPopoverHighlight = useToothPopoverHighlight();
   const toothPopoverItemHighlight = useToothPopoverItemHighlight(
@@ -28,6 +35,22 @@ export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
     props.treatment.toothTreatmentId
   );
   const showErrorStyle = isHovered || isUnderSlab;
+  const anchorToothNumber = props.treatment.toothNumbers[0] ?? 0;
+  const placementLabel = formatTreatmentPlacementLabel(t, {
+    scope: props.treatment.scope,
+    toothNumber: anchorToothNumber,
+    toothNumbers: props.treatment.toothNumbers
+  });
+  const showScopeLabel = isSharedTreatmentPlacement({
+    scope: props.treatment.scope,
+    toothNumbers: props.treatment.toothNumbers,
+    toothNumber: anchorToothNumber
+  });
+  const removalLabel = formatTreatmentPlacementRemovalLabel(t, {
+    scope: props.treatment.scope,
+    toothNumber: anchorToothNumber,
+    toothNumbers: props.treatment.toothNumbers
+  });
 
   if (props.isLocked) {
     return (
@@ -36,9 +59,16 @@ export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
           className="size-5 shrink-0 rounded-full ring-1 ring-black/5"
           style={{ backgroundColor: props.treatment.color }}
         />
-        <TruncateText className="flex-1 text-sm font-medium text-text-primary">
-          {props.treatment.name}
-        </TruncateText>
+        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <TruncateText className="text-sm font-medium text-text-primary">
+            {props.treatment.name}
+          </TruncateText>
+          {showScopeLabel && placementLabel ? (
+            <TruncateText className="text-[10px] font-medium uppercase tracking-wide text-text-tertiary">
+              {placementLabel}
+            </TruncateText>
+          ) : null}
+        </div>
         <span className="shrink-0 text-xs tabular-nums text-text-tertiary">
           {formatCurrency(props.treatment.price)}
         </span>
@@ -55,6 +85,7 @@ export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
     <button
       ref={toothPopoverItemHighlight.itemRef}
       type="button"
+      title={removalLabel}
       onClick={() => props.onRemove(props.treatment)}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={() => setIsHovered(false)}
@@ -83,6 +114,11 @@ export function ToothPopoverTreatmentRow(props: ToothPopoverTreatmentRowProps) {
       <TruncateText className="flex-1 text-sm font-medium text-inherit">
         {props.treatment.name}
       </TruncateText>
+      {showScopeLabel && placementLabel ? (
+        <span className="shrink-0 text-[10px] font-medium uppercase tracking-wide text-text-tertiary">
+          {placementLabel}
+        </span>
+      ) : null}
       <span
         className={cn(
           'shrink-0 text-xs tabular-nums transition-colors duration-200',

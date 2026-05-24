@@ -29,7 +29,7 @@ function renderMedicineTextCell(value: string | null | undefined) {
   }
 
   return (
-    <TruncateText className="w-fit min-w-0 max-w-48 text-start text-text-primary">
+    <TruncateText className="text-text-primary">
       {value}
     </TruncateText>
   );
@@ -79,11 +79,11 @@ export function useMedicinesColumns() {
 
           return (
             <div className="flex flex-col gap-0.5 min-w-0">
-              <TruncateText className="w-fit min-w-0 max-w-56 text-start font-medium text-text-primary">
+              <TruncateText className="font-medium text-text-primary">
                 {row.name}
               </TruncateText>
               {row.specialInstructions && (
-                <TruncateText className="w-fit min-w-0 max-w-56 text-start text-xs text-text-tertiary">
+                <TruncateText className="text-xs text-text-tertiary">
                   {row.specialInstructions}
                 </TruncateText>
               )}

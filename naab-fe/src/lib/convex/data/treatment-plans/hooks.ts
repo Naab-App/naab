@@ -26,6 +26,7 @@ import {
   useConvexMutationRequest
 } from '@/lib/convex/hooks';
 import {
+  invalidateInvoiceConvexQueries,
   invalidateTreatmentPlanConvexQueries,
   invalidateVisitConvexQueries
 } from '@/lib/convex/optimistics';
@@ -45,6 +46,10 @@ type CreateTreatmentPlanCallbacks = MutationCallbacks<
     variables: CreateTreatmentPlanMutationVariables
   ) => void;
 };
+
+function refreshInvoiceQueriesInBackground(queryClient: QueryClient) {
+  void invalidateInvoiceConvexQueries(queryClient);
+}
 
 function refreshTreatmentPlanQueriesInBackground(queryClient: QueryClient) {
   void invalidateTreatmentPlanConvexQueries(queryClient);
@@ -126,6 +131,7 @@ export const hooks = {
           optimisticTreatmentPlan.rollback();
           refreshTreatmentPlanQueriesInBackground(queryClient);
           refreshVisitQueriesInBackground(queryClient);
+          refreshInvoiceQueriesInBackground(queryClient);
 
           throw error;
         }
@@ -201,6 +207,7 @@ export const hooks = {
           optimisticDelete.rollback();
           refreshTreatmentPlanQueriesInBackground(queryClient);
           refreshVisitQueriesInBackground(queryClient);
+          refreshInvoiceQueriesInBackground(queryClient);
 
           throw error;
         }

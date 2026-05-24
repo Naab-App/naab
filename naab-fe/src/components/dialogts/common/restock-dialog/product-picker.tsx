@@ -89,7 +89,7 @@ export function ProductPicker(props: ProductPickerProps) {
           <ProductImage name={item.name} imageUrl={item.imageUrl} size="md" />
           <TruncateText
             as="p"
-            className="min-w-0 flex-1 text-start text-sm font-medium text-text-primary"
+            className="flex-1 text-sm font-medium text-text-primary"
           >
             {item.name}
           </TruncateText>

@@ -1,5 +1,6 @@
 import { memo } from 'react';
 import type { SidebarTreatmentsDndDiagram } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/sidebar-treatments-dnd';
+import { DEFAULT_TREATMENT_SCOPE } from '@naab/shared/clinical';
 import {
   InfoIcon,
   MagnifyingGlassIcon,
@@ -141,6 +142,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
                   name: treatment.name,
                   color: treatment.color,
                   code: treatment.code,
+                  scope: treatment.scope,
                   price: parseNumeric(treatment.price)
                 }}
                 overriddenPrice={diagram.getOverriddenPrice(treatment.id)}
@@ -204,6 +206,7 @@ function SidebarTreatmentsDndComponent(props: SidebarTreatmentsDndProps) {
                         name: treatment.name,
                         price: treatment.price,
                         color: treatment.color,
+                        scope: treatment.scope ?? DEFAULT_TREATMENT_SCOPE,
                         isActive,
                         status: isActive ? 'active' : 'inactive'
                       });

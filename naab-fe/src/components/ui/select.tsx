@@ -118,7 +118,7 @@ const SELECT_CONTENT_INTRINSIC_WIDTH_CLASS =
 function renderSelectTriggerContent(children: React.ReactNode) {
   if (typeof children === 'string') {
     return (
-      <TruncateText className="min-w-0 flex-initial shrink text-start">
+      <TruncateText className="flex-initial shrink">
         {children}
       </TruncateText>
     );
@@ -134,7 +134,7 @@ function renderSelectTriggerContent(children: React.ReactNode) {
 function renderSelectItemText(children: React.ReactNode) {
   if (typeof children === 'string' || typeof children === 'number') {
     return (
-      <TruncateText className="w-fit max-w-fit text-start">
+      <TruncateText>
         {children}
       </TruncateText>
     );
@@ -325,7 +325,7 @@ function SelectValue(
     return (
       <TruncateText
         data-slot="select-value"
-        className={cn('min-w-0 flex-initial shrink text-start', className)}
+        className={cn('flex-initial shrink', className)}
         {...valueProps}
       >
         {typeof displayValue === 'string'

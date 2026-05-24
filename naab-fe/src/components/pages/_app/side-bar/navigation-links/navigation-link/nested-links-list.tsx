@@ -97,9 +97,9 @@ const NestedLinkLabel = memo(function NestedLinkLabel(
     <TruncateText
       as="p"
       className={cn(
-        'text-sm font-medium text-start',
+        'text-sm font-medium ',
         props.labelTransitionClassName,
-        props.isSidebarOpen ? 'opacity-100 w-full ms-2' : 'opacity-0 w-0 ms-0'
+        props.isSidebarOpen ? 'opacity-100 ms-2' : 'opacity-0 ms-0'
       )}
     >
       {props.label}

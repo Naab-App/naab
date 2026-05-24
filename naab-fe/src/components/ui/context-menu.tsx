@@ -63,6 +63,9 @@ function ContextMenu(
   const { children, onOpenChange, ...rootProps } = props;
   const handleOpenChange = useCallback(
     (nextOpen: boolean) => {
+      if (!nextOpen) {
+        (document.activeElement as HTMLElement | null)?.blur();
+      }
       onOpenChange?.(nextOpen);
     },
     [onOpenChange]
@@ -250,6 +253,10 @@ function MountedContextMenuContent(
   const [slab, setSlab] = useState<FloatingSlabState | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  const clearHighlight = useCallback(() => {
+    setSlab(null);
+  }, []);
+
   const contextValue = useMemo(() => ({ slab, setSlab, containerRef }), [slab]);
 
   return (
@@ -259,6 +266,7 @@ function MountedContextMenuContent(
           data-slot="context-menu-content"
           collisionPadding={collisionPadding}
           onCloseAutoFocus={(e) => {
+            clearHighlight();
             e.preventDefault();
             onCloseAutoFocus?.(e);
           }}

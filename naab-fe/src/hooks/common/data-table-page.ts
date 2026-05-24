@@ -15,6 +15,7 @@ import type {
   DataTableTabsConfig
 } from '@/@types/common/data-table';
 import { useHotkey } from '@tanstack/react-hotkeys';
+import { useRouterState } from '@tanstack/react-router';
 import type { ColumnDef } from '@tanstack/react-table';
 import { useTranslation } from 'react-i18next';
 import type { AdvancedFiltersResultHook } from '@/hooks/common/advanced-filters';
@@ -181,6 +182,11 @@ export function useDataTablePage<
     mobileScroll.displayData,
     isLoading
   );
+  const routeSearchStr = useRouterState({
+    select: (state) => state.location.searchStr
+  });
+  const hasRouteSearchParams = routeSearchStr.length > 0;
+  const hasVisibleRetainedRows = displayedData.length > 0;
   const labels = useMemo(
     () => ({
       ...props.labels,
@@ -209,7 +215,10 @@ export function useDataTablePage<
     };
   }, [props.action, props.actionPermission]);
 
-  const showLoading = isLoading && !mobileScroll.isLoadingMore;
+  const showLoading =
+    isLoading &&
+    !mobileScroll.isLoadingMore &&
+    (!hasVisibleRetainedRows || hasRouteSearchParams);
   const hasTabs = !!props.tabs;
   const hasControlledTabs = hasTabs && props.tabFilter !== undefined;
   const hasExternalAdvancedFilters = !!props.advancedFilters;
@@ -653,7 +662,9 @@ export function useDataTablePage<
       getRowId: props.getRowId,
       hideEmptyState: showLoading && tableData.length === 0,
       suppressRowInteractions: showLoading,
-      containerClassName: 'h-auto overflow-visible'
+      containerClassName: isMobileTableLayout
+        ? 'h-auto overflow-visible'
+        : undefined
     }),
     [
       activeHighlightedRowId,
@@ -662,6 +673,7 @@ export function useDataTablePage<
       emptyStateKind,
       hasTableLoadError,
       highlightVersion,
+      isMobileTableLayout,
       isSourceEmpty,
       labels,
       props.canExpand,

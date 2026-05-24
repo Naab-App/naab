@@ -3,6 +3,16 @@ import { api, internal } from '../convex/_generated/api';
 import type { Id } from '../convex/_generated/dataModel';
 import { ERROR_CODES } from '../convex/lib/errors';
 import {
+  DEFAULT_ALLERGY_COUNT,
+  DEFAULT_FULL_MOUTH_TREATMENT_COUNT,
+  DEFAULT_JAW_TREATMENT_COUNT,
+  DEFAULT_MEDICINE_COUNT,
+  DEFAULT_STOCK_ITEM_COUNT,
+  DEFAULT_TOOTH_TREATMENT_COUNT,
+  DEFAULT_TREATMENT_COUNT,
+  DEFAULT_TREATMENT_SCOPE_BY_NAME
+} from '../convex/model/clinicDefaults';
+import {
   createAuthedUser,
   expectRejectedWithCode,
   insertSystemRole,
@@ -99,6 +109,142 @@ describe('clinics', () => {
     expect(dentist?.deletedAt).toBeUndefined();
     expect(dentist?.memberId).toBe(membership?._id);
     expect(dentist?.commissionRate).toBe(100);
+  });
+
+  test('create seeds default clinic catalog with zero stock quantities', async () => {
+    const t = makeTest();
+    const { authed } = await createAuthedUser(t);
+    const result = await authed.mutation(api.clinics.create, {
+      name: 'Alpha Clinic',
+      slug: 'alpha-clinic'
+    });
+
+    const snapshot = await t.run(async (ctx) => {
+      const treatments = await ctx.db
+        .query('treatments')
+        .withIndex('by_clinic', (q) => q.eq('clinicId', result.clinicId))
+        .collect();
+      const allergies = await ctx.db
+        .query('allergies')
+        .withIndex('by_clinic', (q) => q.eq('clinicId', result.clinicId))
+        .collect();
+      const prescriptionTemplates = await ctx.db
+        .query('prescriptionTemplates')
+        .withIndex('by_clinic', (q) => q.eq('clinicId', result.clinicId))
+        .collect();
+      const prescriptionTemplateMedications = await ctx.db
+        .query('prescriptionTemplateMedications')
+        .withIndex('by_clinic', (q) =>
+          q.eq('clinicId', result.clinicId)
+        )
+        .collect();
+      const stockItems = await ctx.db
+        .query('stockItems')
+        .withIndex('by_clinic', (q) => q.eq('clinicId', result.clinicId))
+        .collect();
+      const branchStockRows = await ctx.db
+        .query('branchStock')
+        .withIndex('by_clinic', (q) => q.eq('clinicId', result.clinicId))
+        .collect();
+
+      return {
+        treatments,
+        allergies,
+        prescriptionTemplates,
+        prescriptionTemplateMedications,
+        stockItems,
+        branchStockRows
+      };
+    });
+
+    expect(snapshot.treatments).toHaveLength(DEFAULT_TREATMENT_COUNT);
+    expect(
+      snapshot.treatments.filter((treatment) => treatment.scope === 'tooth')
+    ).toHaveLength(DEFAULT_TOOTH_TREATMENT_COUNT);
+    expect(
+      snapshot.treatments.filter((treatment) => treatment.scope === 'full_mouth')
+    ).toHaveLength(DEFAULT_FULL_MOUTH_TREATMENT_COUNT);
+    expect(
+      snapshot.treatments.filter((treatment) => treatment.scope === 'jaw')
+    ).toHaveLength(DEFAULT_JAW_TREATMENT_COUNT);
+    for (const [name, expectedScope] of Object.entries(
+      DEFAULT_TREATMENT_SCOPE_BY_NAME
+    )) {
+      expect(
+        snapshot.treatments.find((treatment) => treatment.name === name)?.scope
+      ).toBe(expectedScope);
+    }
+    expect(snapshot.allergies).toHaveLength(DEFAULT_ALLERGY_COUNT);
+    expect(snapshot.prescriptionTemplates).toHaveLength(DEFAULT_MEDICINE_COUNT);
+    expect(snapshot.prescriptionTemplateMedications).toHaveLength(
+      DEFAULT_MEDICINE_COUNT
+    );
+    expect(snapshot.stockItems).toHaveLength(DEFAULT_STOCK_ITEM_COUNT);
+    expect(snapshot.branchStockRows).toHaveLength(0);
+
+    expect(
+      snapshot.treatments.every(
+        (treatment) =>
+          treatment.isActive &&
+          treatment.deletedAt === undefined &&
+          treatment.searchText !== undefined &&
+          treatment.searchText.length > 0
+      )
+    ).toBe(true);
+    expect(
+      snapshot.treatments.find((treatment) => treatment.name === 'تنظيف اسنان')
+        ?.scope
+    ).toBe('full_mouth');
+    expect(
+      snapshot.treatments.find((treatment) => treatment.name === 'تركيب تقويم')
+        ?.scope
+    ).toBe('full_mouth');
+    expect(
+      snapshot.treatments.find(
+        (treatment) => treatment.name === 'حشوة كومبوزيت أمامية صغيرة'
+      )?.color
+    ).toBe('#E040FB');
+
+    expect(
+      snapshot.allergies.filter((allergy) => allergy.dangerLevel === 'danger')
+    ).toHaveLength(10);
+    expect(
+      snapshot.allergies.filter((allergy) => allergy.dangerLevel === 'normal')
+    ).toHaveLength(9);
+    expect(
+      snapshot.allergies.every(
+        (allergy) =>
+          allergy.searchText !== undefined && allergy.searchText.length > 0
+      )
+    ).toBe(true);
+
+    expect(
+      snapshot.prescriptionTemplates.every(
+        (template) =>
+          template.deletedAt === undefined &&
+          template.searchText !== undefined &&
+          template.searchText.length > 0
+      )
+    ).toBe(true);
+    expect(
+      snapshot.prescriptionTemplateMedications.every(
+        (medication) => medication.sortOrder === 0
+      )
+    ).toBe(true);
+
+    expect(
+      snapshot.stockItems.every(
+        (stockItem) =>
+          stockItem.isActive &&
+          stockItem.deletedAt === undefined &&
+          stockItem.searchText !== undefined &&
+          stockItem.searchText.length > 0
+      )
+    ).toBe(true);
+    expect(
+      snapshot.stockItems.find((stockItem) => stockItem.name === 'فرايز حفر سنية')
+        ?.assetValue
+    ).toBe(60);
   });
 
   test('create rejects duplicate slugs', async () => {

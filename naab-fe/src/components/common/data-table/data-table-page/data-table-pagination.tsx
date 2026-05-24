@@ -158,7 +158,7 @@ function DataTablePaginationComponent<TData>(
     <div className="flex flex-row items-center justify-between gap-2 md:gap-3 border-t border-border-default pt-3 md:pt-4">
       <TruncateText
         as="span"
-        className="text-sm text-text-tertiary shrink-0 tabular-nums min-w-[120px]"
+        className="text-sm text-text-tertiary shrink-0 tabular-nums"
       >
         {displayedEntriesLabel}
       </TruncateText>

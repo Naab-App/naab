@@ -251,7 +251,7 @@ function InputComboboxMultiSelect<T>(props: InputComboboxMultiSelectProps<T>) {
         ctx.selected && ctx.isUnderSlab && 'text-secondary-foreground'
       )}
     >
-      <TruncateText as="span" className="min-w-0 flex-1 text-start">
+      <TruncateText as="span" className="flex-1">
         {getOptionLabel(item)}
       </TruncateText>
       {ctx.selected && (

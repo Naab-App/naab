@@ -1,6 +1,6 @@
 import type { UnbrandConvexIds } from '@/lib/convex/ids';
 import type { api } from '@convex-be/_generated/api';
-import type { DentitionMode } from '@naab/shared/clinical';
+import type { DentitionMode, TreatmentScope } from '@naab/shared/clinical';
 import type { FunctionArgs, FunctionReturnType } from 'convex/server';
 
 type ConvexCreateVisitRequest = UnbrandConvexIds<
@@ -19,7 +19,19 @@ type GeneratedVisitResponse = UnbrandConvexIds<
 type GeneratedVisitListResponse = UnbrandConvexIds<
   FunctionReturnType<typeof api.visits.listDetailed>
 >;
-export type { DentitionMode } from '@naab/shared/clinical';
+type GeneratedVisitToothTreatment =
+  GeneratedVisitResponse['toothTreatments'][number];
+
+export type { DentitionMode, TreatmentScope } from '@naab/shared/clinical';
+
+export type VisitToothTreatmentResponse = Omit<
+  GeneratedVisitToothTreatment,
+  'scope' | 'toothNumbers'
+> & {
+  scope?: TreatmentScope;
+  toothNumbers?: number[];
+};
+
 export type VisitStockItemResponse = Omit<
   GeneratedVisitResponse['stockItems'][number],
   'stockItemImageUrl'
@@ -28,9 +40,10 @@ export type VisitStockItemResponse = Omit<
 };
 export type VisitResponse = Omit<
   GeneratedVisitResponse,
-  'stockItems' | 'lateByMinutes'
+  'stockItems' | 'lateByMinutes' | 'toothTreatments'
 > & {
   dentition: DentitionMode;
+  toothTreatments: VisitToothTreatmentResponse[];
   stockItems: VisitStockItemResponse[];
   lateByMinutes: number | null;
   isOptimistic?: boolean;
@@ -104,6 +117,8 @@ export type AddToothTreatmentRequest = Omit<
   'visitId' | 'priceOverride'
 > & {
   priceOverride?: number | null;
+  scope?: TreatmentScope;
+  toothNumbers?: number[];
 };
 export type AddToothTreatmentResponse = UnbrandConvexIds<
   FunctionReturnType<typeof api.visits.addToothTreatment>
@@ -140,8 +155,12 @@ export interface SyncVisitInvoicesResponse {
   data: VisitListResponse['data'];
 }
 
+export type BatchSyncCreateVisitRequest = CreateVisitRequest & {
+  clientTempId?: string;
+};
+
 export interface BatchSyncOperations {
-  createVisits?: CreateVisitRequest[];
+  createVisits?: BatchSyncCreateVisitRequest[];
   updateVisits?: { visitId: string; body: UpdateVisitRequest }[];
   deleteVisitIds?: string[];
   addTreatments?: { visitId: string; body: AddToothTreatmentRequest }[];

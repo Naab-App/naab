@@ -1,6 +1,7 @@
 import { i18n } from '@/integrations/i18n/config';
 import {
   ERROR_CODE_FORM_FIELD,
+  ERROR_CODES,
   type ErrorCode,
   errorI18nKey,
   readErrorCode
@@ -13,6 +14,14 @@ import type { LocalizedMessageValues } from '@/utils/common/localized-message';
 export { isPermissionError } from '@naab/shared/errors';
 
 const DEFAULT_ERROR_MESSAGE = 'errors.default';
+
+const SILENT_TOAST_ERROR_CODES = new Set<ErrorCode>([
+  ERROR_CODES.UNAUTHENTICATED
+]);
+
+export function shouldSuppressErrorToast(code: ErrorCode | null): boolean {
+  return code !== null && SILENT_TOAST_ERROR_CODES.has(code);
+}
 
 const OAUTH_ERROR_CODE_TO_TRANSLATION_KEY: Record<string, string> = {
   access_denied: 'errors.oauth.access_denied',
@@ -114,6 +123,10 @@ export function handleError<
   }
 
   const code = readErrorCode(error);
+
+  if (shouldSuppressErrorToast(code)) {
+    return { code, message: null, outcome: 'silent' };
+  }
 
   if (!code) {
     if (options.onUnknown) {

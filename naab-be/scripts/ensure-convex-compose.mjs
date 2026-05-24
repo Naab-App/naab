@@ -188,12 +188,7 @@ export async function ensureConvexComposeReady() {
     process.exit(1);
   }
 
-  if (!isDockerAvailable()) {
-    console.error(
-      '[convex] Docker is not running. Self-hosted Convex requires Docker.\n' +
-        'Start Docker Desktop (or the Docker daemon), then run dev again.\n' +
-        'Or start the stack manually: bun run compose'
-    );
+  if (!(await waitForDockerAvailable())) {
     process.exit(1);
   }
 

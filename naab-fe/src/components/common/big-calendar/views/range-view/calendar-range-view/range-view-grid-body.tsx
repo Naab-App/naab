@@ -35,7 +35,6 @@ interface RangeViewGridBodyProps {
   resizeTopDeltaMinutes: number;
   snappedDeltaMinutesRef: RefObject<number>;
   dayOffsetRef: RefObject<number>;
-  hasDragConflictRef: RefObject<boolean>;
   onTimeSlotClick: (day: Date, hour: number, minute: number) => void;
   onTimeSlotRangeSelect?: (
     day: Date,
@@ -117,7 +116,6 @@ export function RangeViewGridBody(props: RangeViewGridBodyProps) {
         gridStyle={props.gridStyle}
         snappedDeltaMinutesRef={props.snappedDeltaMinutesRef}
         dayOffsetRef={props.dayOffsetRef}
-        hasDragConflictRef={props.hasDragConflictRef}
         firstHour={props.earliestEventHour}
         lastHour={props.latestEventHour}
         timeZone={props.selectedTimeZone}

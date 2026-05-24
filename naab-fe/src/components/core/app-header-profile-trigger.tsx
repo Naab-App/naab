@@ -73,7 +73,7 @@ export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
       <div className="hidden min-w-0 max-w-32 flex-col items-start md:flex">
         <TruncateText
           as="p"
-          className="w-fit min-w-0 max-w-32 text-start text-sm group-hover:text-primary duration-200 transition-colors"
+          className="text-sm group-hover:text-primary duration-200 transition-colors"
         >
           {props.userName || t('settings.profile.noName')}
         </TruncateText>
@@ -82,7 +82,7 @@ export function AppHeaderProfileTrigger(props: AppHeaderProfileTriggerProps) {
         ) : (
           <TruncateText
             as="p"
-            className="w-fit min-w-0 max-w-32 text-start text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors"
+            className="text-xs text-text-tertiary group-hover:text-text-secondary duration-200 transition-colors"
           >
             {t(`settings.profile.roles.${props.userRole}`, props.userRole)}
           </TruncateText>

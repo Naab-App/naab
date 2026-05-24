@@ -1,6 +1,9 @@
 import { api as convexApi } from '@/lib/convex/api';
 import { queryClient } from '@/lib/convex/client';
-import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
+import {
+  branchListPageQuery,
+  queries as branchQueries
+} from '@/lib/convex/data/branches/queries';
 import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import { familyListPageQuery } from '@/lib/convex/data/families/queries';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';

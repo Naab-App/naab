@@ -3,23 +3,34 @@ import type { DraggableTreatment } from '@/@types/pages/_app/patient-detail/tab-
 
 type TreatmentDragStoreListener = () => void;
 
+interface TreatmentDragStoreSnapshot {
+  activeTreatment: DraggableTreatment | null;
+}
+
 export interface TreatmentDragStore {
-  getSnapshot: () => DraggableTreatment | null;
+  getSnapshot: () => TreatmentDragStoreSnapshot;
   subscribe: (listener: TreatmentDragStoreListener) => () => void;
   setActiveTreatment: (treatment: DraggableTreatment) => void;
   clearActiveTreatment: () => void;
 }
 
 export function createTreatmentDragStore(): TreatmentDragStore {
-  let activeTreatment: DraggableTreatment | null = null;
+  let snapshot: TreatmentDragStoreSnapshot = {
+    activeTreatment: null
+  };
   const listeners = new Set<TreatmentDragStoreListener>();
 
   const notify = () => {
     listeners.forEach((listener) => listener());
   };
 
+  const updateSnapshot = (next: Partial<TreatmentDragStoreSnapshot>) => {
+    snapshot = { ...snapshot, ...next };
+    notify();
+  };
+
   return {
-    getSnapshot: () => activeTreatment,
+    getSnapshot: () => snapshot,
     subscribe: (listener) => {
       listeners.add(listener);
 
@@ -28,20 +39,22 @@ export function createTreatmentDragStore(): TreatmentDragStore {
       };
     },
     setActiveTreatment: (treatment) => {
-      if (Object.is(activeTreatment, treatment)) {
+      if (Object.is(snapshot.activeTreatment, treatment)) {
         return;
       }
 
-      activeTreatment = treatment;
-      notify();
+      updateSnapshot({
+        activeTreatment: treatment
+      });
     },
     clearActiveTreatment: () => {
-      if (activeTreatment === null) {
+      if (snapshot.activeTreatment === null) {
         return;
       }
 
-      activeTreatment = null;
-      notify();
+      updateSnapshot({
+        activeTreatment: null
+      });
     }
   };
 }
@@ -49,26 +62,21 @@ export function createTreatmentDragStore(): TreatmentDragStore {
 export function useTreatmentDragStoreSnapshot(store: TreatmentDragStore) {
   return useSyncExternalStore(
     store.subscribe,
-    store.getSnapshot,
-    store.getSnapshot
+    () => store.getSnapshot().activeTreatment,
+    () => store.getSnapshot().activeTreatment
   );
 }
 
 export function useTreatmentDropDisabledSnapshot(
   store: TreatmentDragStore,
   toothNumber: number,
-  getIsTreatmentDropDisabled: (
-    toothNumber: number,
-    treatmentId: string
-  ) => boolean
+  getIsTreatmentDropDisabled: (toothNumber: number) => boolean
 ) {
-  const getSnapshot = () => {
-    const activeTreatment = store.getSnapshot();
+  const activeTreatment = useSyncExternalStore(
+    store.subscribe,
+    () => store.getSnapshot().activeTreatment,
+    () => store.getSnapshot().activeTreatment
+  );
 
-    return activeTreatment
-      ? getIsTreatmentDropDisabled(toothNumber, activeTreatment.id)
-      : false;
-  };
-
-  return useSyncExternalStore(store.subscribe, getSnapshot, getSnapshot);
+  return activeTreatment ? getIsTreatmentDropDisabled(toothNumber) : false;
 }

@@ -6,7 +6,11 @@ import {
 } from "./billing/invoices";
 import { getEffectiveBillingPatientId } from "./billing/invoicePayer";
 import { getBranchPublicId } from "./branches";
-import { getDentitionForVisit } from "../lib/clinical";
+import {
+  getDentitionForVisit,
+  normalizeToothNumbers,
+  normalizeTreatmentScope,
+} from "../lib/clinical";
 import {
   getTreatmentPlanSortCreatedAt,
   listLiveVisitsForPlan,
@@ -162,6 +166,8 @@ async function listVisitToothTreatments(
       id: line._id,
       visitId: line.visitId,
       toothNumber: line.toothNumber,
+      toothNumbers: normalizeToothNumbers(line.toothNumber, line.toothNumbers),
+      scope: normalizeTreatmentScope(line.scope ?? treatment?.scope),
       treatmentId: line.treatmentId,
       treatmentName: treatment?.name ?? "",
       treatmentColor: treatment?.color ?? "#000000",
@@ -179,6 +185,13 @@ type VisitToothTreatmentReadModel = Awaited<
   ReturnType<typeof listVisitToothTreatments>
 >[number];
 
+function mergeInvoiceToothNumberSets(
+  left: readonly number[],
+  right: readonly number[],
+): number[] {
+  return Array.from(new Set([...left, ...right])).sort((a, b) => a - b);
+}
+
 function groupInvoiceTreatmentRows(
   lines: VisitToothTreatmentReadModel[],
   dentistId: Doc<"dentists">["_id"],
@@ -189,17 +202,34 @@ function groupInvoiceTreatmentRows(
       id: string;
       treatmentName: string;
       toothNumber: number;
+      toothNumbers: number[];
+      scope: VisitToothTreatmentReadModel["scope"];
       effectivePrice: number;
       quantity: number;
       dentistId: Doc<"dentists">["_id"];
+      placements: Array<{
+        scope: VisitToothTreatmentReadModel["scope"];
+        toothNumber: number;
+        toothNumbers: number[];
+      }>;
     }
   >();
 
   for (const line of lines) {
+    const placement = {
+      scope: line.scope,
+      toothNumber: line.toothNumber,
+      toothNumbers: line.toothNumbers,
+    };
     const existing = grouped.get(line.treatmentId);
     if (existing) {
       existing.effectivePrice += line.effectivePrice;
       existing.quantity += 1;
+      existing.placements.push(placement);
+      existing.toothNumbers = mergeInvoiceToothNumberSets(
+        existing.toothNumbers,
+        line.toothNumbers,
+      );
       continue;
     }
 
@@ -207,9 +237,12 @@ function groupInvoiceTreatmentRows(
       id: line.treatmentId,
       treatmentName: line.treatmentName,
       toothNumber: line.toothNumber,
+      toothNumbers: [...line.toothNumbers],
+      scope: line.scope,
       effectivePrice: line.effectivePrice,
       quantity: 1,
       dentistId,
+      placements: [placement],
     });
   }
 

@@ -30,10 +30,7 @@ export function AllergiesSection(props: AllergiesSectionProps) {
             }
             className="max-w-full min-w-0 shrink"
           >
-            <TruncateText
-              as="span"
-              className="max-w-[200px] sm:max-w-[280px] min-w-0"
-            >
+            <TruncateText as="span">
               {item.name}
             </TruncateText>
           </Badge>

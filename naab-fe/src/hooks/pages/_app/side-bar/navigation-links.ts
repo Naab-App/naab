@@ -30,22 +30,6 @@ export function getVisiblePatientLinks(
   );
 }
 
-export function getFlatTopLevelSidebarNavHrefs(
-  patientLinks: NavigationLinkConfig[],
-  clinicLinks: NavigationLinkConfig[],
-  settingsLinks: NavigationLinkConfig[]
-): Route[] {
-  const hrefs: Route[] = [];
-
-  for (const link of [...patientLinks, ...clinicLinks, ...settingsLinks]) {
-    if (link.href) {
-      hrefs.push(link.href);
-    }
-  }
-
-  return hrefs.slice(0, 9);
-}
-
 interface NavigationLinkChild {
   icon: Icon;
   labelKey: string;

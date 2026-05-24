@@ -11,6 +11,7 @@ import {
   PAYMENT_METHODS,
   PRESCRIPTION_STATUSES,
   TREATMENT_PLAN_STATUSES,
+  TREATMENT_SCOPES,
   VISIT_STATUSES
 } from '@naab/shared/clinical';
 import { v } from 'convex/values';
@@ -20,6 +21,7 @@ export {
   ALLERGY_DANGER_LEVELS,
   DEFAULT_EXPORT_LIST_LIMIT,
   DEFAULT_TREATMENT_COLOR,
+  DEFAULT_TREATMENT_SCOPE,
   DENTITION_MODES,
   EXPENSE_CATEGORIES,
   EXPORT_JOB_DURATIONS,
@@ -33,10 +35,20 @@ export {
   PRESCRIPTION_STATUSES,
   RECENTLY_ADDED_WINDOW_MS,
   TREATMENT_PLAN_STATUSES,
+  TREATMENT_SCOPES,
   VISIT_STATUSES,
   getDentitionForPatient,
   getDentitionForVisit,
-  isValidToothNumberForDentition
+  getDentitionToothNumbers,
+  getJawForTooth,
+  getJawTeeth,
+  getTargetToothNumbers,
+  getToothSetKey,
+  isValidToothNumberForDentition,
+  normalizeToothNumbers,
+  normalizeTreatmentScope,
+  resolvePlacementPayload,
+  resolvePlacementTarget
 } from '@naab/shared/clinical';
 
 export type {
@@ -49,12 +61,15 @@ export type {
   ExportJobFormat,
   ExportJobStatus,
   ExpenseCategory,
+  JawPlacement,
   LedgerEntryType,
   PatientGender,
   PaymentMethod,
   PrescriptionStatus,
   ToothNumber,
+  ToothPlacementTarget,
   TreatmentPlanStatus,
+  TreatmentScope,
   VisitStatus
 } from '@naab/shared/clinical';
 
@@ -76,3 +91,4 @@ export const exportJobFormatValidator = literalUnion(EXPORT_JOB_FORMATS);
 export const exportJobStatusValidator = literalUnion(EXPORT_JOB_STATUSES);
 export const exportJobDurationValidator = literalUnion(EXPORT_JOB_DURATIONS);
 export const allergyDangerLevelValidator = literalUnion(ALLERGY_DANGER_LEVELS);
+export const treatmentScopeValidator = literalUnion(TREATMENT_SCOPES);

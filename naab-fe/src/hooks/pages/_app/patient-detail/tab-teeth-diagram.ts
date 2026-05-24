@@ -73,49 +73,23 @@ export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
     };
   }, [treatmentDragStore]);
 
-  const resolveTargetVisitForDrop = useCallback(() => {
-    if (diagram.selectedVisit) {
-      return diagram.selectedVisit;
-    }
-
-    if (!diagram.selectedVisitId) {
-      return (
-        diagram.visits.find(
-          (visit) =>
-            visit.status === 'draft' &&
-            visit.dentition === diagram.activeDentition
-        ) ?? null
-      );
-    }
-
-    return (
-      diagram.visits.find((visit) => visit.id === diagram.selectedVisitId) ??
-      null
-    );
-  }, [
-    diagram.activeDentition,
-    diagram.selectedVisit,
-    diagram.selectedVisitId,
-    diagram.visits
-  ]);
-
-  const canPlaceTreatmentOnTooth = useCallback(
-    (toothNumber: number, treatmentId: string) => {
-      const targetVisit = resolveTargetVisitForDrop();
-      if (!targetVisit) return true;
-
-      return !targetVisit.toothTreatments.some(
-        (tt) => tt.toothNumber === toothNumber && tt.treatmentId === treatmentId
-      );
+  const canPlaceTreatmentAtAnchor = useCallback(
+    (toothNumber: number, treatment: DraggableTreatment) => {
+      return diagram.canPlaceTreatmentAtTooth(treatment, toothNumber);
     },
-    [resolveTargetVisitForDrop]
+    [diagram]
   );
 
   const getIsTreatmentDropDisabled = useCallback(
-    (toothNumber: number, treatmentId: string) => {
-      return !canPlaceTreatmentOnTooth(toothNumber, treatmentId);
+    (toothNumber: number) => {
+      const activeTreatment = treatmentDragStore.getSnapshot().activeTreatment;
+      if (!activeTreatment) {
+        return false;
+      }
+
+      return !canPlaceTreatmentAtAnchor(toothNumber, activeTreatment);
     },
-    [canPlaceTreatmentOnTooth]
+    [canPlaceTreatmentAtAnchor, treatmentDragStore]
   );
 
   useEffect(() => {
@@ -147,20 +121,20 @@ export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
       const { active, over } = event;
       if (!active || !over) return;
 
-      const treatmentId = active.data.current?.treatmentId as
-        | string
+      const treatment = active.data.current?.treatment as
+        | DraggableTreatment
         | undefined;
       const toothNumber = over.data.current?.toothNumber as number | undefined;
 
       if (
-        treatmentId &&
+        treatment &&
         toothNumber &&
-        canPlaceTreatmentOnTooth(toothNumber, treatmentId)
+        canPlaceTreatmentAtAnchor(toothNumber, treatment)
       ) {
-        diagram.addTreatmentToTooth(treatmentId, toothNumber);
+        diagram.addTreatmentPlacement(treatment.id, toothNumber);
       }
     },
-    [canPlaceTreatmentOnTooth, diagram, treatmentDragStore]
+    [canPlaceTreatmentAtAnchor, diagram, treatmentDragStore]
   );
 
   const handleDragCancel = useCallback(() => {

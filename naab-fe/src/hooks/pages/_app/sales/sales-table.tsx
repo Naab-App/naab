@@ -196,7 +196,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
             <div className="flex items-center gap-2">
               <TruncateText
                 dir="ltr"
-                className="text-text-primary max-w-32 font-medium"
+                className="text-text-primary font-medium"
               >
                 {formatInvoiceDisplayId(String(invoice.invoiceNumber))}
               </TruncateText>
@@ -253,7 +253,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
                 const branchName = invoice.branchName?.trim();
 
                 return (
-                  <TruncateText className="text-text-secondary block max-w-48">
+                  <TruncateText className="text-text-secondary block">
                     {branchName || '-'}
                   </TruncateText>
                 );

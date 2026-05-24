@@ -1,7 +1,10 @@
-import { queryClient } from '@/lib/convex/client';
+import { queryClient, readStoredConvexAuthTokens } from '@/lib/convex/client';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
-import { prefetchDirectWarmupQueries } from '@/lib/convex/data/warmup/prefetch-direct';
+import {
+  prefetchAuthWarmupQueries,
+  prefetchDirectWarmupQueries
+} from '@/lib/convex/data/warmup/prefetch-direct';
 import type { WarmupPrefetchResult } from '@/lib/convex/data/warmup/prefetch-query-specs';
 import type { AnyRouter } from '@tanstack/react-router';
 import { resetDashboardRouteWarmup } from '@/utils/core/loaders/dashboard-route-data';
@@ -12,9 +15,9 @@ import {
   scheduleIdle,
   schedulePausedRouteWarmup
 } from '@/utils/core/loaders/route-warmup-idle';
-import { isAdminRouteMatch, isAppRouteMatch } from '@/utils/core/route-match';
+import { isAdminRouteMatch, isAppRouteMatch, isAuthRouteMatch } from '@/utils/core/route-match';
 
-type RouteCacheWarmupScope = 'app' | 'admin';
+type RouteCacheWarmupScope = 'app' | 'admin' | 'auth';
 
 const ACTIVE_CLINIC_WAIT_MS = 15_000;
 const ACTIVE_CLINIC_POLL_MS = 200;
@@ -87,6 +90,10 @@ function getRouteCacheWarmupScope(
     return 'app';
   }
 
+  if (router.state.matches.some((match) => isAuthRouteMatch(match.routeId))) {
+    return 'auth';
+  }
+
   return null;
 }
 
@@ -108,6 +115,21 @@ async function runRouteCacheWarmupAttempt(
   scope: RouteCacheWarmupScope,
   runId: number
 ): Promise<WarmupPrefetchResult | null> {
+  if (scope === 'auth') {
+    if (!readStoredConvexAuthTokens()) {
+      warnRouteCacheWarmup('skipped: auth session not available');
+
+      return null;
+    }
+
+    const result = await prefetchAuthWarmupQueries();
+    if (runId !== warmupRunId) {
+      return null;
+    }
+
+    return result;
+  }
+
   if (scope === 'app') {
     const hasActiveClinic = await waitForActiveClinic();
     if (!hasActiveClinic) {

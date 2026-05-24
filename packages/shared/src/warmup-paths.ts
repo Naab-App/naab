@@ -20,12 +20,16 @@ export const APP_WARMUP_PATHS = [
   '/profile'
 ] as const;
 
+export const AUTH_WARMUP_PATHS = ['/select-clinic'] as const;
+
 export const ADMIN_WARMUP_PATHS = ['/users'] as const;
 
 export type AppWarmupPath = (typeof APP_WARMUP_PATHS)[number];
+export type AuthWarmupPath = (typeof AUTH_WARMUP_PATHS)[number];
 export type AdminWarmupPath = (typeof ADMIN_WARMUP_PATHS)[number];
 
 const APP_WARMUP_PATH_SET = new Set<string>(APP_WARMUP_PATHS);
+const AUTH_WARMUP_PATH_SET = new Set<string>(AUTH_WARMUP_PATHS);
 const ADMIN_WARMUP_PATH_SET = new Set<string>(ADMIN_WARMUP_PATHS);
 
 export function normalizeWarmupPathname(pathname: string): string {
@@ -36,6 +40,10 @@ export function normalizeWarmupPathname(pathname: string): string {
 
 export function isAppWarmupPath(path: string): path is AppWarmupPath {
   return APP_WARMUP_PATH_SET.has(path);
+}
+
+export function isAuthWarmupPath(path: string): path is AuthWarmupPath {
+  return AUTH_WARMUP_PATH_SET.has(path);
 }
 
 export function isAdminWarmupPath(path: string): path is AdminWarmupPath {

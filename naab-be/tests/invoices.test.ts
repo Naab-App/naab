@@ -392,7 +392,22 @@ describe('invoices — create', () => {
     expect(invoice.treatments[0]).toMatchObject({
       id: fx.treatmentId,
       treatmentName: 'Filling',
-      effectivePrice: '275'
+      effectivePrice: '275',
+      quantity: 2,
+      scope: 'tooth',
+      toothNumbers: [11, 12],
+      placements: [
+        {
+          scope: 'tooth',
+          toothNumber: 11,
+          toothNumbers: [11]
+        },
+        {
+          scope: 'tooth',
+          toothNumber: 12,
+          toothNumbers: [12]
+        }
+      ]
     });
   });
 

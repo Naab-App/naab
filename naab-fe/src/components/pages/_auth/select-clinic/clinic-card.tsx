@@ -43,14 +43,14 @@ export function ClinicCard(props: ClinicCardProps) {
           <div className="flex min-w-0 items-center gap-x-2 overflow-hidden">
             <TruncateText
               as="p"
-              className="w-fit min-w-0 max-w-64 text-start text-sm font-medium text-text-primary"
+              className="text-sm font-medium text-text-primary"
             >
               {props.name}
             </TruncateText>
           </div>
           <TruncateText
             as="p"
-            className="w-fit min-w-0 max-w-64 text-start text-xs text-text-secondary"
+            className="text-xs text-text-secondary"
           >
             {props.role
               ? t('selectClinic.invitations.roleLabel', {

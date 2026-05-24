@@ -29,6 +29,7 @@ import {
   parseISO,
   startOfDay,
   startOfMonth,
+  startOfWeek,
   subDays,
   subMonths
 } from 'date-fns';
@@ -213,10 +214,32 @@ export function navigateDate(
 
 export function getRangeStartDate(
   date: Date,
-  _rangeDays: RangeDays,
-  _weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 0
+  rangeDays: RangeDays,
+  weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 0
 ) {
-  return startOfDay(date);
+  if (rangeDays === 1) {
+    return startOfDay(date);
+  }
+
+  return startOfWeek(date, { weekStartsOn });
+}
+
+export function snapRawMinutes(deltaY: number, pixelsPerHour: number): number {
+  const rawMinutes = (deltaY / pixelsPerHour) * 60;
+
+  return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+}
+
+export function readDragPayload(active: {
+  data: { current?: Record<string, unknown> };
+}) {
+  const data = active.data.current;
+
+  return {
+    calendarEvent: data?.event as CalendarEvent | undefined,
+    type: data?.type as 'move' | 'resize' | 'resize-top' | undefined,
+    getHeight: data?.getHeight as (() => number) | undefined
+  };
 }
 
 function getRangeEndDate(rangeStart: Date, rangeDays: RangeDays) {

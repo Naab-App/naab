@@ -35,8 +35,14 @@ const visitCardChipClass =
 const visitCardTallChipClass =
   'flex min-h-0 items-center border-0 bg-visit-card-chip-fill px-2 py-3 shadow-none rounded-xl';
 
+const visitCardCompactChipClass =
+  'flex h-[42px] min-h-0 items-center border-0 bg-visit-card-chip-fill px-2 shadow-none rounded-xl';
+
 const visitCardChipStaticContentClass =
   'pointer-events-none min-w-0 w-full gap-1 text-start text-sm leading-4 text-text-primary';
+
+const visitCardCompactChipContentClass =
+  'pointer-events-none min-w-0 w-full gap-1 text-start text-[15px] leading-4 text-text-primary';
 
 const visitCardChipStaticClass = cn(
   visitCardChipClass,
@@ -167,7 +173,7 @@ export function SidebarGhostAction(props: SidebarGhostActionProps) {
         props.onClick?.(event);
       }}
     >
-      <TruncateText className="min-w-0 text-start">{props.label}</TruncateText>
+      <TruncateText>{props.label}</TruncateText>
     </Button>
   );
 }
@@ -227,18 +233,19 @@ interface SidebarSummaryChipProps {
   count: number;
   label: string;
   isTall?: boolean;
+  isCompact?: boolean;
 }
 
 function SidebarSummaryChip(props: SidebarSummaryChipProps) {
   const Icon = props.icon;
+  const chipClass = props.isCompact
+    ? cn(visitCardCompactChipClass, visitCardCompactChipContentClass)
+    : props.isTall
+      ? cn(visitCardTallChipClass, visitCardChipStaticContentClass)
+      : visitCardChipStaticClass;
 
   return (
-    <div
-      className={cn(
-        props.isTall ? visitCardTallChipClass : visitCardChipStaticClass,
-        props.isTall && visitCardChipStaticContentClass
-      )}
-    >
+    <div className={chipClass}>
       <Icon
         size={16}
         weight="duotone"
@@ -264,9 +271,13 @@ function SidebarVisitCardSection(props: { children: React.ReactNode }) {
 
 function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
   const isSingleBranchMode = props.branches.length === 1;
-  const showDentistPicker = props.sidebarVisitCard.showDentistPicker;
+  const isSingleDentistMode = props.dentists.length <= 1;
+  const showDentistPicker =
+    props.sidebarVisitCard.showDentistPicker && !isSingleDentistMode;
   const showTwoPickerRow = !isSingleBranchMode && showDentistPicker;
-  const useTallSummaryChips = !showDentistPicker;
+  const isTopRowHidden = isSingleBranchMode && !showDentistPicker;
+  const useTallSummaryChips = !showDentistPicker && !isTopRowHidden;
+  const useCompactSummaryChips = isTopRowHidden;
 
   return (
     <div className="grid grid-cols-2 gap-1">
@@ -320,12 +331,14 @@ function SidebarVisitCardSummary(props: SidebarVisitCardSummaryProps) {
         count={props.sidebarVisitCard.treatmentCount}
         label={props.t('teethDiagram.treatmentsChipLabel')}
         isTall={useTallSummaryChips}
+        isCompact={useCompactSummaryChips}
       />
       <SidebarSummaryChip
         icon={FirstAidKitIcon}
         count={props.sidebarVisitCard.stockItemCount}
         label={props.t('teethDiagram.equipmentChipLabel')}
         isTall={useTallSummaryChips}
+        isCompact={useCompactSummaryChips}
       />
     </div>
   );

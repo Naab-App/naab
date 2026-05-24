@@ -53,7 +53,7 @@ export function TimeZoneSelector(props: TimeZoneSelectorProps) {
           variant="ghost"
           className="h-full min-h-0 w-full min-w-0 rounded-none p-0 text-sm font-medium text-text-secondary"
         >
-          <TruncateText className="min-w-0 text-inherit">
+          <TruncateText className="text-inherit">
             {timeZoneSelector.triggerLabel}
           </TruncateText>
         </Button>

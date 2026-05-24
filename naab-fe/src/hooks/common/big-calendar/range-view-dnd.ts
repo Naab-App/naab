@@ -4,10 +4,11 @@ import type { RangeViewDndPropsHook } from '@/@types/common/components/big-calen
 import { useDndMonitor } from '@dnd-kit/core';
 import { addDays, addMinutes, differenceInMinutes, parseISO } from 'date-fns';
 import {
-  MINUTES_PER_SNAP,
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
-  calculateSnappedResizeTopMinutes
+  calculateSnappedResizeTopMinutes,
+  readDragPayload,
+  snapRawMinutes
 } from '@/utils/common/big-calendar';
 import { eventSpansMultipleDays } from '@/utils/common/big-calendar-segments';
 import {
@@ -31,7 +32,6 @@ export function useRangeViewDnd(props: RangeViewDndPropsHook) {
   >(null);
   const snappedDeltaMinutesRef = useRef(0);
   const dayOffsetRef = useRef(0);
-  const hasDragConflictRef = useRef(false);
   const columnWidthRef = useRef(0);
   const isDraggingRef = useRef(false);
 
@@ -51,9 +51,7 @@ export function useRangeViewDnd(props: RangeViewDndPropsHook) {
       targetDayOffset: number
     ): number => {
       if (!event) {
-        const rawMinutes = (deltaY / pixelsPerHour) * 60;
-
-        return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+        return snapRawMinutes(deltaY, pixelsPerHour);
       }
 
       const startDate = parseISO(event.startDate);
@@ -111,9 +109,7 @@ export function useRangeViewDnd(props: RangeViewDndPropsHook) {
   const calculateResizeMinutes = useCallback(
     (deltaY: number, event: CalendarEvent | null): number => {
       if (!event) {
-        const rawMinutes = (deltaY / pixelsPerHour) * 60;
-
-        return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+        return snapRawMinutes(deltaY, pixelsPerHour);
       }
 
       const startDate = parseISO(event.startDate);
@@ -153,9 +149,7 @@ export function useRangeViewDnd(props: RangeViewDndPropsHook) {
   const calculateResizeTopMinutes = useCallback(
     (deltaY: number, event: CalendarEvent | null): number => {
       if (!event) {
-        const rawMinutes = (deltaY / pixelsPerHour) * 60;
-
-        return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
+        return snapRawMinutes(deltaY, pixelsPerHour);
       }
 
       const startDate = parseISO(event.startDate);
@@ -209,14 +203,7 @@ export function useRangeViewDnd(props: RangeViewDndPropsHook) {
 
   useDndMonitor({
     onDragStart(event) {
-      const calendarEvent = event.active.data.current?.event as
-        | CalendarEvent
-        | undefined;
-      const type = event.active.data.current?.type as
-        | 'move'
-        | 'resize'
-        | 'resize-top'
-        | undefined;
+      const { calendarEvent, type } = readDragPayload(event.active);
 
       if (calendarEvent && type) {
         isDraggingRef.current = true;
@@ -225,7 +212,6 @@ export function useRangeViewDnd(props: RangeViewDndPropsHook) {
           setActiveEvent(calendarEvent);
           snappedDeltaMinutesRef.current = 0;
           dayOffsetRef.current = 0;
-          hasDragConflictRef.current = false;
           if (gridRef.current) {
             columnWidthRef.current = gridRef.current.offsetWidth / rangeDays;
           }
@@ -239,14 +225,7 @@ export function useRangeViewDnd(props: RangeViewDndPropsHook) {
       }
     },
     onDragMove(event) {
-      const calendarEvent = event.active.data.current?.event as
-        | CalendarEvent
-        | undefined;
-      const type = event.active.data.current?.type as
-        | 'move'
-        | 'resize'
-        | 'resize-top'
-        | undefined;
+      const { calendarEvent, type } = readDragPayload(event.active);
 
       if (type === 'move' && calendarEvent) {
         const newDayOffset = calculateDayOffset(event.delta.x);
@@ -255,7 +234,6 @@ export function useRangeViewDnd(props: RangeViewDndPropsHook) {
           calendarEvent,
           newDayOffset
         );
-        hasDragConflictRef.current = false;
         snappedDeltaMinutesRef.current = snapped;
         dayOffsetRef.current = newDayOffset;
       } else if (type === 'resize' && calendarEvent) {
@@ -272,7 +250,6 @@ export function useRangeViewDnd(props: RangeViewDndPropsHook) {
       setDragType(null);
       snappedDeltaMinutesRef.current = 0;
       dayOffsetRef.current = 0;
-      hasDragConflictRef.current = false;
       setResizingEventId(null);
       setResizeDeltaMinutes(0);
       setResizingTopEventId(null);
@@ -284,7 +261,6 @@ export function useRangeViewDnd(props: RangeViewDndPropsHook) {
       setDragType(null);
       snappedDeltaMinutesRef.current = 0;
       dayOffsetRef.current = 0;
-      hasDragConflictRef.current = false;
       setResizingEventId(null);
       setResizeDeltaMinutes(0);
       setResizingTopEventId(null);
@@ -297,7 +273,6 @@ export function useRangeViewDnd(props: RangeViewDndPropsHook) {
     dragType,
     snappedDeltaMinutesRef,
     dayOffsetRef,
-    hasDragConflictRef,
     isDraggingRef,
     resizingEventId,
     resizeDeltaMinutes,

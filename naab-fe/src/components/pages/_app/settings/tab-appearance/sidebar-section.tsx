@@ -51,7 +51,7 @@ export function SidebarSection(props: SidebarSectionProps) {
           {SIDEBAR_OPTIONS.map((option) => (
             <TabsTab key={option.value} value={option.value}>
               <option.Icon className="size-4" weight="duotone" />
-              <TruncateText className="min-w-0 text-inherit">
+              <TruncateText className="text-inherit">
                 {t(option.labelKey)}
               </TruncateText>
             </TabsTab>

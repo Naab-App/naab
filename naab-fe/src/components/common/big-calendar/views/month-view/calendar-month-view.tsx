@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import type { CalendarEventWithPosition } from '@/@types/common/big-calendar';
 import { addDays, format, startOfWeek } from 'date-fns';
 import { ar, enUS } from 'date-fns/locale';
@@ -17,6 +17,7 @@ import {
 } from '@/utils/common/time-zone';
 
 const EMPTY_CELL_EVENTS: CalendarEventWithPosition[] = [];
+const EMPTY_EVENTS_BY_CELL_KEY = new Map<string, CalendarEventWithPosition[]>();
 
 function CalendarMonthViewInner() {
   const { i18n } = useTranslation();
@@ -61,6 +62,14 @@ function CalendarMonthViewInner() {
 
     return result;
   }, [cells, calendar.filteredEvents, selectedTimeZone]);
+
+  const [hasFirstPainted, setHasFirstPainted] = useState(false);
+  useEffect(() => {
+    setHasFirstPainted(true);
+  }, []);
+  const eventsByCellKeyForGrid = hasFirstPainted
+    ? eventsByCellKey
+    : EMPTY_EVENTS_BY_CELL_KEY;
 
   const navigateToDay = useCallback(
     (date: Date) => {
@@ -109,7 +118,9 @@ function CalendarMonthViewInner() {
               <DayCell
                 key={cell.date.toISOString()}
                 cell={cell}
-                events={eventsByCellKey.get(cellKey) ?? EMPTY_CELL_EVENTS}
+                events={
+                  eventsByCellKeyForGrid.get(cellKey) ?? EMPTY_CELL_EVENTS
+                }
                 isFirstColumn={index % 7 === 0}
                 todayKey={todayKey}
                 onNavigateToDay={navigateToDay}

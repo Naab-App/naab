@@ -23,6 +23,7 @@ import {
   getDashboardTodayVisitsParams,
   getSalesStatsQueryParams,
   getVisitRangeForSearch,
+  NOTIFICATIONS_WARMUP_LIMIT,
   resolveStockBranchScope,
 } from "./defaults";
 import type { AppWarmupPath } from "./paths";
@@ -299,6 +300,26 @@ async function collectReservationsWarmupEntries(
     WARMUP_QUERY_REF.branchesListPage,
     api.branches.listPage,
     getReservationsBranchesListParams(),
+  );
+}
+
+export async function collectGlobalAppWarmupEntries(
+  runner: WarmupQueryRunner,
+  entries: WarmupEntry[],
+): Promise<void> {
+  await runWarmupQuery(
+    runner,
+    entries,
+    WARMUP_QUERY_REF.notificationsListMine,
+    api.notifications.listMine,
+    { limit: NOTIFICATIONS_WARMUP_LIMIT },
+  );
+  await runWarmupQuery(
+    runner,
+    entries,
+    WARMUP_QUERY_REF.notificationsUnreadCount,
+    api.notifications.getUnreadCount,
+    {},
   );
 }
 

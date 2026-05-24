@@ -24,7 +24,7 @@ export function RoleDescriptionNote(props: RoleDescriptionNoteProps) {
       />
       <TruncateText
         as="p"
-        className="min-w-0 flex-1 text-sm text-primary leading-relaxed"
+        className="flex-1 text-sm text-primary leading-relaxed"
       >
         {description}
       </TruncateText>

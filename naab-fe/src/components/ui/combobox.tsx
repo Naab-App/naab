@@ -462,7 +462,7 @@ function Combobox<T>(props: ComboboxProps<T>) {
       disabled={context.disabled}
       className={COMBOBOX_TRIGGER_CLASS_NAME}
     >
-      <TruncateText className="min-w-0 flex-1 text-start">
+      <TruncateText className="flex-1">
         {context.selectedLabel ?? context.placeholder ?? ''}
       </TruncateText>
       <CaretDownIcon
@@ -632,7 +632,7 @@ function Combobox<T>(props: ComboboxProps<T>) {
                       })
                     ) : (
                       <>
-                        <TruncateText className="min-w-0 flex-1 text-start text-inherit">
+                        <TruncateText className="flex-1 text-inherit">
                           {entry.label}
                         </TruncateText>
                         {selected ? (

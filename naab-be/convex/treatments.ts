@@ -24,6 +24,7 @@ import {
 import { AppError, ERROR_CODES } from "./lib/errors";
 import { PERMISSIONS } from "./lib/rbac/constants";
 import { sortOrderValidator as listSortOrderValidator } from "./lib/validators";
+import { treatmentScopeValidator } from "./lib/clinical";
 import { loadMemberContext } from "./model/authz/memberContext";
 import { now } from "./model/clinical/common";
 import { requireTreatment } from "./model/clinical/records";
@@ -35,6 +36,9 @@ import {
 
 import {
   DEFAULT_TREATMENT_COLOR,
+  DEFAULT_TREATMENT_SCOPE,
+  TREATMENT_SCOPES,
+  type TreatmentScope,
 } from "@naab/shared/clinical";
 import { HEX_COLOR_REGEX } from "@naab/shared/validation";
 
@@ -50,6 +54,7 @@ type TreatmentSortBy =
   | "isActive"
   | "price"
   | "color"
+  | "scope"
   | "sortOrder"
   | "createdAt"
   | "updatedAt";
@@ -108,6 +113,18 @@ function normalizeSortOrder(value?: number | null): number {
   return normalized;
 }
 
+function normalizeScope(value?: string | null): TreatmentScope {
+  if (value === undefined || value === null) {
+    return DEFAULT_TREATMENT_SCOPE;
+  }
+
+  if (!TREATMENT_SCOPES.includes(value as TreatmentScope)) {
+    throw new AppError(ERROR_CODES.TREATMENT_SCOPE_INVALID);
+  }
+
+  return value as TreatmentScope;
+}
+
 function buildTreatmentSearchText(treatment: {
   name: string;
   code?: string;
@@ -124,6 +141,7 @@ function toTreatmentDto(treatment: Doc<"treatments">) {
     code: treatment.code ?? null,
     description: treatment.description ?? null,
     color: treatment.color ?? DEFAULT_TREATMENT_COLOR,
+    scope: treatment.scope ?? DEFAULT_TREATMENT_SCOPE,
     price: String(treatment.price),
     sortOrder: treatment.sortOrder ?? 0,
     isActive: treatment.deletedAt === undefined ? treatment.isActive : false,
@@ -138,6 +156,7 @@ function toTreatmentSummaryDto(treatment: Doc<"treatments">) {
     name: treatment.name,
     code: treatment.code ?? null,
     color: treatment.color ?? DEFAULT_TREATMENT_COLOR,
+    scope: treatment.scope ?? DEFAULT_TREATMENT_SCOPE,
     price: String(treatment.price),
     isActive: treatment.deletedAt === undefined ? treatment.isActive : false,
     sortOrder: treatment.sortOrder ?? 0,
@@ -164,6 +183,7 @@ const listSortByValidator = v.union(
   v.literal("isActive"),
   v.literal("price"),
   v.literal("color"),
+  v.literal("scope"),
   v.literal("sortOrder"),
   v.literal("createdAt"),
   v.literal("updatedAt"),
@@ -204,6 +224,8 @@ function compareTreatments(
         : Number(b.price) - Number(a.price);
     case "color":
       return compareStrings(a.color ?? "", b.color ?? "", sortOrder);
+    case "scope":
+      return compareStrings(a.scope, b.scope, sortOrder);
     case "sortOrder":
       return sortOrder === "asc"
         ? a.sortOrder - b.sortOrder
@@ -242,6 +264,8 @@ function matchesTreatmentRule(
       );
     case "isActive":
       return matchesBooleanRule(treatment.isActive, rule.operator, rule.value);
+    case "scope":
+      return matchesStringRule(treatment.scope, rule.operator, rule.value);
     case "price":
       return matchesNumberRule(
         Number(treatment.price),
@@ -533,6 +557,7 @@ export const create = authedMutation({
     description: v.optional(v.union(v.string(), v.null())),
     price: v.number(),
     color: v.optional(v.union(v.string(), v.null())),
+    scope: v.optional(treatmentScopeValidator),
     sortOrder: v.optional(v.number()),
     isActive: v.optional(v.boolean()),
   },
@@ -545,6 +570,7 @@ export const create = authedMutation({
     const description = normalizeOptionalString(args.description);
     const price = normalizePrice(args.price);
     const color = normalizeColor(args.color);
+    const scope = normalizeScope(args.scope);
     const sortOrder = normalizeSortOrder(args.sortOrder);
 
     await assertTreatmentNameAvailable(ctx, access.clinicId, name);
@@ -557,6 +583,7 @@ export const create = authedMutation({
       description,
       price,
       color,
+      scope,
       sortOrder,
       isActive: args.isActive ?? true,
       searchText: buildTreatmentSearchText({ name, code, description }),
@@ -586,6 +613,7 @@ export const update = authedMutation({
     description: v.optional(v.union(v.string(), v.null())),
     price: v.optional(v.number()),
     color: v.optional(v.union(v.string(), v.null())),
+    scope: v.optional(treatmentScopeValidator),
     sortOrder: v.optional(v.number()),
     isActive: v.optional(v.boolean()),
   },
@@ -618,6 +646,9 @@ export const update = authedMutation({
       args.sortOrder !== undefined
         ? normalizeSortOrder(args.sortOrder)
         : (treatment.sortOrder ?? 0);
+    const currentScope = treatment.scope ?? DEFAULT_TREATMENT_SCOPE;
+    const requestedScope =
+      args.scope !== undefined ? normalizeScope(args.scope) : currentScope;
 
     if (name !== treatment.name) {
       await assertTreatmentNameAvailable(
@@ -643,6 +674,7 @@ export const update = authedMutation({
       description,
       price,
       color,
+      scope: requestedScope,
       sortOrder,
       isActive: args.isActive ?? treatment.isActive,
       searchText: buildTreatmentSearchText({ name, code, description }),

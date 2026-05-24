@@ -32,4 +32,8 @@ export const WARMUP_QUERY_REF = {
   subscriptionsPlans: "subscriptions:getPlans",
   adminUsersList: "adminUsers:list",
   savedFiltersList: "savedFilters:list",
+  clinicsListForSelection: "clinics:listForSelection",
+  clinicsGetActive: "clinics:getActive",
+  notificationsListMine: "notifications:listMine",
+  notificationsUnreadCount: "notifications:getUnreadCount",
 } as const;

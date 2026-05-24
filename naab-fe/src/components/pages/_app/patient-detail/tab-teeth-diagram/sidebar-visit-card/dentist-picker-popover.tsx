@@ -79,7 +79,7 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
           )}
           <TruncateText
             as="p"
-            className="min-w-0 flex-1 w-fit max-w-fit text-start text-sm leading-4 font-medium text-text-primary"
+            className="flex-1 text-sm leading-4 font-medium text-text-primary"
           >
             {props.currentDentist?.user.name ??
               props.visit.dentistName ??
@@ -95,7 +95,7 @@ export function DentistPickerPopover(props: DentistPickerPopoverProps) {
             color={dentist.color}
             size="sm"
           />
-          <TruncateText className="w-fit min-w-0 max-w-full text-start text-sm font-medium text-text-primary">
+          <TruncateText className="text-sm font-medium text-text-primary">
             {dentist.user.name}
           </TruncateText>
           {ctx.selected && (

@@ -74,7 +74,7 @@ export function SidebarTreatmentPlanCard(props: SidebarTreatmentPlanCardProps) {
       <div className="relative flex w-full items-center gap-1 px-4 pt-4 pb-3 overflow-hidden">
         <TruncateText
           as="span"
-          className="pointer-events-none min-w-0 flex-1 text-start text-base font-medium leading-6 text-text-primary"
+          className="pointer-events-none flex-1 text-base font-medium leading-6 text-text-primary"
         >
           {props.title}
         </TruncateText>

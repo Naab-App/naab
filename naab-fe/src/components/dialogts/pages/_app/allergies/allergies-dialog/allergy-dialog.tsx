@@ -94,7 +94,10 @@ export function AllergyDialog(props: AllergyDialogProps) {
             name="dangerLevel"
             render={({ field }) => (
               <FormItem>
-                <FormLabel required>
+                <FormLabel
+                  required
+                  hint={t('allergies.addAllergyDialog.dangerLevelHint')}
+                >
                   {t('allergies.addAllergyDialog.dangerLevelLabel')}
                 </FormLabel>
                 <FormControl>

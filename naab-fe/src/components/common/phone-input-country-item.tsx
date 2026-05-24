@@ -38,7 +38,7 @@ export function PhoneInputCountryItem(props: PhoneInputCountryItemProps) {
         />
       </div>
       <div className="flex flex-1 items-center gap-2 overflow-hidden">
-        <TruncateText className="text-start text-sm text-inherit">
+        <TruncateText className="text-sm text-inherit">
           {props.label}
         </TruncateText>
         <span className="shrink-0 text-sm text-inherit" dir="ltr">

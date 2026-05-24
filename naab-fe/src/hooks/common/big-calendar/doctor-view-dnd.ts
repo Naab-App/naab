@@ -3,10 +3,11 @@ import type { CalendarEvent } from '@/@types/common/big-calendar';
 import { useDndMonitor } from '@dnd-kit/core';
 import { parseISO } from 'date-fns';
 import {
-  MINUTES_PER_SNAP,
   calculateSnappedMoveMinutes,
   calculateSnappedResizeMinutes,
-  calculateSnappedResizeTopMinutes
+  calculateSnappedResizeTopMinutes,
+  readDragPayload,
+  snapRawMinutes
 } from '@/utils/common/big-calendar';
 
 interface DoctorViewDndPropsHook {
@@ -15,6 +16,7 @@ interface DoctorViewDndPropsHook {
   viewportElement: HTMLElement | null;
   columnWidth: number;
   doctors: { id: string }[];
+  isDraggingRef: React.RefObject<boolean>;
   onEventDoctorChange?: (
     event: CalendarEvent,
     newDoctorId: string,
@@ -50,26 +52,6 @@ function getActivatorClientX(activatorEvent: Event): number | undefined {
   return (activatorEvent as TouchEvent).touches[0]?.clientX;
 }
 
-function snapMinutesWithoutEvent(
-  deltaY: number,
-  pixelsPerHour: number
-): number {
-  const rawMinutes = (deltaY / pixelsPerHour) * 60;
-
-  return Math.round(rawMinutes / MINUTES_PER_SNAP) * MINUTES_PER_SNAP;
-}
-
-function readDragPayload(active: {
-  data: { current?: Record<string, unknown> };
-}) {
-  const data = active.data.current;
-
-  return {
-    calendarEvent: data?.event as CalendarEvent | undefined,
-    type: data?.type as DoctorDragType | undefined
-  };
-}
-
 export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
   const [activeEvent, setActiveEvent] = useState<CalendarEvent | null>(null);
   const [dragType, setDragType] = useState<DoctorDragType | null>(null);
@@ -84,10 +66,8 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
   const [resizeTopDeltaMinutes, setResizeTopDeltaMinutes] = useState(0);
 
   const snappedDeltaMinutesRef = useRef(0);
-  const hasDragConflictRef = useRef(false);
   const dragOverDoctorIdRef = useRef<string | null>(null);
   const lastPointerXRef = useRef<number | null>(null);
-  const isDraggingRef = useRef(false);
   const canTransfer = !!props.onEventDoctorChange;
 
   const getRelativeX = useCallback(
@@ -138,7 +118,7 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
 
   const calculateResizeMinutesFn = useCallback(
     (deltaY: number, event: CalendarEvent | null) => {
-      if (!event) return snapMinutesWithoutEvent(deltaY, props.pixelsPerHour);
+      if (!event) return snapRawMinutes(deltaY, props.pixelsPerHour);
 
       return calculateSnappedResizeMinutes(
         deltaY,
@@ -152,7 +132,7 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
 
   const calculateResizeTopMinutesFn = useCallback(
     (deltaY: number, event: CalendarEvent | null) => {
-      if (!event) return snapMinutesWithoutEvent(deltaY, props.pixelsPerHour);
+      if (!event) return snapRawMinutes(deltaY, props.pixelsPerHour);
 
       return calculateSnappedResizeTopMinutes(
         deltaY,
@@ -166,12 +146,11 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
 
   const clearDragState = () => {
     lastPointerXRef.current = null;
-    isDraggingRef.current = false;
+    props.isDraggingRef.current = false;
     setActiveEvent(null);
     setDragType(null);
     setMovePreview(EMPTY_MOVE_PREVIEW);
     snappedDeltaMinutesRef.current = 0;
-    hasDragConflictRef.current = false;
     dragOverDoctorIdRef.current = null;
     setResizingEventId(null);
     setResizeDeltaMinutes(0);
@@ -215,7 +194,7 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
       const { calendarEvent, type } = readDragPayload(event.active);
       if (!calendarEvent || !type) return;
 
-      isDraggingRef.current = true;
+      props.isDraggingRef.current = true;
       setDragType(type);
 
       if (type === 'move') {
@@ -239,7 +218,6 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
           pointerRatioWithinColumn: initialLocation.pointerRatioWithinColumn
         });
         snappedDeltaMinutesRef.current = 0;
-        hasDragConflictRef.current = false;
         dragOverDoctorIdRef.current = dragOverDoctorId;
 
         return;
@@ -271,7 +249,6 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
             updateMovePointerHover(clientX + event.delta.x, calendarEvent);
           }
         }
-        hasDragConflictRef.current = false;
         snappedDeltaMinutesRef.current = snapped;
         setMovePreviewIfChanged(
           snapped,
@@ -376,8 +353,6 @@ export function useDoctorViewDnd(props: DoctorViewDndPropsHook) {
     resizingTopEventId,
     resizeTopDeltaMinutes,
     snappedDeltaMinutesRef,
-    hasDragConflictRef,
-    dragOverDoctorIdRef,
-    isDraggingRef
+    dragOverDoctorIdRef
   };
 }

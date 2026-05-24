@@ -166,6 +166,27 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
     queueMicrotask(hidePreview);
   }, [deactivateDrag, hidePreview]);
 
+  const finishDragSelection = useCallback(
+    (endMinute: number, onComplete?: () => void) => {
+      const d = dragRef.current;
+      if (d.didDrag) {
+        d.suppressClick = true;
+        const from = Math.min(d.startMinute, endMinute);
+        const to = Math.max(d.startMinute, endMinute);
+        if (to - from >= MINUTES_PER_SNAP) {
+          propsRef.current.onRangeSelect(from, to);
+          finishRangeSelectDrag();
+          onComplete?.();
+
+          return;
+        }
+      }
+      clearDrag();
+      onComplete?.();
+    },
+    [clearDrag, finishRangeSelectDrag]
+  );
+
   const cancelDrag = useCallback(() => {
     if (!dragRef.current.active) {
       clearTouchGesture();
@@ -314,20 +335,7 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
         return;
       }
 
-      const endMinute = getMinuteFromY(touch.clientY);
-      const d = dragRef.current;
-      if (d.didDrag) {
-        d.suppressClick = true;
-        const from = Math.min(d.startMinute, endMinute);
-        const to = Math.max(d.startMinute, endMinute);
-        if (to - from >= MINUTES_PER_SNAP) {
-          propsRef.current.onRangeSelect(from, to);
-          finishRangeSelectDrag();
-
-          return;
-        }
-      }
-      clearDrag();
+      finishDragSelection(getMinuteFromY(touch.clientY), clearTouchGesture);
     };
 
     window.addEventListener('touchmove', onTouchMove, { passive: false });
@@ -339,9 +347,10 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
       window.removeEventListener('touchcancel', finishTouch);
     };
   }, [
+    cancelDrag,
     clearDrag,
     clearTouchGesture,
-    finishRangeSelectDrag,
+    finishDragSelection,
     getMinuteFromY,
     maybeHapticOnSnapChange,
     updatePreview
@@ -363,19 +372,7 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
     const onUp = (event: MouseEvent) => {
       const d = dragRef.current;
       if (!d.active) return;
-      const endMinute = getMinuteFromY(event.clientY);
-      if (d.didDrag) {
-        d.suppressClick = true;
-        const from = Math.min(d.startMinute, endMinute);
-        const to = Math.max(d.startMinute, endMinute);
-        if (to - from >= MINUTES_PER_SNAP) {
-          propsRef.current.onRangeSelect(from, to);
-          finishRangeSelectDrag();
-
-          return;
-        }
-      }
-      clearDrag();
+      finishDragSelection(getMinuteFromY(event.clientY));
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -396,7 +393,7 @@ export function useDragToCreate(props: DragToCreatePropsHook) {
   }, [
     cancelDrag,
     clearDrag,
-    finishRangeSelectDrag,
+    finishDragSelection,
     getMinuteFromY,
     updatePreview
   ]);

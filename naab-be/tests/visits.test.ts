@@ -4,12 +4,18 @@ import type { Id } from '../convex/_generated/dataModel';
 import { ERROR_CODES } from '../convex/lib/errors';
 import { PERMISSIONS } from '../convex/lib/rbac/constants';
 import {
+  ADULT_TOOTH_NUMBERS,
+  getJawForTooth,
+  getJawTeeth
+} from '@naab/shared/clinical';
+import {
   bootstrapClinic,
   createAuthedUser,
   expectRejectedWithCode,
   getSystemRoleId,
   makeTest
 } from './helpers';
+import { getBranchPublicId } from '../convex/model/branches';
 
 type T = ReturnType<typeof makeTest>;
 type Owner = Awaited<ReturnType<typeof bootstrapClinic>>['owner'];
@@ -83,6 +89,44 @@ async function createVisit(fx: ClinicalFixture) {
     dentistId: fx.ownerDentistId,
     branchId: fx.branchId
   });
+}
+
+async function createScopedTreatment(
+  fx: ClinicalFixture,
+  options: {
+    name: string;
+    price: number;
+    scope: 'tooth' | 'jaw' | 'full_mouth';
+  }
+) {
+  return fx.owner.authed.mutation(api.treatments.create, {
+    clinicId: fx.clinicId,
+    name: options.name,
+    price: options.price,
+    scope: options.scope
+  });
+}
+
+async function findSeededTreatment(
+  fx: ClinicalFixture,
+  name: string
+): Promise<Id<'treatments'>> {
+  const treatment = await fx.t.run(async (ctx) => {
+    const rows = await ctx.db
+      .query('treatments')
+      .withIndex('by_clinic', (q) => q.eq('clinicId', fx.clinicId))
+      .collect();
+
+    return rows.find(
+      (row) => row.name === name && row.deletedAt === undefined
+    );
+  });
+
+  if (!treatment) {
+    throw new Error(`Missing seeded treatment "${name}"`);
+  }
+
+  return treatment._id;
 }
 
 async function insertScheduledVisit(
@@ -366,6 +410,34 @@ describe('visits — archived dentists', () => {
 });
 
 describe('visits — tooth treatments', () => {
+  test('addToothTreatment persists default tooth scope fields for legacy callers', async () => {
+    const fx = await buildClinical(120);
+    const { visitId } = await createVisit(fx);
+    const response = await fx.owner.authed.mutation(api.visits.addToothTreatment, {
+      clinicId: fx.clinicId,
+      visitId,
+      treatmentId: fx.treatmentId,
+      toothNumber: 11
+    });
+    const line = await fx.t.run(async (ctx) =>
+      ctx.db
+        .query('visitToothTreatments')
+        .withIndex('by_visit', (q) => q.eq('visitId', visitId))
+        .unique()
+    );
+
+    expect(response.visit.toothTreatments[0]).toMatchObject({
+      toothNumber: 11,
+      toothNumbers: [11],
+      scope: 'tooth'
+    });
+    expect(line).toMatchObject({
+      toothNumber: 11,
+      toothNumbers: [11],
+      scope: 'tooth'
+    });
+  });
+
   test('addToothTreatment recomputes the visit total to the sum of effective prices', async () => {
     const fx = await buildClinical(120);
     const { visitId } = await createVisit(fx);
@@ -403,6 +475,264 @@ describe('visits — tooth treatments', () => {
       fx.owner.authed.mutation(api.visits.addToothTreatment, body),
       ERROR_CODES.TOOTH_TREATMENT_DUPLICATE
     );
+  });
+
+  test('addToothTreatment persists jaw scope as one row and bills once', async () => {
+    const fx = await buildClinical(250);
+    const { visitId } = await createVisit(fx);
+    const { treatmentId } = await createScopedTreatment(fx, {
+      name: 'Upper jaw cleaning',
+      price: 250,
+      scope: 'jaw'
+    });
+    const upperTeeth = getJawTeeth('adult', getJawForTooth(11, 'adult'));
+    const response = await fx.owner.authed.mutation(api.visits.addToothTreatment, {
+      clinicId: fx.clinicId,
+      visitId,
+      treatmentId,
+      toothNumber: 11,
+      toothNumbers: upperTeeth,
+      scope: 'jaw'
+    });
+    const visit = await fx.t.run((ctx) => ctx.db.get(visitId));
+
+    expect(response.visit.toothTreatments[0]).toMatchObject({
+      toothNumber: upperTeeth[0],
+      toothNumbers: upperTeeth,
+      scope: 'jaw',
+      effectivePrice: 250
+    });
+    expect(visit?.totalPrice).toBe(250);
+  });
+
+  test('addToothTreatment persists full-mouth scope as one row and bills once', async () => {
+    const fx = await buildClinical(400);
+    const { visitId } = await createVisit(fx);
+    const { treatmentId } = await createScopedTreatment(fx, {
+      name: 'Full mouth treatment',
+      price: 400,
+      scope: 'full_mouth'
+    });
+    const response = await fx.owner.authed.mutation(api.visits.addToothTreatment, {
+      clinicId: fx.clinicId,
+      visitId,
+      treatmentId,
+      toothNumber: 11,
+      toothNumbers: [...ADULT_TOOTH_NUMBERS],
+      scope: 'full_mouth'
+    });
+    const visit = await fx.t.run((ctx) => ctx.db.get(visitId));
+
+    expect(response.visit.toothTreatments[0]).toMatchObject({
+      toothNumber: 11,
+      toothNumbers: [...ADULT_TOOTH_NUMBERS],
+      scope: 'full_mouth',
+      effectivePrice: 400
+    });
+    expect(visit?.totalPrice).toBe(400);
+  });
+
+  test('addToothTreatment rejects duplicate scoped placements by tooth set', async () => {
+    const fx = await buildClinical(180);
+    const { visitId } = await createVisit(fx);
+    const { treatmentId } = await createScopedTreatment(fx, {
+      name: 'Upper jaw treatment',
+      price: 180,
+      scope: 'jaw'
+    });
+    const upperTeeth = getJawTeeth('adult', 'upper');
+    const body = {
+      clinicId: fx.clinicId,
+      visitId,
+      treatmentId,
+      toothNumber: 11,
+      toothNumbers: upperTeeth,
+      scope: 'jaw' as const
+    };
+
+    await fx.owner.authed.mutation(api.visits.addToothTreatment, body);
+    await expectRejectedWithCode(
+      fx.owner.authed.mutation(api.visits.addToothTreatment, {
+        ...body,
+        toothNumber: 21
+      }),
+      ERROR_CODES.TOOTH_TREATMENT_DUPLICATE
+    );
+  });
+
+  test('addToothTreatment allows the same jaw treatment on upper and lower jaws', async () => {
+    const fx = await buildClinical(150);
+    const { visitId } = await createVisit(fx);
+    const { treatmentId } = await createScopedTreatment(fx, {
+      name: 'Per-jaw treatment',
+      price: 150,
+      scope: 'jaw'
+    });
+
+    await fx.owner.authed.mutation(api.visits.addToothTreatment, {
+      clinicId: fx.clinicId,
+      visitId,
+      treatmentId,
+      toothNumber: 11
+    });
+    const response = await fx.owner.authed.mutation(api.visits.addToothTreatment, {
+      clinicId: fx.clinicId,
+      visitId,
+      treatmentId,
+      toothNumber: 31
+    });
+    const visit = await fx.t.run((ctx) => ctx.db.get(visitId));
+
+    expect(response.visit.toothTreatments).toHaveLength(2);
+    expect(visit?.totalPrice).toBe(300);
+  });
+
+  test('addToothTreatment rejects jaw scope with a single tooth payload', async () => {
+    const fx = await buildClinical();
+    const { visitId } = await createVisit(fx);
+    const { treatmentId } = await createScopedTreatment(fx, {
+      name: 'Jaw only',
+      price: 100,
+      scope: 'jaw'
+    });
+
+    await expectRejectedWithCode(
+      fx.owner.authed.mutation(api.visits.addToothTreatment, {
+        clinicId: fx.clinicId,
+        visitId,
+        treatmentId,
+        toothNumber: 11,
+        toothNumbers: [11],
+        scope: 'jaw'
+      }),
+      ERROR_CODES.TREATMENT_SCOPE_INVALID
+    );
+  });
+
+  test('addToothTreatment rejects scope that does not match the catalog treatment', async () => {
+    const fx = await buildClinical();
+    const { visitId } = await createVisit(fx);
+    const { treatmentId } = await createScopedTreatment(fx, {
+      name: 'Tooth scoped',
+      price: 100,
+      scope: 'tooth'
+    });
+
+    await expectRejectedWithCode(
+      fx.owner.authed.mutation(api.visits.addToothTreatment, {
+        clinicId: fx.clinicId,
+        visitId,
+        treatmentId,
+        toothNumber: 11,
+        scope: 'jaw'
+      }),
+      ERROR_CODES.TREATMENT_SCOPE_INVALID
+    );
+  });
+
+  test('seeded tooth-scoped default treatment places on one tooth and bills once', async () => {
+    const fx = await buildClinical();
+    const { visitId } = await createVisit(fx);
+    const treatmentId = await findSeededTreatment(fx, 'حشوة عادية');
+    const response = await fx.owner.authed.mutation(api.visits.addToothTreatment, {
+      clinicId: fx.clinicId,
+      visitId,
+      treatmentId,
+      toothNumber: 11
+    });
+    const visit = await fx.t.run((ctx) => ctx.db.get(visitId));
+
+    expect(response.visit.toothTreatments[0]).toMatchObject({
+      toothNumber: 11,
+      toothNumbers: [11],
+      scope: 'tooth',
+      effectivePrice: 60
+    });
+    expect(visit?.totalPrice).toBe(60);
+  });
+
+  test('seeded full-mouth default treatment expands to all adult teeth from anchor tooth', async () => {
+    const fx = await buildClinical();
+    const { visitId } = await createVisit(fx);
+    const treatmentId = await findSeededTreatment(fx, 'تنظيف اسنان');
+    const response = await fx.owner.authed.mutation(api.visits.addToothTreatment, {
+      clinicId: fx.clinicId,
+      visitId,
+      treatmentId,
+      toothNumber: 11
+    });
+    const visit = await fx.t.run((ctx) => ctx.db.get(visitId));
+
+    expect(response.visit.toothTreatments[0]).toMatchObject({
+      toothNumber: 11,
+      toothNumbers: [...ADULT_TOOTH_NUMBERS],
+      scope: 'full_mouth',
+      effectivePrice: 50
+    });
+    expect(visit?.totalPrice).toBe(50);
+  });
+
+  test('seeded full-mouth default treatment rejects single-tooth placement scope', async () => {
+    const fx = await buildClinical();
+    const { visitId } = await createVisit(fx);
+    const treatmentId = await findSeededTreatment(fx, 'تركيب تقويم');
+
+    await expectRejectedWithCode(
+      fx.owner.authed.mutation(api.visits.addToothTreatment, {
+        clinicId: fx.clinicId,
+        visitId,
+        treatmentId,
+        toothNumber: 11,
+        toothNumbers: [11],
+        scope: 'tooth'
+      }),
+      ERROR_CODES.TREATMENT_SCOPE_INVALID
+    );
+  });
+
+  test('seeded tooth-scoped default treatment rejects jaw placement scope', async () => {
+    const fx = await buildClinical();
+    const { visitId } = await createVisit(fx);
+    const treatmentId = await findSeededTreatment(fx, 'خلع ضرس');
+
+    await expectRejectedWithCode(
+      fx.owner.authed.mutation(api.visits.addToothTreatment, {
+        clinicId: fx.clinicId,
+        visitId,
+        treatmentId,
+        toothNumber: 36,
+        scope: 'jaw'
+      }),
+      ERROR_CODES.TREATMENT_SCOPE_INVALID
+    );
+  });
+
+  test('jaw scope works in a clinic bootstrapped with default catalog', async () => {
+    const fx = await buildClinical();
+    const { visitId } = await createVisit(fx);
+    const { treatmentId } = await createScopedTreatment(fx, {
+      name: 'Upper jaw prophylaxis',
+      price: 180,
+      scope: 'jaw'
+    });
+    const upperTeeth = getJawTeeth('adult', 'upper');
+    const response = await fx.owner.authed.mutation(api.visits.addToothTreatment, {
+      clinicId: fx.clinicId,
+      visitId,
+      treatmentId,
+      toothNumber: 11,
+      toothNumbers: upperTeeth,
+      scope: 'jaw'
+    });
+    const visit = await fx.t.run((ctx) => ctx.db.get(visitId));
+
+    expect(response.visit.toothTreatments[0]).toMatchObject({
+      toothNumber: upperTeeth[0],
+      toothNumbers: upperTeeth,
+      scope: 'jaw',
+      effectivePrice: 180
+    });
+    expect(visit?.totalPrice).toBe(180);
   });
 
   test('updateToothTreatment with priceOverride=null clears the override and resets effective price', async () => {
@@ -540,6 +870,48 @@ describe('visits — tooth treatments', () => {
     expect(visit?.totalPrice).toBe(70);
   });
 
+  test('batchSync returns scoped addTreatments on changed visits', async () => {
+    const fx = await buildClinical(220);
+    const createdVisits = await Promise.all(
+      Array.from({ length: 2 }, () => createVisit(fx))
+    );
+    const targetVisitId = createdVisits[1]!.visitId;
+    const { treatmentId } = await createScopedTreatment(fx, {
+      name: 'Batch jaw treatment',
+      price: 220,
+      scope: 'jaw'
+    });
+    const upperTeeth = getJawTeeth('adult', 'upper');
+    const response = await fx.owner.authed.mutation(api.visits.batchSync, {
+      clinicId: fx.clinicId,
+      patientId: fx.patientId,
+      operations: {
+        addTreatments: [
+          {
+            visitId: targetVisitId,
+            body: {
+              treatmentId,
+              toothNumber: 11,
+              toothNumbers: upperTeeth,
+              scope: 'jaw'
+            }
+          }
+        ]
+      },
+      syncInvoices: true
+    });
+
+    expect(response.changedVisits.map((visit) => visit.id)).toEqual([
+      targetVisitId
+    ]);
+    expect(response.changedVisits[0]?.toothTreatments[0]).toMatchObject({
+      toothNumber: upperTeeth[0],
+      toothNumbers: upperTeeth,
+      scope: 'jaw',
+      effectivePrice: 220
+    });
+  });
+
   test('batchSync returns only changed visits instead of the full patient visit list', async () => {
     const fx = await buildClinical(120);
     const createdVisits = await Promise.all(
@@ -566,6 +938,104 @@ describe('visits — tooth treatments', () => {
     expect(response.changedVisits[0]?.toothTreatments).toHaveLength(1);
     expect(response.removedVisitIds).toEqual([]);
     expect('data' in response).toBe(false);
+  });
+
+  test('batchSync creates a visit and adds multiple treatments via placeholder visit id', async () => {
+    const fx = await buildClinical(120);
+    const branchId = await fx.t.run(async (ctx) => {
+      const branch = await ctx.db.get(fx.branchId);
+      if (!branch) {
+        throw new Error('branch missing');
+      }
+
+      return getBranchPublicId(branch);
+    });
+    const tempClientId = 'temp-create-and-add';
+    const scheduledAt = new Date().toISOString();
+    const response = await fx.owner.authed.mutation(api.visits.batchSync, {
+      clinicId: fx.clinicId,
+      patientId: fx.patientId,
+      operations: {
+        createVisits: [
+          {
+            patientId: fx.patientId,
+            dentistId: fx.ownerDentistId,
+            branchId,
+            scheduledAt,
+            clientTempId: tempClientId
+          }
+        ],
+        addTreatments: [
+          {
+            visitId: '__temp_0__',
+            body: { treatmentId: fx.treatmentId, toothNumber: 11 }
+          },
+          {
+            visitId: '__temp_0__',
+            body: { treatmentId: fx.treatmentId, toothNumber: 12 }
+          }
+        ]
+      },
+      syncInvoices: true
+    });
+
+    expect(response.createdVisitIds).toHaveLength(1);
+    expect(response.createdVisitIdsByClientTempId?.[tempClientId]).toBeDefined();
+    expect(response.changedVisits[0]?.toothTreatments).toHaveLength(2);
+  });
+
+  test('batchSync creates a visit and adds scoped jaw treatment via placeholder visit id', async () => {
+    const fx = await buildClinical(220);
+    const { treatmentId } = await createScopedTreatment(fx, {
+      name: 'Batch jaw create',
+      price: 220,
+      scope: 'jaw'
+    });
+    const upperTeeth = getJawTeeth('adult', 'upper');
+    const branchId = await fx.t.run(async (ctx) => {
+      const branch = await ctx.db.get(fx.branchId);
+      if (!branch) {
+        throw new Error('branch missing');
+      }
+
+      return getBranchPublicId(branch);
+    });
+    const response = await fx.owner.authed.mutation(api.visits.batchSync, {
+      clinicId: fx.clinicId,
+      patientId: fx.patientId,
+      operations: {
+        createVisits: [
+          {
+            patientId: fx.patientId,
+            dentistId: fx.ownerDentistId,
+            branchId,
+            clientTempId: 'temp-jaw-create'
+          }
+        ],
+        addTreatments: [
+          {
+            visitId: '__temp_0__',
+            body: {
+              treatmentId,
+              toothNumber: 11,
+              toothNumbers: upperTeeth,
+              scope: 'jaw'
+            }
+          },
+          {
+            visitId: '__temp_0__',
+            body: { treatmentId: fx.treatmentId, toothNumber: 21 }
+          }
+        ]
+      },
+      syncInvoices: true
+    });
+
+    expect(response.changedVisits[0]?.toothTreatments).toHaveLength(2);
+    expect(response.changedVisits[0]?.toothTreatments[0]).toMatchObject({
+      scope: 'jaw',
+      toothNumbers: upperTeeth
+    });
   });
 });
 

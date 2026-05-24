@@ -49,14 +49,14 @@ function StepsDialogTitle(props: {
   if (props.presentation === 'drawer') {
     return (
       <DrawerTitle data-slot="steps-dialog-title" className={className}>
-        <TruncateText className="min-w-0">{props.children}</TruncateText>
+        <TruncateText>{props.children}</TruncateText>
       </DrawerTitle>
     );
   }
 
   return (
     <DialogPrimitive.Title data-slot="steps-dialog-title" className={className}>
-      <TruncateText className="min-w-0">{props.children}</TruncateText>
+      <TruncateText>{props.children}</TruncateText>
     </DialogPrimitive.Title>
   );
 }
@@ -90,6 +90,9 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
   const unregisterStepConfig = context?.unregisterStepConfig;
   const presentation = context?.presentation ?? 'dialog';
   const open = context?.open ?? false;
+  const activeStep = context?.activeStep ?? 0;
+  const isActiveStep = stepIndex === activeStep;
+  const isStepTransitioning = context?.isStepTransitioning ?? false;
   const isFirstStep = context?.isFirstStep ?? true;
   const goPrevious = context?.goPrevious;
   const goNext = context?.goNext;
@@ -111,21 +114,25 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
   }, [goPrevious, props.onBack]);
 
   const handleNext = React.useCallback(async () => {
+    if (isStepTransitioning) {
+      return;
+    }
+
     const result = props.onNext?.();
     const shouldAdvance = result instanceof Promise ? await result : result;
     if (shouldAdvance === false) {
       return;
     }
     goNext?.();
-  }, [goNext, props.onNext]);
+  }, [goNext, isStepTransitioning, props.onNext]);
 
   const isNextDisabled = React.useCallback(
-    () => !props.onNext || nextDisabled || isLoading,
-    [isLoading, nextDisabled, props.onNext]
+    () => !props.onNext || nextDisabled || isLoading || isStepTransitioning,
+    [isLoading, isStepTransitioning, nextDisabled, props.onNext]
   );
 
   useDialogSubmit({
-    open,
+    open: open && isActiveStep,
     onSubmit: handleNext,
     isDisabled: isNextDisabled
   });
@@ -196,7 +203,7 @@ export function StepsDialogStep(props: StepsDialogStepProps) {
           variant="primary"
           size="xl"
           className="flex-1 text-base font-medium"
-          disabled={nextDisabled || isLoading}
+          disabled={nextDisabled || isLoading || isStepTransitioning}
           onClick={handleNext}
         >
           {nextLabel}

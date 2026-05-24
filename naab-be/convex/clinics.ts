@@ -19,6 +19,7 @@ import {
   DEFAULT_STARTER_TRIAL_PLAN,
 } from "./lib/subscriptions";
 import { ensureRbacSeeded } from "./model/authz/rbacSeed";
+import { seedDefaultClinicCatalog } from "./model/clinicDefaults";
 import { insertDefaultMainBranch } from "./model/branches";
 import { grantClinicPlanTrialIfAvailable } from "./model/subscriptions";
 import {
@@ -138,6 +139,11 @@ export const create = authedMutation({
     await insertDefaultMainBranch(ctx, {
       clinicId,
       clinicName: args.name,
+      timestamp: now,
+    });
+
+    await seedDefaultClinicCatalog(ctx, {
+      clinicId,
       timestamp: now,
     });
 

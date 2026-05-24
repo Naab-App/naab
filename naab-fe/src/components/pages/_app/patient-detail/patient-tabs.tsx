@@ -121,13 +121,21 @@ function PatientTabsComponent(props: PatientTabsProps) {
       }
     >
       {shouldShowTabSelector && (
-        <Tabs
-          tabs={tabs}
-          activeTab={props.patientDetail.activeTab}
-          onTabChange={handleTabChange}
-          showAllTab={false}
-          noNegativeMargin={isTeethDiagram}
-        />
+        <div
+          className={
+            isTeethDiagram
+              ? 'relative z-20 shrink-0 bg-background'
+              : 'relative z-20 -mx-4 shrink-0 bg-background'
+          }
+        >
+          <Tabs
+            tabs={tabs}
+            activeTab={props.patientDetail.activeTab}
+            onTabChange={handleTabChange}
+            showAllTab={false}
+            noNegativeMargin
+          />
+        </div>
       )}
       <div className="flex flex-col flex-1 min-h-0">
         {tabContentByValue[props.patientDetail.activeTab] ??

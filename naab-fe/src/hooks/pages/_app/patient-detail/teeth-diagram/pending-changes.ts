@@ -2,13 +2,19 @@ import type {
   AddToothTreatmentRequest,
   BatchSyncRequest,
   CreateVisitRequest,
+  TreatmentScope,
   UpdateVisitRequest,
   VisitResponse
 } from '@/lib/convex/data/visits';
+import {
+  getToothSetKey,
+  normalizeToothNumbers
+} from '@/utils/common/treatment-scope';
 import { parseNumeric } from '@/utils/common/currency';
 
 interface PendingVisitCreate {
   tempId: string;
+  queuedAtIso: string;
   data: CreateVisitRequest;
 }
 
@@ -19,6 +25,7 @@ interface PendingVisitUpdate {
 
 export interface PendingTreatmentAdd {
   tempId: string;
+  queuedAtIso: string;
   visitId: string;
   body: AddToothTreatmentRequest;
   treatmentSnapshot?: {
@@ -26,6 +33,7 @@ export interface PendingTreatmentAdd {
     color: string;
     code?: string | null;
     price: string;
+    scope?: TreatmentScope;
   };
 }
 
@@ -36,6 +44,7 @@ interface PendingTreatmentUpdate {
 
 export interface PendingStockItemAdd {
   tempId: string;
+  queuedAtIso: string;
   visitId: string;
   stockItemId: string;
   stockItemName: string;
@@ -256,6 +265,220 @@ function remapVisitId(
   createdVisitIdsByTempId: ReadonlyMap<string, string>
 ): string {
   return createdVisitIdsByTempId.get(visitId) ?? visitId;
+}
+
+export function resolveBatchSyncVisitId(
+  visitId: string,
+  createVisits: PendingChanges['createVisits'],
+  tempIdMap: ReadonlyMap<string, string>
+): string | null {
+  if (!visitId.startsWith('temp-')) {
+    return visitId;
+  }
+
+  const mappedRealId = tempIdMap.get(visitId);
+  if (mappedRealId) {
+    return mappedRealId;
+  }
+
+  const createIndex = createVisits.findIndex(
+    (createVisit) => createVisit.tempId === visitId
+  );
+  if (createIndex >= 0) {
+    return `__temp_${createIndex}__`;
+  }
+
+  return null;
+}
+
+function hasBatchSyncOperations(operations: BatchSyncOperations): boolean {
+  return (
+    (operations.createVisits?.length ?? 0) > 0 ||
+    (operations.updateVisits?.length ?? 0) > 0 ||
+    (operations.deleteVisitIds?.length ?? 0) > 0 ||
+    (operations.addTreatments?.length ?? 0) > 0 ||
+    (operations.removeTreatmentIds?.length ?? 0) > 0 ||
+    (operations.updateTreatments?.length ?? 0) > 0 ||
+    (operations.addStockItems?.length ?? 0) > 0 ||
+    (operations.removeStockItemIds?.length ?? 0) > 0 ||
+    (operations.updateStockItems?.length ?? 0) > 0
+  );
+}
+
+function toBatchSyncCreateVisitPayload(
+  createVisit: PendingChanges['createVisits'][number]
+): NonNullable<BatchSyncOperations['createVisits']>[number] {
+  const data = createVisit.data;
+
+  return {
+    patientId: data.patientId,
+    dentistId: data.dentistId,
+    branchId: data.branchId,
+    ...(data.treatmentPlanId !== undefined
+      ? { treatmentPlanId: data.treatmentPlanId }
+      : {}),
+    ...(data.title !== undefined ? { title: data.title } : {}),
+    ...(data.notes !== undefined ? { notes: data.notes } : {}),
+    ...(data.treatmentPriceOverrides !== undefined
+      ? { treatmentPriceOverrides: data.treatmentPriceOverrides }
+      : {}),
+    ...(data.scheduledAt !== undefined ? { scheduledAt: data.scheduledAt } : {}),
+    ...(data.endTime !== undefined ? { endTime: data.endTime } : {}),
+    ...(data.dentition !== undefined ? { dentition: data.dentition } : {}),
+    clientTempId: createVisit.tempId
+  };
+}
+
+export function buildCreateOnlyPendingSnapshot(
+  pendingChanges: PendingChanges
+): PendingChanges {
+  return {
+    createVisits: pendingChanges.createVisits,
+    updateVisits: pendingChanges.updateVisits,
+    deleteVisitIds: pendingChanges.deleteVisitIds,
+    removeTreatmentIds: pendingChanges.removeTreatmentIds,
+    updateTreatments: pendingChanges.updateTreatments,
+    removeStockItemIds: pendingChanges.removeStockItemIds,
+    updateStockItems: pendingChanges.updateStockItems,
+    addTreatments: [],
+    addStockItems: []
+  };
+}
+
+export function pendingChangesReferencePendingCreates(
+  pendingChanges: PendingChanges
+): boolean {
+  if (pendingChanges.createVisits.length === 0) {
+    return false;
+  }
+
+  const pendingCreateIds = new Set(
+    pendingChanges.createVisits.map((createVisit) => createVisit.tempId)
+  );
+
+  return (
+    pendingChanges.addTreatments.some((treatment) =>
+      pendingCreateIds.has(treatment.visitId)
+    ) ||
+    pendingChanges.addStockItems.some((stockItem) =>
+      pendingCreateIds.has(stockItem.visitId)
+    )
+  );
+}
+
+export function extractCreatedVisitIdsByTempId(
+  snapshot: PendingChanges,
+  result: {
+    createdVisitIds?: string[];
+    createdVisitIdsByClientTempId?: Record<string, string>;
+  }
+): Map<string, string> {
+  const createdVisitIdsByTempId = new Map<string, string>();
+  const createdVisitIds = result.createdVisitIds ?? [];
+  const createdVisitIdsByClientTempId = result.createdVisitIdsByClientTempId ?? {};
+
+  snapshot.createVisits.forEach((pendingVisit, index) => {
+    const realId =
+      createdVisitIdsByClientTempId[pendingVisit.tempId] ??
+      createdVisitIds[index];
+    if (realId) {
+      createdVisitIdsByTempId.set(pendingVisit.tempId, realId);
+    }
+  });
+
+  return createdVisitIdsByTempId;
+}
+
+export function buildBatchSyncOperations(
+  pendingChanges: PendingChanges,
+  tempIdMap: ReadonlyMap<string, string>
+): BatchSyncOperations | null {
+  const seenSyncTreatmentKeys = new Set<string>();
+  const addTreatments = pendingChanges.addTreatments.flatMap((treatment) => {
+    const key = `${treatment.visitId}:${getToothSetKey(
+      normalizeToothNumbers(
+        treatment.body.toothNumber,
+        treatment.body.toothNumbers
+      )
+    )}:${treatment.body.treatmentId}`;
+    if (seenSyncTreatmentKeys.has(key)) {
+      return [];
+    }
+
+    seenSyncTreatmentKeys.add(key);
+
+    const visitId = resolveBatchSyncVisitId(
+      treatment.visitId,
+      pendingChanges.createVisits,
+      tempIdMap
+    );
+    if (!visitId) {
+      return [];
+    }
+
+    return [{ visitId, body: treatment.body }];
+  });
+
+  const addStockItems = pendingChanges.addStockItems.flatMap((stockItem) => {
+    const visitId = resolveBatchSyncVisitId(
+      stockItem.visitId,
+      pendingChanges.createVisits,
+      tempIdMap
+    );
+    if (!visitId) {
+      return [];
+    }
+
+    return [
+      {
+        visitId,
+        stockItemId: stockItem.stockItemId,
+        quantity: stockItem.quantity
+      }
+    ];
+  });
+
+  const operations: BatchSyncOperations = {
+    createVisits: pendingChanges.createVisits.map(toBatchSyncCreateVisitPayload),
+    updateVisits: pendingChanges.updateVisits.flatMap((updateVisit) => {
+      const visitId = resolveBatchSyncVisitId(
+        updateVisit.visitId,
+        pendingChanges.createVisits,
+        tempIdMap
+      );
+      if (!visitId || visitId.startsWith('__temp_')) {
+        return [];
+      }
+
+      return [
+        {
+          visitId,
+          body: updateVisit.data as UpdateVisitRequest
+        }
+      ];
+    }),
+    deleteVisitIds: pendingChanges.deleteVisitIds.flatMap((visitId) => {
+      const resolvedVisitId = resolveBatchSyncVisitId(
+        visitId,
+        pendingChanges.createVisits,
+        tempIdMap
+      );
+
+      return resolvedVisitId && !resolvedVisitId.startsWith('__temp_')
+        ? [resolvedVisitId]
+        : [];
+    }),
+    addTreatments,
+    removeTreatmentIds: pendingChanges.removeTreatmentIds.filter(
+      (treatmentId) => !treatmentId.startsWith('temp-')
+    ),
+    updateTreatments: pendingChanges.updateTreatments,
+    addStockItems,
+    removeStockItemIds: pendingChanges.removeStockItemIds,
+    updateStockItems: pendingChanges.updateStockItems
+  };
+
+  return hasBatchSyncOperations(operations) ? operations : null;
 }
 
 function remapPendingChangesVisitIds(

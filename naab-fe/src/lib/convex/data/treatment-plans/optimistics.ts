@@ -28,7 +28,10 @@ import {
   replaceOptimisticVisitInCache,
   syncVisitResponseToCache
 } from '@/lib/convex/data/visits/optimistics';
-import type { VisitResponse } from '@/lib/convex/data/visits/types';
+import type {
+  VisitListResponse,
+  VisitResponse
+} from '@/lib/convex/data/visits/types';
 import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import {
   type OptimisticCacheRollback,
@@ -79,13 +82,148 @@ interface OptimisticTreatmentPlanUpdateSnapshot {
   rollback: () => void;
 }
 
+type TreatmentPlanVisitSummary = TreatmentPlanListItem['visits'][number];
+
+export function toTreatmentPlanVisitSummary(
+  visit: VisitResponse
+): TreatmentPlanVisitSummary {
+  return {
+    id: visit.id,
+    dentistId: visit.dentistId,
+    branchId: visit.branchId,
+    branchName: null,
+    title: visit.title,
+    status: visit.status,
+    scheduledAt: visit.scheduledAt ?? undefined,
+    startTime: visit.scheduledAt,
+    endTime: visit.endTime,
+    totalPrice: String(visit.totalPrice),
+    dentistName: visit.dentistName,
+    isDentistArchived: visit.isDentistArchived,
+    commissionRate: null,
+    notes: visit.notes,
+    createdAt: visit.createdAt,
+    updatedAt: visit.updatedAt
+  };
+}
+
+function collectCachedVisitsForTreatmentPlan(
+  queryClient: QueryClient,
+  treatmentPlanId: string
+): VisitResponse[] {
+  const byId = new Map<string, VisitResponse>();
+
+  const queries = queryClient.getQueryCache().findAll({
+    predicate: (query) =>
+      query.queryKey[0] === 'convexQuery' &&
+      (query.queryKey[1] === VISIT_LIST_QUERY_NAME ||
+        query.queryKey[1] === VISIT_DETAIL_QUERY_NAME)
+  });
+
+  for (const query of queries) {
+    if (query.queryKey[1] === VISIT_LIST_QUERY_NAME) {
+      const list = queryClient.getQueryData<VisitListResponse>(query.queryKey);
+      for (const visit of list?.data ?? []) {
+        if (visit.treatmentPlanId === treatmentPlanId) {
+          byId.set(visit.id, visit);
+        }
+      }
+      continue;
+    }
+
+    const visit = queryClient.getQueryData<VisitResponse>(query.queryKey);
+    if (visit?.treatmentPlanId === treatmentPlanId) {
+      byId.set(visit.id, visit);
+    }
+  }
+
+  const plan = getCachedTreatmentPlan(queryClient, treatmentPlanId);
+  for (const summary of plan?.visits ?? []) {
+    if (byId.has(summary.id)) {
+      continue;
+    }
+    const cachedVisit = getVisitFromCache(queryClient, summary.id);
+    if (cachedVisit?.treatmentPlanId === treatmentPlanId) {
+      byId.set(cachedVisit.id, cachedVisit);
+    }
+  }
+
+  return Array.from(byId.values());
+}
+
+export function syncTreatmentPlanVisitsFromCache(
+  queryClient: QueryClient,
+  treatmentPlanId: string
+): void {
+  const cachedPlan = getCachedTreatmentPlan(queryClient, treatmentPlanId);
+  if (!cachedPlan) {
+    return;
+  }
+
+  const visitSummaries = collectCachedVisitsForTreatmentPlan(
+    queryClient,
+    treatmentPlanId
+  ).map(toTreatmentPlanVisitSummary);
+
+  const nextPlan: TreatmentPlanListItem = {
+    ...cachedPlan,
+    visits: visitSummaries,
+    updatedAt: new Date().toISOString()
+  };
+
+  syncTreatmentPlanListItemToCache(queryClient, nextPlan);
+}
+
+export function removeVisitFromTreatmentPlanCache(
+  queryClient: QueryClient,
+  treatmentPlanId: string,
+  visitId: string
+): void {
+  const cachedPlan = getCachedTreatmentPlan(queryClient, treatmentPlanId);
+  if (!cachedPlan) {
+    return;
+  }
+
+  if (!cachedPlan.visits.some((item) => item.id === visitId)) {
+    return;
+  }
+
+  const nextPlan: TreatmentPlanListItem = {
+    ...cachedPlan,
+    visits: cachedPlan.visits.filter((item) => item.id !== visitId),
+    updatedAt: new Date().toISOString()
+  };
+
+  syncTreatmentPlanListItemToCache(queryClient, nextPlan);
+}
+
+export function syncTreatmentPlansForVisit(
+  queryClient: QueryClient,
+  visit: VisitResponse
+): void {
+  if (!visit.treatmentPlanId) {
+    return;
+  }
+
+  syncTreatmentPlanVisitsFromCache(queryClient, visit.treatmentPlanId);
+}
+
 function applyTreatmentPlanPatch(
   current: TreatmentPlanListItem,
   body: UpdateTreatmentPlanRequest
 ): TreatmentPlanListItem {
+  const nextVisits =
+    body.dentistId !== undefined
+      ? current.visits.map((visit) => ({
+          ...visit,
+          dentistId: body.dentistId ?? visit.dentistId
+        }))
+      : current.visits;
+
   return {
     ...current,
     title: body.title === undefined ? current.title : (body.title ?? ''),
+    visits: nextVisits,
     updatedAt: new Date().toISOString()
   };
 }
@@ -216,8 +354,24 @@ function buildOptimisticTreatmentPlanListItem(
   optimisticTreatmentPlanId: string,
   optimisticInvoiceId: string,
   baseVisit: VisitResponse,
-  nowIso: string
+  nowIso: string,
+  optimisticVisit: VisitResponse | null = null
 ): TreatmentPlanListItem {
+  const linkedBaseVisit: VisitResponse = {
+    ...baseVisit,
+    treatmentPlanId: optimisticTreatmentPlanId,
+    invoiceId: optimisticInvoiceId,
+    invoiceStatus: baseVisit.invoiceStatus ?? 'pending',
+    invoicePaidAmount: baseVisit.invoicePaidAmount ?? 0,
+    updatedAt: nowIso
+  };
+  const visits = optimisticVisit
+    ? [
+        toTreatmentPlanVisitSummary(linkedBaseVisit),
+        toTreatmentPlanVisitSummary(optimisticVisit)
+      ]
+    : [toTreatmentPlanVisitSummary(linkedBaseVisit)];
+
   return {
     id: optimisticTreatmentPlanId,
     patientId: body.patientId,
@@ -234,7 +388,7 @@ function buildOptimisticTreatmentPlanListItem(
       createdAt: baseVisit.createdAt,
       updatedAt: nowIso
     },
-    visits: [],
+    visits,
     createdAt: nowIso,
     updatedAt: nowIso
   };
@@ -447,7 +601,8 @@ export function applyOptimisticTreatmentPlanCreate(
     optimisticTreatmentPlanId,
     optimisticInvoiceId,
     baseVisit,
-    nowIso
+    nowIso,
+    optimisticVisit
   );
   syncTreatmentPlanListItemToCache(queryClient, optimisticPlan);
   upsertOptimisticInvoiceCachesForTreatmentPlan(queryClient, optimisticPlan);

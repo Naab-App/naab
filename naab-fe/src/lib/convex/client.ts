@@ -8,7 +8,7 @@ import {
   GC_TIME
 } from '@/lib/convex/query-timing';
 import { resolveConvexDeploymentUrl } from '@/lib/convex/resolve-deployment-url';
-import { getErrorMessage } from '@/lib/errors';
+import { getErrorCode, getErrorMessage, shouldSuppressErrorToast } from '@/lib/errors';
 import { ConvexQueryClient } from '@convex-dev/react-query';
 import {
   type Query,
@@ -211,6 +211,9 @@ function handleQueryErrorToast(
 ): void {
   const errorDisplay = query.meta?.errorDisplay ?? 'toast';
   if (errorDisplay !== 'toast') {
+    return;
+  }
+  if (shouldSuppressErrorToast(getErrorCode(error))) {
     return;
   }
   const message = getErrorMessage(error);

@@ -126,7 +126,6 @@ export function InformationItemsGrid(props: InformationItemsGridProps) {
                     as="span"
                     className={cn(
                       itemValueClassName,
-                      'w-fit max-w-fit',
                       item.isPlaceholder
                         ? 'text-text-tertiary'
                         : 'text-text-primary'

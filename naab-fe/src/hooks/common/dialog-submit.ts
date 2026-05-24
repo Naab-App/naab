@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useId, useLayoutEffect, useRef } from 'react';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
 interface DialogSubmitPropsHook {
@@ -14,7 +14,7 @@ export function useDialogSubmit(props: DialogSubmitPropsHook) {
   const id = useId();
   const priorityRef = useRef<number | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const { registerSubmit, unregisterSubmit } = useDialogsStore.getState();
 
     if (!props.open || !props.onSubmit) {

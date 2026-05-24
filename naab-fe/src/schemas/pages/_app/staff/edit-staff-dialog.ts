@@ -12,7 +12,19 @@ export function createEditStaffFormSchema(t: TFunction) {
   return z.object({
     role: z.enum(STAFF_ROLES, {
       message: t('staff.editStaffDialog.validation.roleRequired')
-    })
+    }),
+    commissionRate: z
+      .number()
+      .int({
+        message: t('common.validation.numberExceededMax')
+      })
+      .min(0, {
+        message: t('staff.editStaffDialog.validation.commissionRateMin')
+      })
+      .max(100, {
+        message: t('common.validation.numberExceededMax')
+      })
+      .nullish()
   });
 }
 

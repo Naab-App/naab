@@ -23,6 +23,7 @@ export function PaymentDetailsDialog(props: PaymentDetailsDialogProps) {
 
   return (
     <DialogWrapper
+      key={props.paymentDetailsDialog.invoice?.id ?? 'closed'}
       open={props.paymentDetailsDialog.isOpen}
       onOpenChange={(open) => {
         if (!open) {
@@ -31,8 +32,6 @@ export function PaymentDetailsDialog(props: PaymentDetailsDialogProps) {
       }}
       title={dialogTitle}
       icon={ReceiptIcon}
-      isLoading={props.paymentDetailsDialog.isLoading}
-      showContentLoadingOverlay
       hideFooter
       footer={
         <div className="flex items-center gap-3 px-6 py-5 border-t border-border-subtle">

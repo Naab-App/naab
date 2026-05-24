@@ -41,6 +41,26 @@
     "scrollUp": "التمرير للأعلى",
     "scrollDown": "التمرير للأسفل",
     "dentist": "طبيب الأسنان",
+    "treatmentPlacement": {
+      "tooth": "السن {{number}}",
+      "upperJaw": "الفك العلوي",
+      "lowerJaw": "الفك السفلي",
+      "fullMouth": "الفم بالكامل",
+      "multipleTeeth_zero": "لا أسنان",
+      "multipleTeeth_one": "سن واحد",
+      "multipleTeeth_two": "سنان",
+      "multipleTeeth_few": "{{count}} أسنان",
+      "multipleTeeth_many": "{{count}} سناً",
+      "multipleTeeth_other": "{{count}} سن",
+      "multiplePlacements_zero": "لا مواضع",
+      "multiplePlacements_one": "موضع واحد",
+      "multiplePlacements_two": "موضعان",
+      "multiplePlacements_few": "{{count}} مواضع",
+      "multiplePlacements_many": "{{count}} موضعاً",
+      "multiplePlacements_other": "{{count}} موضع",
+      "removeTreatment": "إزالة العلاج",
+      "removeFromPlacement": "إزالة من {{placement}}"
+    },
     "language": {
       "english": "الإنجليزية",
       "arabic": "العربية"
@@ -678,6 +698,7 @@
     "editDentistDialog": {
       "title": "تعديل الطبيب",
       "commissionRateLabel": "نسبة العمولة",
+      "commissionRateHint": "نسبة حصة الطبيب من الإيرادات",
       "updateSuccess": "تم تحديث الطبيب بنجاح",
       "validation": {
         "commissionRateMin": "يجب أن تكون نسبة العمولة 0% على الأقل",
@@ -752,6 +773,8 @@
       "title": "تعديل الموظف",
       "roleLabel": "الدور",
       "rolePlaceholder": "اختر الدور",
+      "commissionRateLabel": "نسبة العمولة",
+      "commissionRateHint": "نسبة حصة الطبيب من الإيرادات",
       "removeButton": "إزالة",
       "removeConfirmTitle": "إزالة الموظف",
       "removeConfirmDescription": "هل أنت متأكد من إزالة {{name}} من عيادتك؟",
@@ -768,7 +791,8 @@
         "superAdmin": "المسؤول"
       },
       "validation": {
-        "roleRequired": "يرجى اختيار دور"
+        "roleRequired": "يرجى اختيار دور",
+        "commissionRateMin": "يجب أن تكون نسبة العمولة 0% على الأقل"
       },
       "addDentistSuccess": "تمت إضافته كطبيب بنجاح",
       "dentistRoleNote": "الموظفون بدور طبيب هم دائماً أطباء"
@@ -1174,6 +1198,7 @@
       "pricePlaceholder": "أدخل السعر",
       "branchStockSimple": "مخزون الفروع",
       "lowStockThreshold": "حد المخزون المنخفض",
+      "lowStockThresholdHint": "تنبيه عند انخفاض المخزون عنه",
       "lowStockThresholdPlaceholder": "أدخل حد المخزون المنخفض",
       "quantityPlaceholder": "أدخل الكمية",
       "productImage": "صورة المنتج",
@@ -1298,6 +1323,8 @@
       "BRANCH_CODE_TAKEN": "يوجد فرع بهذا الرمز المُولّد بالفعل.",
       "ROLE_NAME_TAKEN": "يوجد دور بهذا الاسم بالفعل.",
       "TREATMENT_NAME_TAKEN": "يوجد علاج بهذا الاسم بالفعل.",
+      "TREATMENT_SCOPE_INVALID": "يرجى اختيار نطاق علاج صالح.",
+      "TREATMENT_SCOPE_LOCKED": "لا يمكن تغيير النطاق بعد استخدام هذا العلاج في زيارة.",
       "ROLE_ASSIGNED_TO_MEMBERS": "لا يمكن حذف هذا الدور لأنه لا يزال مُعيناً لبعض الأعضاء.",
       "SUBSCRIPTION_TRIAL_ALREADY_USED": "استخدم هذا الحساب الفترة التجريبية المجانية بالفعل.",
       "SUBSCRIPTION_TRIAL_NOT_ACTIVE": "هذا الحساب ليس ضمن فترة تجريبية مجانية نشطة حالياً.",
@@ -2995,10 +3022,16 @@
       "name": "الاسم",
       "price": "السعر",
       "color": "اللون",
+      "scope": "النطاق",
       "status": "الحالة",
       "code": "الرمز",
       "description": "الوصف",
       "sortOrder": "الترتيب"
+    },
+    "scope": {
+      "tooth": "سن محدد",
+      "jaw": "فك محدد",
+      "full_mouth": "كامل الفم"
     },
     "status": {
       "active": "نشط",
@@ -3031,6 +3064,9 @@
       "pricePlaceholder": "أدخل السعر",
       "colorLabel": "اللون",
       "colorPickerLabel": "اختر لون العلاج",
+      "scopeLabel": "الوضع الافتراضي",
+      "scopeHint": "النطاق الافتراضي عند إضافة هذا العلاج على مخطط الأسنان.",
+      "scopeEditHint": "العلاجات المضافة سابقاً في الزيارات تحتفظ بنطاقها الأصلي. الإضافات الجديدة فقط تستخدم هذا الافتراضي.",
       "statusLabel": "الحالة",
       "validation": {
         "nameRequired": "اسم العلاج مطلوب",
@@ -3110,6 +3146,7 @@
       "nameLabel": "الاسم",
       "namePlaceholder": "أدخل اسم الحساسية",
       "dangerLevelLabel": "مستوى الخطورة",
+      "dangerLevelHint": "يظهر في شاشة المريض",
       "descriptionLabel": "الوصف",
       "descriptionPlaceholder": "أدخل وصف الحساسية",
       "cancelButton": "إلغاء",
@@ -3167,7 +3204,12 @@
     "notAddedTreatments": "غير مُضافة",
     "searchTreatments": "البحث في العلاجات...",
     "catalogDragHint": "قم بسحب العلاج إلى السن لإضافته",
-    "placeOnTooth": "أفلت العلاج على السن",
+    "placeOnTooth": "أفلت على السن للتطبيق",
+    "placeOnJaw": "أفلت على الفك للتطبيق",
+    "placeOnFullMouth": "أفلت على أي مكان للتطبيق",
+    "scopedPlacementJaw": "فك",
+    "scopedPlacementFullMouth": "فم كامل",
+    "scopedPlacementMultipleTeeth": "{{count}} أسنان",
     "attachMedicalEquipment": "إرفاق معدات طبية",
     "noTreatmentsFound": "لا توجد علاجات",
     "noTreatmentsCriteriaTitle": "لا توجد علاجات مطابقة",

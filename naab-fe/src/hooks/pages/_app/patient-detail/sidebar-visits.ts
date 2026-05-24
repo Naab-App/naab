@@ -20,6 +20,10 @@ import { useDialogsStore } from '@/stores/dialogs/store';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { parseNumeric } from '@/utils/common/currency';
 import {
+  normalizeToothNumbers,
+  normalizeTreatmentScope
+} from '@/utils/common/treatment-scope';
+import {
   clearPatientTreatmentPlanHighlightId,
   clearPatientVisitHighlightId,
   readPatientTreatmentPlanHighlightId,
@@ -276,6 +280,13 @@ function buildInvoiceVisitSummary(visit: VisitResponse) {
   };
 }
 
+function mergeInvoiceToothNumberSets(
+  left: readonly number[],
+  right: readonly number[]
+): number[] {
+  return Array.from(new Set([...left, ...right])).sort((a, b) => a - b);
+}
+
 function buildInvoiceTreatmentRows(visits: VisitResponse[]) {
   const rows = new Map<
     string,
@@ -283,18 +294,38 @@ function buildInvoiceTreatmentRows(visits: VisitResponse[]) {
       id: string;
       treatmentName: string;
       toothNumber: number;
+      toothNumbers: number[];
+      scope: ReturnType<typeof normalizeTreatmentScope>;
       effectivePrice: number;
       quantity: number;
+      placements: Array<{
+        scope: ReturnType<typeof normalizeTreatmentScope>;
+        toothNumber: number;
+        toothNumbers: number[];
+      }>;
     }
   >();
 
   for (const visit of visits) {
     for (const treatment of visit.toothTreatments) {
       const key = treatment.treatmentId || treatment.id;
+      const placement = {
+        scope: normalizeTreatmentScope(treatment.scope),
+        toothNumber: treatment.toothNumber,
+        toothNumbers: normalizeToothNumbers(
+          treatment.toothNumber,
+          treatment.toothNumbers
+        )
+      };
       const existing = rows.get(key);
       if (existing) {
         existing.effectivePrice += parseNumeric(treatment.effectivePrice);
         existing.quantity += 1;
+        existing.placements.push(placement);
+        existing.toothNumbers = mergeInvoiceToothNumberSets(
+          existing.toothNumbers,
+          placement.toothNumbers
+        );
 
         continue;
       }
@@ -303,8 +334,11 @@ function buildInvoiceTreatmentRows(visits: VisitResponse[]) {
         id: key,
         treatmentName: treatment.treatmentName,
         toothNumber: treatment.toothNumber,
+        toothNumbers: [...placement.toothNumbers],
+        scope: placement.scope,
         effectivePrice: parseNumeric(treatment.effectivePrice),
-        quantity: 1
+        quantity: 1,
+        placements: [placement]
       });
     }
   }
@@ -682,9 +716,6 @@ export function useSidebarVisits(props: SidebarVisitsPropsHook) {
     });
   const deleteTreatmentPlanMutation =
     treatmentPlansHooks.useDeleteTreatmentPlan({
-      onSuccess: () => {
-        toast.success(t('teethDiagram.deleteTreatmentPlanDialog.success'));
-      },
       onError: (error) => {
         toast.error(getErrorMessage(error));
       }

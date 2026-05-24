@@ -19,8 +19,6 @@ export interface ColumnOverflowPropsHook {
 }
 
 export interface ColumnOverflowState {
-  columnsWithAbove: Set<string>;
-  columnsWithBelow: Set<string>;
   hasAnyAbove: boolean;
   hasAnyBelow: boolean;
 }

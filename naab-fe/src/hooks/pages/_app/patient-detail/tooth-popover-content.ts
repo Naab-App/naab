@@ -7,11 +7,16 @@ import {
   useRef,
   useState
 } from 'react';
+import type { TreatmentScope } from '@/lib/convex/data/visits';
 import {
   type FloatingSlabState,
   getFloatingSlabLayout
 } from '@/components/ui/floating-list-slab';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import {
+  normalizeToothNumbers,
+  normalizeTreatmentScope
+} from '@/utils/common/treatment-scope';
 
 export interface AddedTreatmentItem {
   id: string;
@@ -20,6 +25,8 @@ export interface AddedTreatmentItem {
   name: string;
   color: string;
   price: number;
+  scope: TreatmentScope;
+  toothNumbers: number[];
 }
 
 function parseTimestamp(value?: string | null): number {
@@ -87,7 +94,11 @@ export function useToothPopoverContent(props: ToothPopoverContentPropsHook) {
       if (visit.status === 'completed' || visit.status === 'cancelled')
         continue;
       for (const tt of visit.toothTreatments) {
-        if (tt.toothNumber === toothNumber) {
+        const toothNumbers = normalizeToothNumbers(
+          tt.toothNumber,
+          tt.toothNumbers
+        );
+        if (toothNumbers.includes(toothNumber)) {
           items.push({
             item: {
               id: tt.treatmentId,
@@ -95,7 +106,9 @@ export function useToothPopoverContent(props: ToothPopoverContentPropsHook) {
               visitId: visit.id,
               name: tt.treatmentName,
               color: tt.treatmentColor,
-              price: tt.effectivePrice
+              price: tt.effectivePrice,
+              scope: normalizeTreatmentScope(tt.scope),
+              toothNumbers
             },
             createdAt: tt.createdAt,
             updatedAt: tt.updatedAt

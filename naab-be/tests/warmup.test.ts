@@ -132,11 +132,30 @@ describe("warmup.forPaths", () => {
     });
   });
 
-  test("forAppPaths skips unknown paths", async () => {
+  test("forAppPaths warms notifications for any app path", async () => {
+    const { owner } = await bootstrapClinic(makeTest());
+    const result = await appWarmup(owner, ["/profile"]);
+    const notificationsList = entryByRef(result.entries, "notifications:listMine");
+    const unreadCount = entryByRef(
+      result.entries,
+      "notifications:getUnreadCount",
+    );
+
+    expect(result.skippedPaths).toEqual([]);
+    expect(notificationsList).toBeDefined();
+    expect(notificationsList?.args).toEqual({ limit: 20 });
+    expect(unreadCount).toBeDefined();
+    expect(unreadCount?.args).toEqual({});
+  });
+
+  test("forAppPaths skips unknown paths but still warms global queries", async () => {
     const { owner } = await bootstrapClinic(makeTest());
     const result = await appWarmup(owner, ["/not-a-real-route"]);
-    expect(result.entries).toEqual([]);
     expect(result.skippedPaths).toContain("/not-a-real-route");
+    expect(entryByRef(result.entries, "notifications:listMine")).toBeDefined();
+    expect(
+      entryByRef(result.entries, "notifications:getUnreadCount"),
+    ).toBeDefined();
   });
 
   test("forAdminPaths requires super admin for /users", async () => {
@@ -157,5 +176,25 @@ describe("warmup.forPaths", () => {
     });
     expect(adminResult.skippedPaths).toEqual([]);
     expect(entryByRef(adminResult.entries, "adminUsers:list")).toBeDefined();
+  });
+
+  test("forAuthPaths returns clinic selection cache entries for /select-clinic", async () => {
+    const { owner } = await bootstrapClinic(makeTest());
+    const result = await owner.authed.query(api.warmup.forAuthPaths, {
+      paths: ["/select-clinic"],
+    });
+    expect(result.skippedPaths).toEqual([]);
+    expect(entryByRef(result.entries, "clinics:listForSelection")).toBeDefined();
+    expect(entryByRef(result.entries, "clinics:getActive")).toBeDefined();
+  });
+
+  test("forAuthPathsAction warms clinic selection for /select-clinic", async () => {
+    const { owner } = await bootstrapClinic(makeTest());
+    const result = await owner.authed.action(api.warmup.forAuthPathsAction, {
+      paths: ["/select-clinic"],
+    });
+    expect(result.skippedPaths).toEqual([]);
+    expect(entryByRef(result.entries, "clinics:listForSelection")).toBeDefined();
+    expect(entryByRef(result.entries, "clinics:getActive")).toBeDefined();
   });
 });

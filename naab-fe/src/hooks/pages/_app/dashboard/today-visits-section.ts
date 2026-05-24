@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { CalendarEvent } from '@/@types/common/big-calendar';
-import { invoiceFunctions } from '@/lib/convex/client-functions';
 import {
   type DashboardTodayVisit,
   hooks as dashboardHooks
@@ -9,6 +8,7 @@ import type {
   InvoiceListItem,
   InvoiceStatus
 } from '@/lib/convex/data/invoices';
+import { getPaymentInvoiceFromCache } from '@/lib/convex/data/invoices/hooks';
 import { isOptimisticInvoiceId } from '@/lib/convex/data/invoices/optimistics';
 import type {
   VisitListResponse,
@@ -36,6 +36,8 @@ import {
   mapVisitCalendarColor
 } from '@/utils/common/visit-status';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
+import { fetchPaymentInvoiceForVisit } from '@/utils/pages/_app/sales/fetch-payment-invoice-for-visit';
+import { useQueryClient } from '@tanstack/react-query';
 
 type ApiVisit = VisitListResponse['data'][number];
 
@@ -212,6 +214,7 @@ export function useTodayVisitsSection() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const paymentDialog = usePaymentDialog();
+  const queryClient = useQueryClient();
   const permissions = usePermissions();
   const visitsTreatmentPlansPermissions = useVisitsTreatmentPlansPermissions();
   const allowedToFetchTodayVisits =
@@ -366,20 +369,31 @@ export function useTodayVisitsSection() {
 
   const handlePayInvoice = useCallback(
     async (visit: TodayVisit) => {
-      if (!visit.invoiceId) return;
-      if (isOptimisticInvoiceId(visit.invoiceId)) return;
+      if (!visit.invoiceId && !visit.treatmentPlanId) return;
+      if (visit.invoiceId && isOptimisticInvoiceId(visit.invoiceId)) return;
       if (visit.invoiceStatus === 'paid') {
         return;
       }
 
       try {
-        const invoice = await invoiceFunctions.getInvoice(visit.invoiceId);
+        const cachedInvoice = getPaymentInvoiceFromCache(queryClient, {
+          invoiceId: visit.invoiceId,
+          treatmentPlanId: visit.treatmentPlanId
+        });
+        const invoice =
+          cachedInvoice ??
+          (await fetchPaymentInvoiceForVisit({
+            invoiceId: visit.invoiceId,
+            treatmentPlanId: visit.treatmentPlanId
+          }));
+        if (!invoice) return;
+
         paymentDialog.openDialog(invoice as InvoiceListItem);
       } catch (error) {
         toast.error(getErrorMessage(error));
       }
     },
-    [paymentDialog]
+    [paymentDialog, queryClient]
   );
 
   const handleDeleteVisit = useCallback(

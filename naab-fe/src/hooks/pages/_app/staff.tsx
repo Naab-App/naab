@@ -180,7 +180,7 @@ export function useStaffColumns() {
                 size="md"
               />
               <div className="flex flex-col min-w-0">
-                <TruncateText className="font-medium text-text-primary w-fit">
+                <TruncateText className="font-medium text-text-primary">
                   {nameLabel}
                 </TruncateText>
                 <TruncateText className="text-sm text-text-secondary">

@@ -72,7 +72,7 @@ export function useCreateClinic() {
   const clinicsQuery = clinicHooks.useGetClinics();
   const hasSeenLoadedClinicListRef = useRef(false);
   const previousHasPendingInvitationsRef = useRef(false);
-  const hadExistingClinicsBeforeSubmitRef = useRef(false);
+  const hideSelectClinicLinkRef = useRef(false);
   const clinics = clinicsQuery.data ?? [];
   const isClinicsDataReady =
     clinicsQuery.data !== undefined && !clinicsQuery.isFetching;
@@ -87,8 +87,7 @@ export function useCreateClinic() {
     hasPendingInvitations &&
     !isNavigating &&
     !isSubmitting;
-  const isCreatingFirstClinic =
-    isSubmitting && !hadExistingClinicsBeforeSubmitRef.current;
+  const isCreatingFirstClinic = hideSelectClinicLinkRef.current;
   const canGoToSelectClinic = hasExistingClinics && !isCreatingFirstClinic;
 
   useEffect(() => {
@@ -141,7 +140,7 @@ export function useCreateClinic() {
     const generatedSlug = generateSlug(values.clinicName);
     const slug = generatedSlug || `clinic-${fallbackSlugId.replace(/:/g, '')}`;
 
-    hadExistingClinicsBeforeSubmitRef.current = hasExistingClinics;
+    hideSelectClinicLinkRef.current = !hasExistingClinics;
     setIsSubmitting(true);
     try {
       const createdClinic = await createClinic.mutateAsync({
@@ -155,6 +154,7 @@ export function useCreateClinic() {
       });
       await router.navigate({ to: '/', replace: true });
     } catch (error) {
+      hideSelectClinicLinkRef.current = false;
       setIsSubmitting(false);
       setIsNavigating(false);
       handleError(error, {

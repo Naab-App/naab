@@ -314,7 +314,7 @@ function StockItemDraftRow(props: StockItemDraftRowProps) {
   return (
     <div className="flex items-center gap-3 rounded-xl border border-border-default bg-background-base p-3 transition-colors hover:bg-background-surface">
       <ProductImage name={item.name} imageUrl={item.imageUrl} size="md" />
-      <TruncateText className="min-w-0 w-full flex-1 text-sm font-medium text-text-primary">
+      <TruncateText className="flex-1 text-sm font-medium text-text-primary">
         {item.name}
       </TruncateText>
       <QuantityStepper
@@ -416,7 +416,7 @@ function ProductPickerAction(props: {
             <ProductImage name={item.name} imageUrl={item.imageUrl} size="md" />
             <TruncateText
               as="p"
-              className="min-w-0 flex-1 text-start text-sm font-medium text-text-primary"
+              className="flex-1 text-sm font-medium text-text-primary"
             >
               {item.name}
             </TruncateText>

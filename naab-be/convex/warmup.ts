@@ -6,7 +6,7 @@ import { authedQuery, clinicQuery } from "./functions";
 import { collectAdminWarmup } from "./model/warmup/collect";
 import { userIsSuperAdminOrTemporaryBootstrap } from "./model/superAdminBootstrap";
 import { ERROR_CODES, isAppErrorWithCode } from "./lib/errors";
-import { collectAppWarmup } from "./model/warmup/collect";
+import { collectAppWarmup, collectAuthWarmup } from "./model/warmup/collect";
 import {
   warmupClientHintsValidator,
   warmupForPathsResultValidator,
@@ -21,6 +21,43 @@ export const forAppPaths = clinicQuery({
   returns: warmupForPathsResultValidator,
   handler: async (ctx, args): Promise<WarmupForPathsResult> => {
     return await collectAppWarmup(ctx, args.paths, args.clientHints);
+  },
+});
+
+export const forAuthPaths = authedQuery({
+  args: {
+    paths: v.array(v.string()),
+  },
+  returns: warmupForPathsResultValidator,
+  handler: async (ctx, args): Promise<WarmupForPathsResult> => {
+    return await collectAuthWarmup(ctx, args.paths);
+  },
+});
+
+/** Action entrypoint for clients where bundled auth queries fail on self-hosted Convex. */
+export const forAuthPathsAction = action({
+  args: {
+    paths: v.array(v.string()),
+  },
+  returns: warmupForPathsResultValidator,
+  handler: async (ctx, args): Promise<WarmupForPathsResult> => {
+    const userId = await getAuthUserId(ctx);
+    if (!userId) {
+      return { entries: [], skippedPaths: args.paths };
+    }
+
+    try {
+      return await ctx.runQuery(internal.internal.warmup.forAuthPathsCollect, {
+        userId,
+        paths: args.paths,
+      });
+    } catch (error) {
+      if (isAppErrorWithCode(error, ERROR_CODES.UNAUTHENTICATED)) {
+        return { entries: [], skippedPaths: args.paths };
+      }
+
+      throw error;
+    }
   },
 });
 

@@ -22,6 +22,7 @@ const COLUMN_SORT_MAPPING: ColumnSortMapping<TreatmentSortBy> = {
   name: 'name',
   price: { field: 'price', type: 'number' },
   color: 'color',
+  scope: 'scope',
   status: { field: 'isActive', type: 'boolean' }
 };
 
@@ -82,6 +83,7 @@ export function useTreatmentsPage() {
         name: row.name,
         price: row.price,
         color: row.color,
+        scope: row.scope,
         isActive: row.isActive,
         status: row.isActive ? 'active' : 'inactive'
       });

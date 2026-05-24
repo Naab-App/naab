@@ -84,7 +84,7 @@ export function buildAdminUsersColumns(
             <UserAvatar name={user.name} imageUrl={user.image} size="md" />
             <div className="flex min-w-0 flex-col gap-1">
               <div className="flex min-w-0 flex-wrap items-center gap-2">
-                <TruncateText className="w-fit font-medium text-text-primary">
+                <TruncateText className="font-medium text-text-primary">
                   {user.name}
                 </TruncateText>
                 {user.isSuperAdmin && (

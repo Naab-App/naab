@@ -5,7 +5,14 @@ import {
   type DentitionMode,
   getDentitionForPatient,
   getDentitionForVisit,
+  getTargetToothNumbers,
+  getToothSetKey,
   isValidToothNumberForDentition,
+  normalizeToothNumbers,
+  normalizeTreatmentScope,
+  resolvePlacementTarget,
+  type TreatmentScope,
+  treatmentScopeValidator,
   visitDentitionValidator,
 } from "./lib/clinical";
 import {
@@ -1216,12 +1223,112 @@ async function removeVisitRecord(
   return { visitId: visit._id, patientId: visit.patientId };
 }
 
+function resolveVisitToothTreatmentPlacement(
+  visit: Doc<"visits">,
+  treatment: Doc<"treatments">,
+  args: {
+    toothNumber: number;
+    toothNumbers?: number[];
+    scope?: TreatmentScope;
+  },
+): {
+  toothNumber: number;
+  toothNumbers: number[];
+  scope: TreatmentScope;
+} {
+  const catalogScope = normalizeTreatmentScope(treatment.scope);
+  if (args.scope !== undefined) {
+    const requestedScope = normalizeTreatmentScope(args.scope);
+    if (requestedScope !== catalogScope) {
+      throw new AppError(ERROR_CODES.TREATMENT_SCOPE_INVALID);
+    }
+  }
+
+  const dentition = getDentitionForVisit(visit);
+  if (!isValidToothNumberForDentition(args.toothNumber, dentition)) {
+    throw new AppError(ERROR_CODES.INVALID_TOOTH_NUMBER);
+  }
+
+  const target = resolvePlacementTarget(
+    catalogScope,
+    args.toothNumber,
+    dentition,
+  );
+  const expectedNumbers = getTargetToothNumbers(target);
+
+  let toothNumbers: number[];
+  if (args.toothNumbers?.length) {
+    toothNumbers = normalizeToothNumbers(args.toothNumber, args.toothNumbers);
+    if (getToothSetKey(toothNumbers) !== getToothSetKey(expectedNumbers)) {
+      throw new AppError(ERROR_CODES.TREATMENT_SCOPE_INVALID);
+    }
+  } else {
+    toothNumbers = expectedNumbers;
+  }
+
+  for (const tooth of toothNumbers) {
+    if (!isValidToothNumberForDentition(tooth, dentition)) {
+      throw new AppError(ERROR_CODES.INVALID_TOOTH_NUMBER);
+    }
+  }
+
+  return {
+    toothNumber: toothNumbers[0] ?? args.toothNumber,
+    toothNumbers,
+    scope: catalogScope,
+  };
+}
+
+async function findDuplicateVisitToothTreatment(
+  ctx: ClinicMutationCtx,
+  visitId: Id<"visits">,
+  treatmentId: Id<"treatments">,
+  toothNumbers: number[],
+) {
+  const targetKey = `${getToothSetKey(toothNumbers)}:${treatmentId}`;
+  const existingLines = await ctx.db
+    .query("visitToothTreatments")
+    .withIndex("by_visit", (q) => q.eq("visitId", visitId))
+    .collect();
+
+  return (
+    existingLines.find((line) => {
+      const normalized = normalizeToothNumbers(
+        line.toothNumber,
+        line.toothNumbers,
+      );
+
+      return (
+        `${getToothSetKey(normalized)}:${line.treatmentId}` === targetKey
+      );
+    }) ?? null
+  );
+}
+
+function resolveBatchSyncVisitId(
+  visitId: string,
+  placeholderVisitIds: ReadonlyMap<string, Id<"visits">>,
+): Id<"visits"> {
+  const fromPlaceholder = placeholderVisitIds.get(visitId);
+  if (fromPlaceholder) {
+    return fromPlaceholder;
+  }
+
+  if (visitId.startsWith("__temp_") || visitId.startsWith("temp-")) {
+    throw new AppError(ERROR_CODES.VISIT_NOT_FOUND);
+  }
+
+  return visitId as Id<"visits">;
+}
+
 async function addVisitToothTreatmentRecord(
   ctx: ClinicMutationCtx,
   args: {
     visitId: Id<"visits">;
     treatmentId: Id<"treatments">;
     toothNumber: number;
+    toothNumbers?: number[];
+    scope?: TreatmentScope;
     priceOverride?: number;
   },
 ) {
@@ -1241,24 +1348,18 @@ async function addVisitToothTreatmentRecord(
     const treatment = await tracker.measure("requireTreatment", () =>
       requireTreatment(ctx, ctx.clinicId, args.treatmentId)
     );
-    if (
-      !isValidToothNumberForDentition(
-        args.toothNumber,
-        getDentitionForVisit(visit),
-      )
-    ) {
-      throw new AppError(ERROR_CODES.INVALID_TOOTH_NUMBER);
-    }
+    const placement = resolveVisitToothTreatmentPlacement(
+      visit,
+      treatment,
+      args,
+    );
     const duplicate = await tracker.measure("checkDuplicate", () =>
-      ctx.db
-        .query("visitToothTreatments")
-        .withIndex("by_visit_tooth_treatment", (q) =>
-          q
-            .eq("visitId", visit._id)
-            .eq("toothNumber", args.toothNumber)
-            .eq("treatmentId", treatment._id),
-        )
-        .unique()
+      findDuplicateVisitToothTreatment(
+        ctx,
+        visit._id,
+        treatment._id,
+        placement.toothNumbers,
+      )
     );
     if (duplicate) {
       throw new AppError(ERROR_CODES.TOOTH_TREATMENT_DUPLICATE);
@@ -1270,7 +1371,9 @@ async function addVisitToothTreatmentRecord(
         clinicId: ctx.clinicId,
         visitId: visit._id,
         treatmentId: treatment._id,
-        toothNumber: args.toothNumber,
+        toothNumber: placement.toothNumber,
+        toothNumbers: placement.toothNumbers,
+        scope: placement.scope,
         catalogPrice: treatment.price,
         priceOverride: args.priceOverride,
         effectivePrice,
@@ -1588,6 +1691,8 @@ export const getToothHistoryByPatient = clinicQuery({
         visit.toothTreatments.map((treatment) => ({
           id: treatment.id,
           toothNumber: treatment.toothNumber,
+          toothNumbers: treatment.toothNumbers,
+          scope: treatment.scope,
           treatmentId: treatment.treatmentId,
           treatmentName: treatment.treatmentName,
           treatmentColor: treatment.treatmentColor,
@@ -1739,6 +1844,8 @@ export const addToothTreatment = clinicMutation({
     visitId: v.id("visits"),
     treatmentId: v.id("treatments"),
     toothNumber: v.number(),
+    toothNumbers: v.optional(v.array(v.number())),
+    scope: v.optional(treatmentScopeValidator),
     priceOverride: v.optional(v.number()),
   },
   handler: (ctx, args) => addVisitToothTreatmentRecord(ctx, args),
@@ -1818,6 +1925,8 @@ export const batchSync = clinicMutation({
             visitId: v.string(),
             body: v.object({
               toothNumber: v.number(),
+              toothNumbers: v.optional(v.array(v.number())),
+              scope: v.optional(treatmentScopeValidator),
               treatmentId: v.id("treatments"),
               priceOverride: v.optional(v.union(v.number(), v.null())),
             }),
@@ -1943,13 +2052,16 @@ export const batchSync = clinicMutation({
 
     await tracker.measure("addTreatments", async () => {
       for (const treatment of args.operations.addTreatments ?? []) {
-        const resolvedVisitId =
-          placeholderVisitIds.get(treatment.visitId) ??
-          (treatment.visitId as Id<"visits">);
+        const resolvedVisitId = resolveBatchSyncVisitId(
+          treatment.visitId,
+          placeholderVisitIds,
+        );
         await addVisitToothTreatmentRecord(ctx, {
           visitId: resolvedVisitId,
           treatmentId: treatment.body.treatmentId,
           toothNumber: treatment.body.toothNumber,
+          toothNumbers: treatment.body.toothNumbers,
+          scope: treatment.body.scope,
           priceOverride:
             treatment.body.priceOverride === null
               ? undefined
@@ -1973,9 +2085,10 @@ export const batchSync = clinicMutation({
     }
 
     for (const stockItem of args.operations.addStockItems ?? []) {
-      const resolvedVisitId =
-        placeholderVisitIds.get(stockItem.visitId) ??
-        (stockItem.visitId as Id<"visits">);
+      const resolvedVisitId = resolveBatchSyncVisitId(
+        stockItem.visitId,
+        placeholderVisitIds,
+      );
       await addVisitStockItemRecord(ctx, {
         visitId: resolvedVisitId,
         stockItemId: stockItem.stockItemId,

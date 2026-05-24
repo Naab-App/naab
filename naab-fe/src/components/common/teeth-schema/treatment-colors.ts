@@ -4,6 +4,7 @@ import type {
   ToothTreatmentCatalogItem,
   ToothTreatmentCatalogMap
 } from '@/components/common/teeth-schema/types';
+import { normalizeTreatmentScope } from '@/utils/common/treatment-scope';
 
 export type { ToothColorPalette } from '@/@types/common/components/teeth-schema/treatment-colors';
 
@@ -68,6 +69,18 @@ function createTreatmentToothPalette(color: string): ToothColorPalette {
   };
 }
 
+const TREATMENT_SCOPE_COLOR_PRIORITY = {
+  full_mouth: 0,
+  jaw: 1,
+  tooth: 2
+} as const;
+
+function getTreatmentColorPriority(treatment: ToothTreatmentCatalogItem) {
+  const scope = normalizeTreatmentScope(treatment.scope);
+
+  return TREATMENT_SCOPE_COLOR_PRIORITY[scope];
+}
+
 export function buildTreatmentCatalogMap(
   treatments: ToothTreatmentCatalogItem[]
 ): ToothTreatmentCatalogMap {
@@ -78,13 +91,16 @@ export function buildTreatmentCatalogMap(
   }, {});
 }
 
-function getLatestAssignedTreatment(
+function getHighestPriorityAssignedTreatment(
   tooth: Pick<ToothData, 'treatmentIds'> | undefined,
   catalogMap?: ToothTreatmentCatalogMap
 ): ToothTreatmentCatalogItem | null {
   if (!tooth?.treatmentIds?.length || !catalogMap) {
     return null;
   }
+
+  let selectedTreatment: ToothTreatmentCatalogItem | null = null;
+  let selectedPriority = -1;
 
   for (let index = tooth.treatmentIds.length - 1; index >= 0; index -= 1) {
     const treatmentId = tooth.treatmentIds[index];
@@ -94,21 +110,30 @@ function getLatestAssignedTreatment(
 
     const treatment = catalogMap[treatmentId];
     if (treatment) {
-      return treatment;
+      const priority = getTreatmentColorPriority(treatment);
+
+      if (priority > selectedPriority) {
+        selectedTreatment = treatment;
+        selectedPriority = priority;
+      }
+
+      if (priority === TREATMENT_SCOPE_COLOR_PRIORITY.tooth) {
+        return selectedTreatment;
+      }
     }
   }
 
-  return null;
+  return selectedTreatment;
 }
 
 export function resolveToothPaletteFromTreatments(
   tooth: Pick<ToothData, 'treatmentIds'> | undefined,
   catalogMap?: ToothTreatmentCatalogMap
 ): ToothColorPalette | undefined {
-  const latestTreatment = getLatestAssignedTreatment(tooth, catalogMap);
-  if (!latestTreatment) {
+  const treatment = getHighestPriorityAssignedTreatment(tooth, catalogMap);
+  if (!treatment) {
     return undefined;
   }
 
-  return createTreatmentToothPalette(latestTreatment.color);
+  return createTreatmentToothPalette(treatment.color);
 }

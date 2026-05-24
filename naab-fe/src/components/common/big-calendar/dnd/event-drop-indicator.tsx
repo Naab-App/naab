@@ -1,9 +1,6 @@
 import { cn } from '@/utils/common/cn';
 
 interface EventDropIndicatorProps {
-  snappedOffsetY: number;
-  dayOffset: number;
-  hasConflict?: boolean;
   variant?: 'default' | 'flush';
 }
 
@@ -14,17 +11,12 @@ export function EventDropIndicator(props: EventDropIndicatorProps) {
   return (
     <div
       className={cn('absolute h-full', isFlush ? 'inset-0' : 'inset-x-0 px-1')}
-      style={{
-        top: props.snappedOffsetY,
-        transform: `translateX(${props.dayOffset * 100}%)`,
-        pointerEvents: 'none'
-      }}
+      style={{ pointerEvents: 'none' }}
     >
       <div
         className={cn(
-          'h-full rounded-md border-2 border-dashed bg-transparent',
-          !isFlush && 'mx-1',
-          props.hasConflict ? 'border-(--error)' : 'border-primary'
+          'h-full rounded-md border-2 border-dashed border-primary bg-transparent',
+          !isFlush && 'mx-1'
         )}
       />
     </div>

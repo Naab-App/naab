@@ -136,7 +136,7 @@ export function PricingCard(props: PricingCardProps) {
           )}
           <TruncateText
             as="h2"
-            className="min-w-0 text-xl font-medium text-text-primary"
+            className="text-xl font-medium text-text-primary"
           >
             {t(props.plan.nameKey)}
           </TruncateText>

@@ -67,7 +67,7 @@ function TransferOwnershipDialogContent(props: TransferOwnershipDialogProps) {
                     size="xs"
                     className="shrink-0"
                   />
-                  <TruncateText className="min-w-0">{owner.name}</TruncateText>
+                  <TruncateText>{owner.name}</TruncateText>
                   <span className="text-xs text-text-tertiary capitalize shrink-0">
                     ({owner.role})
                   </span>

@@ -74,6 +74,7 @@ export function RestockDialog(props: RestockDialogProps) {
             <RestockTable
               items={restockDialog.items}
               contentMinHeight={restockDialog.tableContentMinHeight}
+              visibleRowCount={restockDialog.tableVisibleRowCount}
               onUpdateQuantity={restockDialog.updateQuantity}
             />
           </div>

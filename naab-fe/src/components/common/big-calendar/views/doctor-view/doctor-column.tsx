@@ -4,22 +4,15 @@ import type {
   CalendarEvent,
   WorkingHours
 } from '@/@types/common/big-calendar';
-import { DraggableEventBadge } from '@/components/common/big-calendar/dnd/draggable-event-badge';
-import {
-  getPersistedDragToCreatePreviewStyle,
-  useDragToCreate
-} from '@/hooks/common/drag-to-create';
-import { usePendingVisitCreateStore } from '@/stores/pending-visit-create';
+import { EventBadge } from '@/components/common/big-calendar/dnd/event-badge';
+import { resolveSegmentBadgeLayoutSize } from '@/components/common/big-calendar/shared/month-event-badge/badge-layout-utils';
+import { TimeSlotGrid } from '@/components/common/big-calendar/shared/time-slot-grid';
 import { areArraysEqual } from '@/utils/common/arrays';
 import {
-  CLICK_SLOTS_PER_HOUR,
-  CLICK_SLOT_MINUTES,
-  DEFAULT_PIXELS_PER_HOUR,
   calculateOverlapLayout,
   getOverlappingEventStyle
 } from '@/utils/common/big-calendar';
 import type { CalendarEventRenderSegment } from '@/utils/common/big-calendar-segments';
-import { cn } from '@/utils/common/cn';
 
 interface DoctorColumnProps {
   doctor: CalendarDoctor;
@@ -49,11 +42,6 @@ interface DoctorColumnProps {
   resizingTopEventId: CalendarEvent['id'] | null;
   resizeTopDeltaMinutes: number;
   disableDragDrop?: boolean;
-  sessionOverlapOrderByEventId?: ReadonlyMap<CalendarEvent['id'], number>;
-  forcedLaneSelection?: {
-    eventId: CalendarEvent['id'];
-    laneIndex: number | null;
-  } | null;
 }
 
 function areDoctorColumnPropsEqual(
@@ -84,162 +72,9 @@ function areDoctorColumnPropsEqual(
     previous.resizeDeltaMinutes === next.resizeDeltaMinutes &&
     previous.resizingTopEventId === next.resizingTopEventId &&
     previous.resizeTopDeltaMinutes === next.resizeTopDeltaMinutes &&
-    !!previous.disableDragDrop === !!next.disableDragDrop &&
-    previous.sessionOverlapOrderByEventId ===
-      next.sessionOverlapOrderByEventId &&
-    previous.forcedLaneSelection?.eventId ===
-      next.forcedLaneSelection?.eventId &&
-    previous.forcedLaneSelection?.laneIndex ===
-      next.forcedLaneSelection?.laneIndex
+    !!previous.disableDragDrop === !!next.disableDragDrop
   );
 }
-
-interface TimeSlotGridProps {
-  hours: number[];
-  firstHour: number;
-  workingHours: WorkingHours;
-  selectedDayIndex: number;
-  selectedDayKey: string;
-  canCreateInThisColumn: boolean;
-  doctorId: string;
-  pixelsPerHour: number;
-  timeZone?: string;
-  onTimeSlotClick?: (doctorId: string, hour: number, minute: number) => void;
-  onTimeSlotRangeSelect?: (
-    doctorId: string,
-    startMinute: number,
-    endMinute: number
-  ) => void;
-}
-
-const TimeSlotGrid = memo(function TimeSlotGrid(props: TimeSlotGridProps) {
-  const {
-    canCreateInThisColumn,
-    onTimeSlotClick,
-    onTimeSlotRangeSelect,
-    doctorId,
-    firstHour
-  } = props;
-  const showHalfHourDivider =
-    props.pixelsPerHour > DEFAULT_PIXELS_PER_HOUR * 0.3;
-  const handleClick = useCallback(
-    (hour: number, minute: number) => {
-      if (!canCreateInThisColumn) return;
-      onTimeSlotClick?.(doctorId, hour, minute);
-    },
-    [canCreateInThisColumn, onTimeSlotClick, doctorId]
-  );
-
-  const handleRangeSelect = useCallback(
-    (startMinute: number, endMinute: number) => {
-      onTimeSlotRangeSelect?.(doctorId, startMinute, endMinute);
-    },
-    [onTimeSlotRangeSelect, doctorId]
-  );
-
-  const {
-    containerRef,
-    previewRef,
-    handleMouseDown,
-    handleTouchStart,
-    handleTouchMove,
-    handleTouchCancel,
-    handleSlotClick
-  } = useDragToCreate({
-    canCreate: canCreateInThisColumn && !!onTimeSlotRangeSelect,
-    firstHour,
-    pixelsPerHour: props.pixelsPerHour,
-    onRangeSelect: handleRangeSelect,
-    onClick: handleClick
-  });
-  const persistedPreviewStyleKey = usePendingVisitCreateStore((state) => {
-    const style = getPersistedDragToCreatePreviewStyle({
-      selection: state.selection,
-      dayKey: props.selectedDayKey,
-      firstHour,
-      pixelsPerHour: props.pixelsPerHour,
-      timeZone: props.timeZone,
-      doctorId
-    });
-
-    return style ? `${style.top}|${style.height}` : null;
-  });
-  const persistedPreviewStyle = useMemo(() => {
-    if (!persistedPreviewStyleKey) return null;
-    const [top, height] = persistedPreviewStyleKey.split('|');
-    if (!top || !height) return null;
-
-    return { top, height };
-  }, [persistedPreviewStyleKey]);
-
-  return (
-    <div
-      ref={containerRef}
-      className="absolute inset-0 [&[data-drag-to-create-active=true]_[data-drag-to-create-persisted-preview]]:hidden"
-      onMouseDown={handleMouseDown}
-      onTouchStart={handleTouchStart}
-      onTouchMove={handleTouchMove}
-      onTouchCancel={handleTouchCancel}
-    >
-      {props.hours.map((hour, hourIndex) => {
-        const dayHours = props.workingHours[props.selectedDayIndex];
-        const isOffHours =
-          !dayHours || hour < dayHours.from || hour >= dayHours.to;
-
-        return (
-          <div
-            key={hour}
-            className={cn('absolute inset-x-0', isOffHours && 'bg-muted/50')}
-            style={{
-              height: `${props.pixelsPerHour}px`,
-              transform: `translateY(${hourIndex * props.pixelsPerHour}px)`
-            }}
-          >
-            {hourIndex !== 0 && (
-              <div className="pointer-events-none absolute inset-x-0 top-0 border-b border-border/60" />
-            )}
-            {CLICK_SLOT_MINUTES.map((minute) => {
-              const isClickable = props.canCreateInThisColumn;
-
-              return (
-                <div
-                  key={minute}
-                  className={cn(
-                    'absolute inset-x-0',
-                    isClickable ? 'cursor-pointer' : 'cursor-default'
-                  )}
-                  style={{
-                    top: `${(minute / 60) * props.pixelsPerHour}px`,
-                    height: `${props.pixelsPerHour / CLICK_SLOTS_PER_HOUR}px`
-                  }}
-                  onClick={
-                    isClickable
-                      ? () => handleSlotClick(hour, minute)
-                      : undefined
-                  }
-                />
-              );
-            })}
-            {showHalfHourDivider && (
-              <div className="pointer-events-none absolute inset-x-0 top-1/2 border-b border-dashed border-border" />
-            )}
-          </div>
-        );
-      })}
-      {persistedPreviewStyle && (
-        <div
-          data-drag-to-create-persisted-preview
-          className="pointer-events-none absolute inset-x-1 z-20 rounded-md bg-(--primary)/15 border-2 border-(--primary)/40 transition-[top,height] duration-75 ease-out"
-          style={persistedPreviewStyle}
-        />
-      )}
-      <div
-        ref={previewRef}
-        className="pointer-events-none absolute inset-x-1 z-20 hidden rounded-md bg-(--primary)/15 border-2 border-(--primary)/40"
-      />
-    </div>
-  );
-});
 
 export const DoctorColumn = memo(function DoctorColumn(
   props: DoctorColumnProps
@@ -247,28 +82,35 @@ export const DoctorColumn = memo(function DoctorColumn(
   const firstHour = props.hours[0] ?? 0;
 
   const overlapLayout = useMemo(
-    () =>
-      calculateOverlapLayout(props.allSegments, {
-        orderOverrides: props.sessionOverlapOrderByEventId,
-        forcedLane:
-          props.forcedLaneSelection?.laneIndex !== null &&
-          props.forcedLaneSelection?.laneIndex !== undefined
-            ? {
-                eventId: props.forcedLaneSelection.eventId,
-                laneIndex: props.forcedLaneSelection.laneIndex
-              }
-            : null
-      }),
-    [
-      props.allSegments,
-      props.sessionOverlapOrderByEventId,
-      props.forcedLaneSelection?.eventId,
-      props.forcedLaneSelection?.laneIndex
-    ]
+    () => calculateOverlapLayout(props.allSegments),
+    [props.allSegments]
   );
 
   const canCreateInThisColumn = !!(
     props.onTimeSlotClick && props.canCreateInThisColumn
+  );
+
+  const handleClick = useCallback(
+    (hour: number, minute: number) => {
+      props.onTimeSlotClick?.(props.doctor.id, hour, minute);
+    },
+    [props.onTimeSlotClick, props.doctor.id]
+  );
+
+  const handleRangeSelect = useCallback(
+    (startMinute: number, endMinute: number) => {
+      props.onTimeSlotRangeSelect?.(props.doctor.id, startMinute, endMinute);
+    },
+    [props.onTimeSlotRangeSelect, props.doctor.id]
+  );
+
+  const isHourOffHours = useCallback(
+    (hour: number) => {
+      const dayHours = props.workingHours[props.selectedDayIndex];
+
+      return !dayHours || hour < dayHours.from || hour >= dayHours.to;
+    },
+    [props.selectedDayIndex, props.workingHours]
   );
 
   return (
@@ -294,15 +136,16 @@ export const DoctorColumn = memo(function DoctorColumn(
         <TimeSlotGrid
           hours={props.hours}
           firstHour={props.firstHour}
-          workingHours={props.workingHours}
-          selectedDayIndex={props.selectedDayIndex}
-          selectedDayKey={props.selectedDayKey}
-          canCreateInThisColumn={canCreateInThisColumn}
-          doctorId={props.doctor.id}
           pixelsPerHour={props.pixelsPerHour}
+          canCreate={canCreateInThisColumn}
+          dayKey={props.selectedDayKey}
           timeZone={props.timeZone}
-          onTimeSlotClick={props.onTimeSlotClick}
-          onTimeSlotRangeSelect={props.onTimeSlotRangeSelect}
+          doctorId={props.doctor.id}
+          isHourOffHours={isHourOffHours}
+          onClick={handleClick}
+          onRangeSelect={
+            props.onTimeSlotRangeSelect ? handleRangeSelect : undefined
+          }
         />
         {props.visibleSegments.map((segment) => {
           const isBeingResized =
@@ -321,6 +164,12 @@ export const DoctorColumn = memo(function DoctorColumn(
             props.timeZone,
             props.pixelsPerHour
           );
+          const layoutSize = resolveSegmentBadgeLayoutSize({
+            segment,
+            totalColumns: position.totalColumns,
+            pixelsPerHour: props.pixelsPerHour,
+            columnWidthPx: props.columnWidth
+          });
 
           return (
             <div
@@ -328,9 +177,10 @@ export const DoctorColumn = memo(function DoctorColumn(
               className="absolute z-5 px-0.5 hover:z-15"
               style={style}
             >
-              <DraggableEventBadge
+              <EventBadge
                 event={segment.event}
                 dragInstanceId={segment.dragInstanceId}
+                layoutSize={layoutSize}
                 displayStartDate={segment.startDate}
                 displayEndDate={segment.endDate}
                 isResizing={isBeingResized}
@@ -343,7 +193,6 @@ export const DoctorColumn = memo(function DoctorColumn(
                 }
                 showResizeTopHandle={segment.isStartSegment}
                 showResizeBottomHandle={segment.isEndSegment}
-                disableInternalResizeLayoutPreview
                 disableDragDrop={props.disableDragDrop}
                 activeEventId={props.activeEvent?.id ?? null}
               />

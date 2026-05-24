@@ -1,6 +1,7 @@
 import type { CountDownSegment } from '@/components/common/count-down';
 import { CountDown } from '@/components/common/count-down';
 import type { VisitTimingState } from '@/components/pages/_app/dashboard/today-visits-section/visit.helpers';
+import { useTouchScreen } from '@/hooks/common/touch-screen';
 import { cn } from '@/utils/common/cn';
 
 interface VisitTimeIndicatorProps {
@@ -14,15 +15,20 @@ interface VisitTimeIndicatorProps {
 
 export function VisitTimeIndicator(props: VisitTimeIndicatorProps) {
   const { timing } = props;
-  const showCountdown = timing.isUpcoming;
+  const touchScreen = useTouchScreen();
+  const showCountdown = timing.isUpcoming && !touchScreen.isPrimaryTouch;
   const shouldExpandWidth = showCountdown && props.hasHoursSegment;
 
   return (
     <div
       className={cn(
-        'relative flex justify-center items-center h-11 w-20 shrink-0 transition-all duration-250 rounded-3xl px-4 overflow-hidden',
+        'relative flex justify-center items-center h-11 w-20 shrink-0 rounded-3xl px-4 overflow-hidden',
+        !touchScreen.isPrimaryTouch && 'transition-all duration-250',
         timing.isPast && 'bg-muted',
         timing.isCurrent && 'bg-secondary',
+        timing.isUpcoming &&
+          touchScreen.isPrimaryTouch &&
+          'bg-secondary',
         showCountdown && 'bg-secondary group-hover:bg-error-bg',
         showCountdown && props.keepHoverState && 'bg-error-bg',
         shouldExpandWidth && 'group-hover:w-[90px]',
@@ -31,9 +37,13 @@ export function VisitTimeIndicator(props: VisitTimeIndicatorProps) {
     >
       <p
         className={cn(
-          'absolute transition-all duration-250 font-medium text-base',
+          'absolute font-medium text-base',
+          !touchScreen.isPrimaryTouch && 'transition-all duration-250',
           timing.isPast && 'text-muted-foreground translate-y-0',
           timing.isCurrent && 'text-secondary-foreground translate-y-0',
+          timing.isUpcoming &&
+            touchScreen.isPrimaryTouch &&
+            'text-secondary-foreground translate-y-0',
           showCountdown &&
             !props.keepHoverState &&
             'translate-y-0 group-hover:-translate-y-8 text-secondary-foreground',
@@ -48,7 +58,8 @@ export function VisitTimeIndicator(props: VisitTimeIndicatorProps) {
         <CountDown
           targetDate={props.startTime}
           className={cn(
-            'absolute transition-all duration-250 text-error text-sm',
+            'absolute text-error text-sm',
+            !touchScreen.isPrimaryTouch && 'transition-all duration-250',
             props.keepHoverState
               ? 'translate-y-0'
               : 'translate-y-8.5 group-hover:translate-y-0'

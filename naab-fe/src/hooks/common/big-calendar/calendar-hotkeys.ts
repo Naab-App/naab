@@ -24,6 +24,8 @@ const ESCAPE_HOTKEY_OPTIONS = {
 
 const RANGE_DAY_KEYS = ['1', '2', '3', '4', '5', '6', '7'] as const;
 
+type RangeDayHotkeyIndex = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+
 function runUnlessPrevented(action: () => void) {
   return (event: KeyboardEvent) => {
     if (event.defaultPrevented) {
@@ -33,6 +35,29 @@ function runUnlessPrevented(action: () => void) {
   };
 }
 
+function useRangeDayHotkeyAt(
+  index: RangeDayHotkeyIndex,
+  rangeEnabled: boolean,
+  view: CalendarView,
+  setRangeDays: (days: RangeDays) => void
+) {
+  const days = (index + 1) as RangeDays;
+
+  useHotkey(
+    RANGE_DAY_KEYS[index],
+    (event: KeyboardEvent) => {
+      if (event.defaultPrevented || view !== 'range') {
+        return;
+      }
+      setRangeDays(days);
+    },
+    {
+      enabled: rangeEnabled,
+      ...INPUT_HOTKEY_OPTIONS
+    }
+  );
+}
+
 function useRangeDayHotkeys(
   enabled: boolean,
   view: CalendarView,
@@ -40,41 +65,13 @@ function useRangeDayHotkeys(
 ) {
   const rangeEnabled = enabled && view === 'range';
 
-  const onRangeDay = (days: RangeDays) => (event: KeyboardEvent) => {
-    if (event.defaultPrevented || view !== 'range') {
-      return;
-    }
-    setRangeDays(days);
-  };
-
-  useHotkey('1', onRangeDay(1), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-  useHotkey('2', onRangeDay(2), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-  useHotkey('3', onRangeDay(3), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-  useHotkey('4', onRangeDay(4), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-  useHotkey('5', onRangeDay(5), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-  useHotkey('6', onRangeDay(6), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
-  useHotkey('7', onRangeDay(7), {
-    enabled: rangeEnabled,
-    ...INPUT_HOTKEY_OPTIONS
-  });
+  useRangeDayHotkeyAt(0, rangeEnabled, view, setRangeDays);
+  useRangeDayHotkeyAt(1, rangeEnabled, view, setRangeDays);
+  useRangeDayHotkeyAt(2, rangeEnabled, view, setRangeDays);
+  useRangeDayHotkeyAt(3, rangeEnabled, view, setRangeDays);
+  useRangeDayHotkeyAt(4, rangeEnabled, view, setRangeDays);
+  useRangeDayHotkeyAt(5, rangeEnabled, view, setRangeDays);
+  useRangeDayHotkeyAt(6, rangeEnabled, view, setRangeDays);
 }
 
 export function useCalendarHotkeys(props: CalendarHotkeysPropsHook) {

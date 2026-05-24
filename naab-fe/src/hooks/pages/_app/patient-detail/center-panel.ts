@@ -7,7 +7,9 @@ import type {
 } from '@/components/common/teeth-schema/types';
 import { useBreakpoint } from '@/hooks/common/breakpoint';
 import type { TeethDiagramHook } from '@/hooks/pages/_app/patient-detail/teeth-diagram';
+import { getVisitDentition } from '@/hooks/pages/_app/patient-detail/teeth-diagram/visit-model';
 import { areArraysEqual } from '@/utils/common/arrays';
+import { normalizeTreatmentScope } from '@/utils/common/treatment-scope';
 
 interface CenterPanelPropsHook {
   diagram: TeethDiagramHook;
@@ -62,6 +64,8 @@ function areTreatmentCatalogMapsEqual(
       leftItem.name === rightItem.name &&
       (leftItem.code ?? null) === (rightItem.code ?? null) &&
       leftItem.color === rightItem.color &&
+      normalizeTreatmentScope(leftItem.scope) ===
+        normalizeTreatmentScope(rightItem.scope) &&
       leftItem.isActive === rightItem.isActive
     );
   });
@@ -78,7 +82,7 @@ export function useCenterPanel(props: CenterPanelPropsHook) {
   const selectedToothNumber = props.diagram.selectedToothNumber;
   const selectTooth = props.diagram.selectTooth;
   const toothTreatmentMap = props.diagram.toothTreatmentMap;
-  const treatmentsCatalog = props.diagram.treatmentsCatalog;
+  const selectedVisit = props.diagram.selectedVisit;
   const visits = props.diagram.visits;
   const activeDentition = props.diagram.activeDentition;
 
@@ -104,50 +108,24 @@ export function useCenterPanel(props: CenterPanelPropsHook) {
   }, [toothTreatmentMap]);
 
   const treatmentCatalogMap: ToothTreatmentCatalogMap = useMemo(() => {
-    const fromCatalog = treatmentsCatalog.map(
-      (item: {
-        id: string;
-        name: string;
-        code?: string | null;
-        color: string;
-        isActive?: boolean;
-      }) => ({
-        id: item.id,
-        name: item.name,
-        code: item.code ?? null,
-        color: item.color,
-        isActive: item.isActive ?? true
-      })
+    const visitsToRender = selectedVisit
+      ? [selectedVisit]
+      : visits.filter(
+          (visit) => getVisitDentition(visit) === activeDentition
+        );
+
+    const fromPlacements = visitsToRender.flatMap((visit) =>
+      visit.toothTreatments.map((tt) => ({
+        id: tt.id,
+        name: tt.treatmentName,
+        code: tt.treatmentCode ?? null,
+        color: tt.treatmentColor,
+        scope: tt.scope,
+        isActive: true
+      }))
     );
 
-    const fromVisits: Array<{
-      id: string;
-      name: string;
-      code?: string | null;
-      color: string;
-      isActive: boolean;
-    }> = [];
-    const seenIds = new Set<string>(fromCatalog.map((t) => t.id));
-
-    for (const visit of visits) {
-      for (const tt of visit.toothTreatments) {
-        if (!seenIds.has(tt.treatmentId)) {
-          seenIds.add(tt.treatmentId);
-          fromVisits.push({
-            id: tt.treatmentId,
-            name: tt.treatmentName,
-            code: tt.treatmentCode ?? null,
-            color: tt.treatmentColor,
-            isActive: true
-          });
-        }
-      }
-    }
-
-    const nextTreatmentCatalogMap = buildTreatmentCatalogMap([
-      ...fromCatalog,
-      ...fromVisits
-    ]);
+    const nextTreatmentCatalogMap = buildTreatmentCatalogMap(fromPlacements);
     const previousTreatmentCatalogMap = previousTreatmentCatalogMapRef.current;
 
     if (
@@ -161,7 +139,7 @@ export function useCenterPanel(props: CenterPanelPropsHook) {
     }
 
     return nextTreatmentCatalogMap;
-  }, [treatmentsCatalog, visits]);
+  }, [activeDentition, selectedVisit, visits]);
 
   const toothHasTreatments = useCallback(
     (toothNumber: number) => {

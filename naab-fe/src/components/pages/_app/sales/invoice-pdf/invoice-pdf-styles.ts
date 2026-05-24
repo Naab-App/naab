@@ -200,6 +200,12 @@ export function createInvoicePdfStyles(isRtl: boolean) {
       color: '#000000',
       textAlign: startAlign
     },
+    itemPlacement: {
+      fontSize: 8,
+      color: '#666666',
+      textAlign: startAlign,
+      marginTop: 2
+    },
     tableText: {
       fontSize: 10,
       color: '#000000'

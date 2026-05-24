@@ -2,6 +2,10 @@ import {
   type UniqueNameDuplicateContext,
   superRefineUniqueName
 } from '@/schemas/common/unique-name-refine';
+import {
+  DEFAULT_TREATMENT_SCOPE,
+  TREATMENT_SCOPES
+} from '@naab/shared/clinical';
 import { HEX_COLOR_REGEX } from '@naab/shared/validation';
 import type { TFunction } from 'i18next';
 import z from 'zod';
@@ -54,6 +58,7 @@ export function createTreatmentFormSchema(
         .regex(HEX_COLOR_REGEX, {
           message: t('treatments.addTreatmentDialog.validation.colorInvalid')
         }),
+      scope: z.enum(TREATMENT_SCOPES).default(DEFAULT_TREATMENT_SCOPE),
       isActive: z.boolean(),
       sortOrder: z
         .number()

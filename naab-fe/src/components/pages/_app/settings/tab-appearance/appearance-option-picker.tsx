@@ -52,7 +52,7 @@ export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
               {option.icon ? (
                 <span className="flex min-w-0 items-center gap-2">
                   {option.icon}
-                  <TruncateText className="min-w-0 text-inherit">
+                  <TruncateText className="text-inherit">
                     {option.label}
                   </TruncateText>
                 </span>
@@ -84,7 +84,7 @@ export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
             disabled={props.disabled}
           >
             {option.icon}
-            <TruncateText className="min-w-0 text-inherit">
+            <TruncateText className="text-inherit">
               {option.label}
             </TruncateText>
           </TabsTab>

@@ -118,7 +118,7 @@ const AppHeaderBreadcrumbs = memo(function AppHeaderBreadcrumbs() {
                 }
               >
                 <TruncateText
-                  className={item.isCurrent ? 'min-w-0 flex-1' : undefined}
+                  className={item.isCurrent ? 'flex-1' : undefined}
                 >
                   {item.label}
                 </TruncateText>
@@ -134,7 +134,7 @@ const AppHeaderBreadcrumbs = memo(function AppHeaderBreadcrumbs() {
         })}
       </nav>
       {currentBreadcrumb && (
-        <TruncateText className="min-w-0 flex-1 text-sm font-medium text-text-primary md:hidden">
+        <TruncateText className="flex-1 text-sm font-medium text-text-primary md:hidden">
           {currentBreadcrumb.label}
         </TruncateText>
       )}

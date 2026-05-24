@@ -167,9 +167,14 @@ export function InvoicePDF(props: InvoicePDFProps) {
                     : styles.tableRow
                 }
               >
-                <Text style={[styles.itemName, styles.tableCol1, td]}>
-                  {treatment.treatmentName}
-                </Text>
+                <View style={styles.tableCol1}>
+                  <Text style={[styles.itemName, td]}>{treatment.treatmentName}</Text>
+                  {treatment.placementLabel ? (
+                    <Text style={[styles.itemPlacement, td]}>
+                      {treatment.placementLabel}
+                    </Text>
+                  ) : null}
+                </View>
                 <InvoiceCurrencyText
                   amount={treatment.effectivePrice}
                   {...currencyProps}

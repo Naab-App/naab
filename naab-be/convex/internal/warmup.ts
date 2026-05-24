@@ -2,8 +2,8 @@ import { getAuthSessionId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { internalQuery } from "../_generated/server";
-import type { ClinicQueryCtx } from "../functions";
-import { collectAppWarmup } from "../model/warmup/collect";
+import type { AuthedQueryCtx, ClinicQueryCtx } from "../functions";
+import { collectAppWarmup, collectAuthWarmup } from "../model/warmup/collect";
 import {
   warmupClientHintsValidator,
   warmupForPathsResultValidator,
@@ -76,5 +76,27 @@ export const forAppPathsCollect = internalQuery({
       args.paths,
       args.clientHints as WarmupClientHints | undefined,
     );
+  },
+});
+
+export const forAuthPathsCollect = internalQuery({
+  args: {
+    userId: v.id("users"),
+    paths: v.array(v.string()),
+  },
+  returns: warmupForPathsResultValidator,
+  handler: async (ctx, args): Promise<WarmupForPathsResult> => {
+    const user = await ctx.db.get(args.userId);
+    if (!user) {
+      return { entries: [], skippedPaths: args.paths };
+    }
+
+    const authedCtx = {
+      ...ctx,
+      userId: args.userId,
+      currentUser: applyTemporarySuperAdminBootstrap(user),
+    } as AuthedQueryCtx;
+
+    return await collectAuthWarmup(authedCtx, args.paths);
   },
 });

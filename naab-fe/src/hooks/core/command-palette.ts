@@ -11,13 +11,10 @@ import type {
   CommandPaletteRootLevel,
   DeepSearchConfig
 } from '@/@types/core/command-palette';
-import {
-  type CommandPaletteUnifiedEntitySearchEntityBucket,
-  type CommandPaletteUnifiedEntitySearchQueryParams,
-  commandPalette
-} from '@/lib/convex/data/command-palette';
-import { queries as commandPaletteQueries } from '@/lib/convex/data/command-palette/queries';
-import type { CommandPaletteUnifiedEntitySearchResponse } from '@/lib/convex/data/command-palette/types';
+import { hooks as allergyHooks } from '@/lib/convex/data/allergies';
+import { queries as allergyQueries } from '@/lib/convex/data/allergies/queries';
+import { hooks as branchHooks } from '@/lib/convex/data/branches';
+import { queries as branchQueries } from '@/lib/convex/data/branches/queries';
 import {
   type GetInvoicesQueryParams,
   type InvoiceListItem,
@@ -25,6 +22,21 @@ import {
 } from '@/lib/convex/data/invoices';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import type { InvoiceListResponse } from '@/lib/convex/data/invoices/types';
+import { medicines as medicineHooks } from '@/lib/convex/data/medicines';
+import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
+import { hooks as patientHooks } from '@/lib/convex/data/patients';
+import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
+import type { PatientListResponse } from '@/lib/convex/data/patients/types';
+import { hooks as reportsHooks } from '@/lib/convex/data/reports';
+import { queries as reportQueries } from '@/lib/convex/data/reports/queries';
+import type { ExportJobListResponse } from '@/lib/convex/data/reports/types';
+import { hooks as staffHooks } from '@/lib/convex/data/staff';
+import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
+import type { StaffMemberRow } from '@/lib/convex/data/staff/types';
+import { hooks as stockHooks } from '@/lib/convex/data/stock';
+import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
+import { hooks as treatmentHooks } from '@/lib/convex/data/treatments';
+import { queries as treatmentQueries } from '@/lib/convex/data/treatments/queries';
 import { useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -37,6 +49,7 @@ import {
   COMMAND_PALETTE_GROUPS,
   ENTITY_LIST_NAV_ITEMS
 } from '@/constants/core/command-palette';
+import { INVOICES_VIEW_REQUIREMENT } from '@/constants/core/invoice-requirements';
 import { PERMISSIONS } from '@/constants/core/permissions';
 import { useDebounce } from '@/hooks/common/debounce';
 import { useDirection } from '@/hooks/common/direction';
@@ -80,27 +93,6 @@ const DRILLDOWN_SEARCH_LIMIT = 200;
 const NESTED_STEP_PREFETCH_STALE_TIME_MS = 30_000;
 const fetchNextPage = async () => undefined;
 
-type EntitySearchBucket = keyof CommandPaletteUnifiedEntitySearchEntityBucket;
-type UnifiedSearchBucket = NonNullable<
-  CommandPaletteUnifiedEntitySearchQueryParams['buckets']
->[number];
-
-const ENTITY_SEARCH_BUCKETS: Record<EntityActionType, EntitySearchBucket> = {
-  branches: 'branches',
-  reports: 'exportJobs',
-  treatments: 'treatments',
-  medicines: 'medicines',
-  stock: 'stockItems',
-  allergies: 'allergies'
-};
-
-const GLOBAL_ENTITY_SEARCH_BUCKETS = Object.entries(ENTITY_SEARCH_BUCKETS).map(
-  ([entityType, bucket]) => ({
-    entityType: entityType as EntityActionType,
-    bucket
-  })
-);
-
 const SEARCHABLE_LEVEL_TYPES = new Set<CommandPaletteLevelState['type']>([
   'root',
   'patients',
@@ -108,6 +100,17 @@ const SEARCHABLE_LEVEL_TYPES = new Set<CommandPaletteLevelState['type']>([
   'sales',
   'entityList'
 ]);
+
+interface NamedSearchItem {
+  id: string;
+  name: string;
+}
+
+interface ResolvableQuery {
+  isPending: boolean;
+  isFetching: boolean;
+  isError: boolean;
+}
 
 function getLevelSearchValue(
   currentLevel: CommandPaletteLevelState,
@@ -140,9 +143,61 @@ function singleGroup(
     : groups;
 }
 
+function isQueryResolving(query: ResolvableQuery): boolean {
+  if (query.isError) {
+    return false;
+  }
+
+  return query.isPending || query.isFetching;
+}
+
+function mapPatientToSummary(
+  patient: PatientListResponse['data'][number]
+): CommandPalettePatientSummary {
+  return {
+    id: patient.id,
+    fullName: patient.fullName,
+    customId: patient.customId
+  };
+}
+
+function mapStaffMemberToSummary(
+  member: StaffMemberRow
+): CommandPaletteStaffMemberSummary {
+  const email = member.user?.email ?? '';
+  const name = (member.user?.name ?? email) || 'Member';
+
+  return {
+    id: member.memberId,
+    user: { name, email },
+    role: member.role ?? 'member'
+  };
+}
+
+function buildExportJobDisplayName(
+  job: ExportJobListResponse['data'][number]
+): string {
+  const fileName = job.fileName?.trim();
+  if (fileName && fileName.length > 0) {
+    return fileName;
+  }
+
+  return `${job.entityType} - ${job.format}`;
+}
+
+function toNamedSearchItems<T extends { id: string; name: string }>(
+  items: T[],
+  limit: number
+): NamedSearchItem[] {
+  return items.slice(0, limit).map((item) => ({
+    id: item.id,
+    name: item.name
+  }));
+}
+
 function buildEntitySearchItems(options: {
   entityType: EntityActionType;
-  items: { id: string; name: string }[];
+  items: NamedSearchItem[];
   idPrefix: string;
   navItem: (typeof ENTITY_LIST_NAV_ITEMS)[number];
   entityActionsByType: Record<
@@ -386,60 +441,294 @@ export function useCommandPalette() {
     shouldGlobalSearch &&
     isRootSearchInSync;
 
-  const entityListBucket =
-    currentLevel.type === 'entityList'
-      ? ENTITY_SEARCH_BUCKETS[currentLevel.entityType]
-      : undefined;
-  const unifiedSearchParams = useMemo<
-    CommandPaletteUnifiedEntitySearchQueryParams | undefined
-  >(() => {
-    switch (currentLevel.type) {
-      case 'root':
-        return canShowGlobalSearch
-          ? {
-              search: effectiveRootSearch,
-              limitPerGroup: GLOBAL_SEARCH_LIMIT
-            }
-          : undefined;
-      case 'patients':
-        return {
-          search: debouncedPatientsSearch,
-          limitPerGroup: DRILLDOWN_SEARCH_LIMIT,
-          buckets: ['patients']
-        };
-      case 'staff':
-        return {
-          search: debouncedStaffSearch,
-          limitPerGroup: DRILLDOWN_SEARCH_LIMIT,
-          buckets: ['staff']
-        };
-      case 'entityList':
-        return entityListBucket
-          ? {
-              search: debouncedEntityListSearch,
-              limitPerGroup: DRILLDOWN_SEARCH_LIMIT,
-              buckets: [entityListBucket]
-            }
-          : undefined;
-      default:
-        return undefined;
+  const permissionsReady = permissions.isPermissionsReady;
+  const canReadPatients =
+    permissionsReady && permissions.hasPermission(PERMISSIONS.PATIENTS_READ);
+  const canReadStaff =
+    permissionsReady && permissions.hasPermission(PERMISSIONS.STAFF_READ);
+  const canReadBranches =
+    permissionsReady && permissions.hasPermission(PERMISSIONS.BRANCHES_READ);
+  const canReadTreatments =
+    permissionsReady && permissions.hasPermission(PERMISSIONS.TREATMENTS_READ);
+  const canReadAllergies =
+    permissionsReady && permissions.hasPermission(PERMISSIONS.ALLERGIES_READ);
+  const canReadStock =
+    permissionsReady && permissions.hasPermission(PERMISSIONS.STOCK_READ);
+  const canReadMedicines =
+    permissionsReady && permissions.hasPermission(PERMISSIONS.MEDICINES_READ);
+  const canReadReports =
+    permissionsReady && permissions.hasPermission(PERMISSIONS.REPORTS_READ);
+  const canReadInvoices =
+    permissionsReady && permissions.canAccess(INVOICES_VIEW_REQUIREMENT);
+
+  const patientsQueryParams = useMemo(() => {
+    if (currentLevel.type === 'patients') {
+      return {
+        page: 1,
+        limit: DRILLDOWN_SEARCH_LIMIT,
+        ...(debouncedPatientsSearch ? { search: debouncedPatientsSearch } : {})
+      };
     }
+    if (canShowGlobalSearch) {
+      return {
+        page: 1,
+        limit: GLOBAL_SEARCH_LIMIT,
+        search: effectiveRootSearch
+      };
+    }
+
+    return undefined;
+  }, [
+    canShowGlobalSearch,
+    currentLevel.type,
+    debouncedPatientsSearch,
+    effectiveRootSearch
+  ]);
+
+  const patientsQueryEnabled =
+    canReadPatients &&
+    (currentLevel.type === 'patients' || canShowGlobalSearch);
+
+  const patientsQuery = patientHooks.useGetPatients(patientsQueryParams, {
+    enabled: patientsQueryEnabled && !!patientsQueryParams
+  });
+
+  const staffQueryParams = useMemo(() => {
+    if (currentLevel.type === 'staff') {
+      return debouncedStaffSearch ? { search: debouncedStaffSearch } : {};
+    }
+    if (canShowGlobalSearch) {
+      return { search: effectiveRootSearch };
+    }
+
+    return undefined;
+  }, [
+    canShowGlobalSearch,
+    currentLevel.type,
+    debouncedStaffSearch,
+    effectiveRootSearch
+  ]);
+
+  const staffQueryEnabled =
+    canReadStaff && (currentLevel.type === 'staff' || canShowGlobalSearch);
+
+  const staffQuery = staffHooks.useGetStaffMembers(staffQueryParams, {
+    enabled: staffQueryEnabled && staffQueryParams !== undefined
+  });
+
+  const branchesQueryParams = useMemo(() => {
+    if (
+      currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'branches'
+    ) {
+      return {
+        page: 1,
+        limit: DRILLDOWN_SEARCH_LIMIT,
+        ...(debouncedEntityListSearch
+          ? { search: debouncedEntityListSearch }
+          : {})
+      };
+    }
+    if (canShowGlobalSearch) {
+      return {
+        page: 1,
+        limit: GLOBAL_SEARCH_LIMIT,
+        search: effectiveRootSearch
+      };
+    }
+
+    return undefined;
   }, [
     canShowGlobalSearch,
     currentLevel,
     debouncedEntityListSearch,
-    debouncedPatientsSearch,
-    debouncedStaffSearch,
-    effectiveRootSearch,
-    entityListBucket
+    effectiveRootSearch
   ]);
-  const unifiedSearch = commandPalette.useGetUnifiedEntitySearch(
-    unifiedSearchParams,
-    { enabled: !!unifiedSearchParams }
+
+  const branchesQueryEnabled =
+    canReadBranches &&
+    ((currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'branches') ||
+      canShowGlobalSearch);
+
+  const branchesQuery = branchHooks.useGetBranches(branchesQueryParams, {
+    enabled: branchesQueryEnabled && !!branchesQueryParams
+  });
+
+  const treatmentsQueryParams = useMemo(() => {
+    if (
+      currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'treatments'
+    ) {
+      return debouncedEntityListSearch
+        ? { search: debouncedEntityListSearch }
+        : {};
+    }
+    if (canShowGlobalSearch) {
+      return { search: effectiveRootSearch };
+    }
+
+    return undefined;
+  }, [
+    canShowGlobalSearch,
+    currentLevel,
+    debouncedEntityListSearch,
+    effectiveRootSearch
+  ]);
+
+  const treatmentsQueryEnabled =
+    canReadTreatments &&
+    ((currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'treatments') ||
+      canShowGlobalSearch);
+
+  const treatmentsQuery = treatmentHooks.useGetTreatmentsSummary(
+    treatmentsQueryParams,
+    {
+      enabled: treatmentsQueryEnabled && treatmentsQueryParams !== undefined
+    }
   );
-  const unifiedData = unifiedSearch.data as
-    | CommandPaletteUnifiedEntitySearchResponse
-    | undefined;
+
+  const allergiesQueryParams = useMemo(() => {
+    if (
+      currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'allergies'
+    ) {
+      return debouncedEntityListSearch
+        ? { search: debouncedEntityListSearch }
+        : {};
+    }
+    if (canShowGlobalSearch) {
+      return { search: effectiveRootSearch };
+    }
+
+    return undefined;
+  }, [
+    canShowGlobalSearch,
+    currentLevel,
+    debouncedEntityListSearch,
+    effectiveRootSearch
+  ]);
+
+  const allergiesQueryEnabled =
+    canReadAllergies &&
+    ((currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'allergies') ||
+      canShowGlobalSearch);
+
+  const allergiesQuery = allergyHooks.useGetAllergies(allergiesQueryParams, {
+    enabled: allergiesQueryEnabled && allergiesQueryParams !== undefined
+  });
+
+  const stockQueryParams = useMemo(() => {
+    if (
+      currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'stock'
+    ) {
+      return {
+        page: 1,
+        limit: DRILLDOWN_SEARCH_LIMIT,
+        ...(debouncedEntityListSearch
+          ? { search: debouncedEntityListSearch }
+          : {})
+      };
+    }
+    if (canShowGlobalSearch) {
+      return {
+        page: 1,
+        limit: GLOBAL_SEARCH_LIMIT,
+        search: effectiveRootSearch
+      };
+    }
+
+    return undefined;
+  }, [
+    canShowGlobalSearch,
+    currentLevel,
+    debouncedEntityListSearch,
+    effectiveRootSearch
+  ]);
+
+  const stockQueryEnabled =
+    canReadStock &&
+    ((currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'stock') ||
+      canShowGlobalSearch);
+
+  const stockQuery = stockHooks.useGetStockItems(stockQueryParams, {
+    enabled: stockQueryEnabled && !!stockQueryParams
+  });
+
+  const medicinesQueryParams = useMemo(() => {
+    if (
+      currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'medicines'
+    ) {
+      return debouncedEntityListSearch
+        ? { search: debouncedEntityListSearch }
+        : {};
+    }
+    if (canShowGlobalSearch) {
+      return { search: effectiveRootSearch };
+    }
+
+    return undefined;
+  }, [
+    canShowGlobalSearch,
+    currentLevel,
+    debouncedEntityListSearch,
+    effectiveRootSearch
+  ]);
+
+  const medicinesQueryEnabled =
+    canReadMedicines &&
+    ((currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'medicines') ||
+      canShowGlobalSearch);
+
+  const medicinesQuery = medicineHooks.useGetMedicines(medicinesQueryParams, {
+    enabled: medicinesQueryEnabled && medicinesQueryParams !== undefined
+  });
+
+  const exportJobsQueryParams = useMemo(() => {
+    if (
+      currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'reports'
+    ) {
+      return {
+        page: 1,
+        limit: DRILLDOWN_SEARCH_LIMIT,
+        ...(debouncedEntityListSearch
+          ? { search: debouncedEntityListSearch }
+          : {})
+      };
+    }
+    if (canShowGlobalSearch) {
+      return {
+        page: 1,
+        limit: GLOBAL_SEARCH_LIMIT,
+        search: effectiveRootSearch
+      };
+    }
+
+    return undefined;
+  }, [
+    canShowGlobalSearch,
+    currentLevel,
+    debouncedEntityListSearch,
+    effectiveRootSearch
+  ]);
+
+  const exportJobsQueryEnabled =
+    canReadReports &&
+    ((currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'reports') ||
+      canShowGlobalSearch);
+
+  const exportJobsQuery = reportsHooks.useGetExportJobs(exportJobsQueryParams, {
+    enabled: exportJobsQueryEnabled && !!exportJobsQueryParams
+  });
+
   const salesInvoiceQueryParams = useMemo<
     GetInvoicesQueryParams | undefined
   >(() => {
@@ -452,10 +741,51 @@ export function useCommandPalette() {
       ...(debouncedSalesSearch ? { search: debouncedSalesSearch } : {})
     };
   }, [currentLevel.type, debouncedSalesSearch]);
+
   const salesInvoicesQuery = invoiceHooks.useGetInvoices(
     salesInvoiceQueryParams,
-    { enabled: currentLevel.type === 'sales' }
+    { enabled: currentLevel.type === 'sales' && canReadInvoices }
   );
+
+  const isRootFanoutResolving = useMemo(() => {
+    if (!canShowGlobalSearch || !permissionsReady) {
+      return false;
+    }
+
+    const rootQueries: Array<{ enabled: boolean; query: ResolvableQuery }> = [
+      { enabled: canReadPatients, query: patientsQuery },
+      { enabled: canReadStaff, query: staffQuery },
+      { enabled: canReadBranches, query: branchesQuery },
+      { enabled: canReadTreatments, query: treatmentsQuery },
+      { enabled: canReadAllergies, query: allergiesQuery },
+      { enabled: canReadStock, query: stockQuery },
+      { enabled: canReadMedicines, query: medicinesQuery },
+      { enabled: canReadReports, query: exportJobsQuery }
+    ];
+
+    return rootQueries.some(
+      ({ enabled, query }) => enabled && isQueryResolving(query)
+    );
+  }, [
+    allergiesQuery,
+    branchesQuery,
+    canReadAllergies,
+    canReadBranches,
+    canReadMedicines,
+    canReadPatients,
+    canReadReports,
+    canReadStaff,
+    canReadStock,
+    canReadTreatments,
+    canShowGlobalSearch,
+    exportJobsQuery,
+    medicinesQuery,
+    patientsQuery,
+    permissionsReady,
+    staffQuery,
+    stockQuery,
+    treatmentsQuery
+  ]);
 
   const branchActions = useEntityActions('branches');
   const treatmentActions = useEntityActions('treatments');
@@ -487,8 +817,110 @@ export function useCommandPalette() {
     [currentLevel, t]
   );
 
-  const patientsData: CommandPalettePatientSummary[] =
-    currentLevel.type === 'patients' ? (unifiedData?.patients ?? []) : [];
+  const patientsSummaries = useMemo<CommandPalettePatientSummary[]>(() => {
+    const data = patientsQuery.data?.data ?? [];
+    const limit =
+      currentLevel.type === 'patients'
+        ? DRILLDOWN_SEARCH_LIMIT
+        : GLOBAL_SEARCH_LIMIT;
+
+    return data.slice(0, limit).map(mapPatientToSummary);
+  }, [currentLevel.type, patientsQuery.data?.data]);
+
+  const staffSummaries = useMemo<CommandPaletteStaffMemberSummary[]>(() => {
+    const data = staffQuery.data ?? [];
+    const limit =
+      currentLevel.type === 'staff'
+        ? DRILLDOWN_SEARCH_LIMIT
+        : GLOBAL_SEARCH_LIMIT;
+
+    return data.slice(0, limit).map(mapStaffMemberToSummary);
+  }, [currentLevel.type, staffQuery.data]);
+
+  const branchesNamedItems = useMemo<NamedSearchItem[]>(() => {
+    const limit =
+      currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'branches'
+        ? DRILLDOWN_SEARCH_LIMIT
+        : GLOBAL_SEARCH_LIMIT;
+
+    return toNamedSearchItems(branchesQuery.data?.data ?? [], limit);
+  }, [branchesQuery.data?.data, currentLevel]);
+
+  const treatmentsNamedItems = useMemo<NamedSearchItem[]>(() => {
+    const limit =
+      currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'treatments'
+        ? DRILLDOWN_SEARCH_LIMIT
+        : GLOBAL_SEARCH_LIMIT;
+
+    return toNamedSearchItems(treatmentsQuery.data?.data ?? [], limit);
+  }, [currentLevel, treatmentsQuery.data?.data]);
+
+  const allergiesNamedItems = useMemo<NamedSearchItem[]>(() => {
+    const limit =
+      currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'allergies'
+        ? DRILLDOWN_SEARCH_LIMIT
+        : GLOBAL_SEARCH_LIMIT;
+
+    return toNamedSearchItems(allergiesQuery.data?.data ?? [], limit);
+  }, [allergiesQuery.data?.data, currentLevel]);
+
+  const stockNamedItems = useMemo<NamedSearchItem[]>(() => {
+    const limit =
+      currentLevel.type === 'entityList' && currentLevel.entityType === 'stock'
+        ? DRILLDOWN_SEARCH_LIMIT
+        : GLOBAL_SEARCH_LIMIT;
+
+    return toNamedSearchItems(stockQuery.data?.data ?? [], limit);
+  }, [currentLevel, stockQuery.data?.data]);
+
+  const medicinesNamedItems = useMemo<NamedSearchItem[]>(() => {
+    const limit =
+      currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'medicines'
+        ? DRILLDOWN_SEARCH_LIMIT
+        : GLOBAL_SEARCH_LIMIT;
+
+    return toNamedSearchItems(medicinesQuery.data?.data ?? [], limit);
+  }, [currentLevel, medicinesQuery.data?.data]);
+
+  const exportJobsNamedItems = useMemo<NamedSearchItem[]>(() => {
+    const limit =
+      currentLevel.type === 'entityList' &&
+      currentLevel.entityType === 'reports'
+        ? DRILLDOWN_SEARCH_LIMIT
+        : GLOBAL_SEARCH_LIMIT;
+    const data = exportJobsQuery.data?.data ?? [];
+
+    return data.slice(0, limit).map((job) => ({
+      id: job.id,
+      name: buildExportJobDisplayName(job)
+    }));
+  }, [currentLevel, exportJobsQuery.data?.data]);
+
+  const namedItemsByEntityType = useMemo<
+    Record<EntityActionType, NamedSearchItem[]>
+  >(
+    () => ({
+      branches: branchesNamedItems,
+      treatments: treatmentsNamedItems,
+      allergies: allergiesNamedItems,
+      stock: stockNamedItems,
+      medicines: medicinesNamedItems,
+      reports: exportJobsNamedItems
+    }),
+    [
+      allergiesNamedItems,
+      branchesNamedItems,
+      exportJobsNamedItems,
+      medicinesNamedItems,
+      stockNamedItems,
+      treatmentsNamedItems
+    ]
+  );
+
   const canAccessBillingSettings =
     permissions.isPermissionsReady &&
     permissions.hasPermission(PERMISSIONS.SUBSCRIPTION_READ);
@@ -513,6 +945,9 @@ export function useCommandPalette() {
     [navigateToPatient, openPatientTabsLevel]
   );
 
+  const patientsData =
+    currentLevel.type === 'patients' ? patientsSummaries : [];
+
   const patientsGroupItems = useMemo<CommandPaletteItem[]>(
     () =>
       patientsData.length
@@ -522,15 +957,17 @@ export function useCommandPalette() {
   );
 
   const globalPatientsItems = useMemo<CommandPaletteItem[]>(() => {
-    if (currentLevel.type !== 'root' || !canShowGlobalSearch) {
+    if (
+      currentLevel.type !== 'root' ||
+      !canShowGlobalSearch ||
+      isRootFanoutResolving
+    ) {
       return [];
     }
 
-    const globalPatientRows = unifiedData?.patients ?? [];
-
-    return globalPatientRows.length
+    return patientsSummaries.length
       ? buildPatientsCommandItems(
-          globalPatientRows,
+          patientsSummaries,
           'globalSearch.patient',
           GLOBAL_SEARCH_LIMIT
         )
@@ -539,11 +976,11 @@ export function useCommandPalette() {
     buildPatientsCommandItems,
     canShowGlobalSearch,
     currentLevel.type,
-    unifiedData?.patients
+    isRootFanoutResolving,
+    patientsSummaries
   ]);
 
-  const staffMembers: CommandPaletteStaffMemberSummary[] =
-    currentLevel.type === 'staff' ? (unifiedData?.staff ?? []) : [];
+  const staffMembers = currentLevel.type === 'staff' ? staffSummaries : [];
 
   const buildStaffCommandItems = useCallback(
     (
@@ -569,15 +1006,17 @@ export function useCommandPalette() {
   );
 
   const globalStaffItems = useMemo<CommandPaletteItem[]>(() => {
-    if (currentLevel.type !== 'root' || !canShowGlobalSearch) {
+    if (
+      currentLevel.type !== 'root' ||
+      !canShowGlobalSearch ||
+      isRootFanoutResolving
+    ) {
       return [];
     }
 
-    const globalStaffRows = unifiedData?.staff ?? [];
-
-    return globalStaffRows.length
+    return staffSummaries.length
       ? buildStaffCommandItems(
-          globalStaffRows,
+          staffSummaries,
           'globalSearch.staff',
           GLOBAL_SEARCH_LIMIT
         )
@@ -586,11 +1025,12 @@ export function useCommandPalette() {
     buildStaffCommandItems,
     canShowGlobalSearch,
     currentLevel.type,
-    unifiedData?.staff
+    isRootFanoutResolving,
+    staffSummaries
   ]);
 
   const entityListItems = useMemo<CommandPaletteItem[]>(() => {
-    if (currentLevel.type !== 'entityList' || !entityListBucket) {
+    if (currentLevel.type !== 'entityList') {
       return [];
     }
 
@@ -603,7 +1043,7 @@ export function useCommandPalette() {
 
     return buildEntitySearchItems({
       entityType: currentLevel.entityType,
-      items: unifiedData?.[entityListBucket] ?? [],
+      items: namedItemsByEntityType[currentLevel.entityType],
       idPrefix: currentLevel.entityType,
       navItem,
       entityActionsByType,
@@ -613,34 +1053,34 @@ export function useCommandPalette() {
   }, [
     currentLevel,
     entityActionsByType,
-    entityListBucket,
     i18n.language,
-    t,
-    unifiedData
+    namedItemsByEntityType,
+    t
   ]);
 
   const globalEntityGroups = useMemo<CommandPaletteGroup[]>(() => {
-    if (currentLevel.type !== 'root' || !canShowGlobalSearch || !unifiedData) {
+    if (
+      currentLevel.type !== 'root' ||
+      !canShowGlobalSearch ||
+      isRootFanoutResolving
+    ) {
       return [];
     }
 
-    return GLOBAL_ENTITY_SEARCH_BUCKETS.flatMap(({ entityType, bucket }) => {
-      const navItem = ENTITY_LIST_NAV_ITEMS.find(
-        (entry) => entry.entityType === entityType
-      );
-      const items = unifiedData[bucket] as { id: string; name: string }[];
-      if (!navItem || items.length === 0) {
+    return ENTITY_LIST_NAV_ITEMS.flatMap((navItem) => {
+      const items = namedItemsByEntityType[navItem.entityType];
+      if (items.length === 0) {
         return [];
       }
 
       return [
         {
-          id: `globalSearch.${entityType}`,
+          id: `globalSearch.${navItem.entityType}`,
           labelKey: navItem.groupLabelKey,
           items: buildEntitySearchItems({
-            entityType,
+            entityType: navItem.entityType,
             items,
-            idPrefix: `globalSearch.${entityType}`,
+            idPrefix: `globalSearch.${navItem.entityType}`,
             navItem,
             entityActionsByType,
             language: i18n.language,
@@ -654,8 +1094,9 @@ export function useCommandPalette() {
     currentLevel.type,
     entityActionsByType,
     i18n.language,
-    t,
-    unifiedData
+    isRootFanoutResolving,
+    namedItemsByEntityType,
+    t
   ]);
 
   const allSettingsItems = useMemo<CommandPaletteItem[]>(
@@ -821,7 +1262,7 @@ export function useCommandPalette() {
           }
         }
 
-        if (canShowGlobalSearch) {
+        if (canShowGlobalSearch && !isRootFanoutResolving) {
           if (globalPatientsItems.length > 0) {
             filteredGroups.push({
               id: 'globalSearchPatients',
@@ -900,6 +1341,7 @@ export function useCommandPalette() {
     globalEntityGroups,
     globalPatientsItems,
     globalStaffItems,
+    isRootFanoutResolving,
     patientTabsGroupItems,
     patientsGroupItems,
     salesGroupItems,
@@ -908,20 +1350,60 @@ export function useCommandPalette() {
     t
   ]);
 
-  const isGlobalSearchVisible = canShowGlobalSearch;
-  const isUnifiedSearchLoading =
-    !!unifiedSearchParams && unifiedSearch.isFetching;
-  const isSalesInvoicesLoading =
-    currentLevel.type === 'sales' && salesInvoicesQuery.isFetching;
+  const isEntityListBucketLoading = useMemo(() => {
+    if (currentLevel.type !== 'entityList') {
+      return false;
+    }
 
-  const isUnifiedSearchVisible =
-    isGlobalSearchVisible ||
-    currentLevel.type === 'patients' ||
-    currentLevel.type === 'staff' ||
-    currentLevel.type === 'entityList';
+    switch (currentLevel.entityType) {
+      case 'branches':
+        return branchesQueryEnabled && isQueryResolving(branchesQuery);
+      case 'treatments':
+        return treatmentsQueryEnabled && isQueryResolving(treatmentsQuery);
+      case 'allergies':
+        return allergiesQueryEnabled && isQueryResolving(allergiesQuery);
+      case 'stock':
+        return stockQueryEnabled && isQueryResolving(stockQuery);
+      case 'medicines':
+        return medicinesQueryEnabled && isQueryResolving(medicinesQuery);
+      case 'reports':
+        return exportJobsQueryEnabled && isQueryResolving(exportJobsQuery);
+      default:
+        return false;
+    }
+  }, [
+    allergiesQuery,
+    allergiesQueryEnabled,
+    branchesQuery,
+    branchesQueryEnabled,
+    currentLevel,
+    exportJobsQuery,
+    exportJobsQueryEnabled,
+    medicinesQuery,
+    medicinesQueryEnabled,
+    stockQuery,
+    stockQueryEnabled,
+    treatmentsQuery,
+    treatmentsQueryEnabled
+  ]);
+
+  const isBucketSearchLoading =
+    isRootFanoutResolving ||
+    (currentLevel.type === 'patients' &&
+      patientsQueryEnabled &&
+      isQueryResolving(patientsQuery)) ||
+    (currentLevel.type === 'staff' &&
+      staffQueryEnabled &&
+      isQueryResolving(staffQuery)) ||
+    isEntityListBucketLoading;
+
+  const isSalesInvoicesLoading =
+    currentLevel.type === 'sales' &&
+    canReadInvoices &&
+    isQueryResolving(salesInvoicesQuery);
+
   const isFetchingVisibleResults =
-    (isUnifiedSearchLoading && isUnifiedSearchVisible) ||
-    isSalesInvoicesLoading;
+    isBucketSearchLoading || isSalesInvoicesLoading;
 
   const isSearchTransitioning =
     (currentLevel.type === 'root' &&
@@ -952,15 +1434,26 @@ export function useCommandPalette() {
         : currentLevel.type;
 
   const isWaitingForSearchData =
-    (isUnifiedSearchLoading && unifiedSearch.data === undefined) ||
+    (currentLevel.type === 'root' && isRootFanoutResolving) ||
+    (currentLevel.type === 'patients' &&
+      patientsQueryEnabled &&
+      isQueryResolving(patientsQuery) &&
+      patientsQuery.data === undefined) ||
+    (currentLevel.type === 'staff' &&
+      staffQueryEnabled &&
+      isQueryResolving(staffQuery) &&
+      staffQuery.data === undefined) ||
+    isEntityListBucketLoading ||
     (isSalesInvoicesLoading && salesInvoicesQuery.data === undefined);
 
   const shouldKeepPreviousResults =
+    currentLevel.type !== 'root' &&
     hasActiveSearchQuery &&
     retainedGroupsByLevelRef.current.has(levelRetentionKey) &&
     (isSearchTransitioning ||
       isFetchingVisibleResults ||
       isWaitingForSearchData);
+
   const shouldUpdateRetainedGroups =
     !isSearchTransitioning &&
     !isFetchingVisibleResults &&
@@ -1010,22 +1503,6 @@ export function useCommandPalette() {
     [flatItems]
   );
 
-  const prefetchUnifiedSearchBucket = useCallback(
-    (bucket: UnifiedSearchBucket) => {
-      void queryClient
-        .prefetchQuery({
-          ...commandPaletteQueries.unifiedEntitySearch({
-            search: '',
-            limitPerGroup: DRILLDOWN_SEARCH_LIMIT,
-            buckets: [bucket]
-          }),
-          staleTime: NESTED_STEP_PREFETCH_STALE_TIME_MS
-        })
-        .catch(() => undefined);
-    },
-    [queryClient]
-  );
-
   const prefetchNestedStepData = useCallback(
     (item: CommandPaletteItem | undefined) => {
       if (!item?.onOpenSubLevel) {
@@ -1033,13 +1510,26 @@ export function useCommandPalette() {
       }
 
       if (item.id === 'navigation.patients') {
-        prefetchUnifiedSearchBucket('patients');
+        void queryClient
+          .prefetchQuery({
+            ...patientQueries.list({
+              page: 1,
+              limit: DRILLDOWN_SEARCH_LIMIT
+            }),
+            staleTime: NESTED_STEP_PREFETCH_STALE_TIME_MS
+          })
+          .catch(() => undefined);
 
         return;
       }
 
       if (item.id === 'navigation.staff') {
-        prefetchUnifiedSearchBucket('staff');
+        void queryClient
+          .prefetchQuery({
+            ...staffQueries.list({}),
+            staleTime: NESTED_STEP_PREFETCH_STALE_TIME_MS
+          })
+          .catch(() => undefined);
 
         return;
       }
@@ -1058,13 +1548,77 @@ export function useCommandPalette() {
       const entityNavItem = ENTITY_LIST_NAV_ITEMS.find(
         (entry) => entry.id === item.id
       );
-      if (entityNavItem) {
-        prefetchUnifiedSearchBucket(
-          ENTITY_SEARCH_BUCKETS[entityNavItem.entityType]
-        );
+      if (!entityNavItem) {
+        return;
+      }
+
+      const prefetchOptions = {
+        staleTime: NESTED_STEP_PREFETCH_STALE_TIME_MS
+      };
+
+      switch (entityNavItem.entityType) {
+        case 'branches':
+          void queryClient
+            .prefetchQuery({
+              ...branchQueries.list({
+                page: 1,
+                limit: DRILLDOWN_SEARCH_LIMIT
+              }),
+              ...prefetchOptions
+            })
+            .catch(() => undefined);
+          break;
+        case 'treatments':
+          void queryClient
+            .prefetchQuery({
+              ...treatmentQueries.summary({}),
+              ...prefetchOptions
+            })
+            .catch(() => undefined);
+          break;
+        case 'allergies':
+          void queryClient
+            .prefetchQuery({
+              ...allergyQueries.list({}),
+              ...prefetchOptions
+            })
+            .catch(() => undefined);
+          break;
+        case 'stock':
+          void queryClient
+            .prefetchQuery({
+              ...stockQueries.list({
+                page: 1,
+                limit: DRILLDOWN_SEARCH_LIMIT
+              }),
+              ...prefetchOptions
+            })
+            .catch(() => undefined);
+          break;
+        case 'medicines':
+          void queryClient
+            .prefetchQuery({
+              ...medicineQueries.list({}),
+              ...prefetchOptions
+            })
+            .catch(() => undefined);
+          break;
+        case 'reports':
+          void queryClient
+            .prefetchQuery({
+              ...reportQueries.list({
+                page: 1,
+                limit: DRILLDOWN_SEARCH_LIMIT
+              }),
+              ...prefetchOptions
+            })
+            .catch(() => undefined);
+          break;
+        default:
+          break;
       }
     },
-    [prefetchUnifiedSearchBucket, queryClient]
+    [queryClient]
   );
 
   const onItemIntent = useCallback(
@@ -1145,7 +1699,7 @@ export function useCommandPalette() {
   const isResolvingVisibleResults =
     isSearchTransitioning || isFetchingVisibleResults || isWaitingForSearchData;
 
-  const isFetching = isUnifiedSearchLoading || isSalesInvoicesLoading;
+  const isFetching = isBucketSearchLoading || isSalesInvoicesLoading;
 
   const isFetchingNextPage = false;
 

@@ -26,16 +26,19 @@ export function MobileToothTreatmentsContent(
 
   const notAddedTreatments = useMemo(() => {
     return props.diagram.filteredCatalog.filter((treatment) => {
-      return !toothPopoverContent.addedTreatmentIds.has(treatment.id);
+      return props.diagram.canPlaceTreatmentAtTooth(
+        treatment,
+        props.toothNumber
+      );
     });
-  }, [props.diagram.filteredCatalog, toothPopoverContent.addedTreatmentIds]);
+  }, [props.diagram, props.toothNumber]);
 
   const handleAddTreatment = useCallback(
     (treatmentId: string) => {
       if (toothPopoverContent.isLocked) return;
       if (treatmentId.startsWith('local-treatment-')) return;
 
-      props.diagram.addTreatmentToTooth(treatmentId, props.toothNumber);
+      props.diagram.addTreatmentPlacement(treatmentId, props.toothNumber);
     },
     [toothPopoverContent.isLocked, props.diagram, props.toothNumber]
   );

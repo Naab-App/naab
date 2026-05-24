@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { syncVisitInvoices } from '@/lib/convex/client-functions';
 import {
@@ -32,9 +32,14 @@ import {
   replaceOptimisticVisitCreate,
   replaceOptimisticVisitUpdate,
   restoreDashboardTodayVisitCacheSnapshots,
+  collectCachedVisitsForPatient,
+  syncOptimisticPatientVisitsToCache,
+  syncOptimisticToothHistoryAfterVisitUpdate,
+  syncOptimisticToothHistoryFromVisits,
   syncVisitResponseToCache,
   syncVisitResponsesToCache
 } from '@/lib/convex/data/visits/optimistics';
+import { syncTreatmentPlanVisitsFromCache } from '@/lib/convex/data/treatment-plans/optimistics';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import type {
   AddToothTreatmentRequest,
@@ -240,13 +245,31 @@ function mergeTreasuryStatsFromBeforeIntoOptimisticPriceDelta(
 }
 
 export function useSyncOptimisticVisitInvoiceTotals(
-  visits: VisitInvoiceBillingSnapshot[]
+  visits: VisitResponse[],
+  patientId?: string | null
 ) {
   const queryClient = useQueryClient();
+  const lastSyncedSignatureRef = useRef('');
 
   useEffect(() => {
+    const signature = visits
+      .map(
+        (visit) =>
+          `${visit.id}:${visit.updatedAt}:${visit.totalPrice}:${visit.toothTreatments.length}:${visit.toothTreatments.map((treatment) => treatment.id).join(',')}`
+      )
+      .join('|');
+
+    if (signature === lastSyncedSignatureRef.current) {
+      return;
+    }
+
+    lastSyncedSignatureRef.current = signature;
+    if (patientId) {
+      syncOptimisticPatientVisitsToCache(queryClient, patientId, visits);
+      syncOptimisticToothHistoryFromVisits(queryClient, patientId, visits);
+    }
     runBillingSyncWithTreasuryStats(queryClient, visits);
-  }, [queryClient, visits]);
+  }, [queryClient, patientId, visits]);
 }
 
 export const hooks = {
@@ -530,6 +553,11 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
+        syncOptimisticToothHistoryAfterVisitUpdate(
+          queryClient,
+          variables.patientId,
+          data.visit
+        );
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -597,6 +625,11 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
+        syncOptimisticToothHistoryAfterVisitUpdate(
+          queryClient,
+          variables.patientId,
+          data.visit
+        );
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -655,6 +688,11 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
+        syncOptimisticToothHistoryAfterVisitUpdate(
+          queryClient,
+          variables.patientId,
+          data.visit
+        );
         await options?.onSuccess?.(data, variables, context);
       }
     });
@@ -760,12 +798,25 @@ export const hooks = {
       onSuccess: async (data, variables, context) => {
         syncVisitResponsesToCache(queryClient, data.changedVisits);
         runBillingSyncWithTreasuryStats(queryClient, data.changedVisits);
+        const affectedPlanIds = new Set(
+          data.changedVisits.flatMap((visit) =>
+            visit.treatmentPlanId ? [visit.treatmentPlanId] : []
+          )
+        );
+        for (const treatmentPlanId of affectedPlanIds) {
+          syncTreatmentPlanVisitsFromCache(queryClient, treatmentPlanId);
+        }
         const removedVisitIds =
           data.removedVisitIds ?? variables.operations.deleteVisitIds ?? [];
         for (const visitId of removedVisitIds) {
           removeVisitFromCache(queryClient, visitId);
           removeDashboardTodayVisitFromCache(queryClient, visitId);
         }
+        syncOptimisticToothHistoryFromVisits(
+          queryClient,
+          variables.patientId,
+          collectCachedVisitsForPatient(queryClient, variables.patientId)
+        );
         refreshVisitDerivedQueriesInBackground(queryClient);
         await options?.onSuccess?.(data, variables, context);
       }

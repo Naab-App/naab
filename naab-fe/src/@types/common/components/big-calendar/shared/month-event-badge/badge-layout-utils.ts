@@ -1,3 +1,3 @@
-export type BadgeHeightTier = 'tiny' | 'small' | 'medium' | 'large';
+export type BadgeHeightTier = 'compact' | 'full';
 
-export type BadgeLayout = 'full' | 'compact' | 'minimal';
+export type BadgeLayout = 'full' | 'compact';

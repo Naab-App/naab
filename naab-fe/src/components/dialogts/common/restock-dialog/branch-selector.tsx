@@ -89,13 +89,13 @@ export function BranchSelector(props: BranchSelectorProps) {
               <>
                 <TruncateText
                   as="p"
-                  className="w-fit min-w-0 max-w-80 text-start text-sm font-medium text-text-primary"
+                  className="text-sm font-medium text-text-primary"
                 >
                   {selectedBranch.name}
                 </TruncateText>
                 <TruncateText
                   as="p"
-                  className="w-fit min-w-0 max-w-80 text-start text-xs text-text-tertiary"
+                  className="text-xs text-text-tertiary"
                 >
                   {getBranchSubtitle(selectedBranch)}
                 </TruncateText>
@@ -127,13 +127,13 @@ export function BranchSelector(props: BranchSelectorProps) {
           <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
             <TruncateText
               as="p"
-              className="w-fit min-w-0 max-w-44 text-start text-sm font-medium text-text-primary"
+              className="text-sm font-medium text-text-primary"
             >
               {branch.name}
             </TruncateText>
             <TruncateText
               as="p"
-              className="w-fit min-w-0 max-w-44 text-start text-xs text-text-tertiary"
+              className="text-xs text-text-tertiary"
             >
               {getBranchSubtitle(branch)}
             </TruncateText>

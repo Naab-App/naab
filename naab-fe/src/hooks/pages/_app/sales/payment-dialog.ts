@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { TreatmentScope } from '@naab/shared/clinical';
 import type {
   AddInvoicePaymentRequest,
   AddInvoiceSplitPaymentRequest,
@@ -24,12 +25,21 @@ interface Visit {
   dentistName?: string | null;
 }
 
+export interface InvoiceTreatmentPlacement {
+  scope?: TreatmentScope | null;
+  toothNumber: number;
+  toothNumbers: number[];
+}
+
 export interface InvoiceTreatment {
   id: string;
   treatmentName: string;
   toothNumber: number;
+  toothNumbers: number[];
+  scope?: TreatmentScope | null;
   effectivePrice: number;
   quantity: number;
+  placements?: InvoiceTreatmentPlacement[];
 }
 
 type PaymentMethod = 'cash' | 'credit_card' | 'credit' | null;
@@ -631,8 +641,11 @@ export function usePaymentDialog() {
       id: string;
       treatmentName: string;
       toothNumber: number;
+      toothNumbers?: number[];
+      scope?: TreatmentScope | null;
       effectivePrice: number | string | null | undefined;
       quantity?: number | string | null;
+      placements?: InvoiceTreatmentPlacement[];
     }
     const invoiceRecord = invoice as Record<string, unknown> | null;
     const passedTreatments = (invoiceRecord?.treatments ??
@@ -642,8 +655,11 @@ export function usePaymentDialog() {
       id: t.id,
       treatmentName: t.treatmentName,
       toothNumber: t.toothNumber,
+      toothNumbers: t.toothNumbers ?? [t.toothNumber],
+      scope: t.scope ?? 'tooth',
       effectivePrice: parseNumeric(t.effectivePrice),
-      quantity: normalizeInvoiceTreatmentQuantity(t.quantity)
+      quantity: normalizeInvoiceTreatmentQuantity(t.quantity),
+      placements: t.placements
     }));
   }, [invoice]);
 

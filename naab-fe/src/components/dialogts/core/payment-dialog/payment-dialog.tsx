@@ -30,7 +30,9 @@ export function PaymentDialog(props: PaymentDialogProps) {
       }}
     >
       <StepsDialogContent className="md:max-w-[500px]" showCloseButton>
-        <StepsDialogBodyWithIndexProvider>
+        <StepsDialogBodyWithIndexProvider
+          measureKey={props.paymentDialog.invoice?.id ?? 'closed'}
+        >
           <InvoiceSummaryStep
             paymentDialog={props.paymentDialog}
             dialogTitle={dialogTitle}

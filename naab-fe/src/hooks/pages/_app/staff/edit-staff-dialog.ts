@@ -59,7 +59,8 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
 
   const form = useAppForm<EditStaffDialogFormSchema>({
     defaultValues: {
-      role: 'dentist'
+      role: 'dentist',
+      commissionRate: 0
     },
     resolver: zodResolver(formSchema),
     mode: 'onSubmit',
@@ -69,6 +70,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
   const updateMemberRole = staffHooks.useUpdateStaffRole();
   const removeClinicMember = staffHooks.useRemoveStaffMember();
   const promoteMember = dentistsHooks.usePromoteMember();
+  const updateDentist = dentistsHooks.useUpdateDentist();
 
   const selectedDentist = useMemo(() => {
     if (!selectedStaff || !props.dentistsData?.data) return undefined;
@@ -90,8 +92,13 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
   }, [selectedStaff, t]);
 
   const openDialog = (staff: EditStaffData) => {
+    const dentist = props.dentistsData?.data.find((d) => d.userId === staff.userId);
+
     setSelectedStaff(staff);
-    form.reset({ role: staff.currentRole });
+    form.reset({
+      role: staff.currentRole,
+      commissionRate: dentist?.commissionRate ?? 0
+    });
     setShowRemoveConfirm(false);
     setIsOpen(true);
   };
@@ -103,25 +110,45 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
   const onSubmit = form.handleSubmit(async (values) => {
     if (!selectedStaff || !activeClinicId) return;
 
+    const roleChanged = values.role !== selectedStaff.currentRole;
+    const commissionRate = values.commissionRate ?? 0;
+    const hasCommissionChange =
+      !!selectedDentist &&
+      commissionRate !== (selectedDentist.commissionRate ?? 0);
+
+    if (!roleChanged && !hasCommissionChange) {
+      closeDialog();
+
+      return;
+    }
+
     closeDialog();
 
-    if (values.role !== selectedStaff.currentRole) {
-      const roleDoc = roles?.find((r) => r.name === values.role);
-      if (!roleDoc) {
-        toast.error(t('staff.editStaffDialog.validation.roleRequired'));
+    try {
+      if (roleChanged) {
+        const roleDoc = roles?.find((r) => r.name === values.role);
+        if (!roleDoc) {
+          toast.error(t('staff.editStaffDialog.validation.roleRequired'));
 
-        return;
-      }
+          return;
+        }
 
-      try {
         await updateMemberRole.mutateAsync({
           memberId: selectedStaff.memberId,
           body: { roleId: roleDoc._id, roleName: roleDoc.name }
         });
-        toast.success(t('staff.editStaffDialog.updateSuccess'));
-      } catch (error) {
-        handleError(error, { form });
       }
+
+      if (hasCommissionChange && selectedDentist) {
+        await updateDentist.mutateAsync({
+          dentistId: selectedDentist.id,
+          body: { commissionRate }
+        });
+      }
+
+      toast.success(t('staff.editStaffDialog.updateSuccess'));
+    } catch (error) {
+      handleError(error, { form });
     }
   });
 
@@ -191,6 +218,7 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
     canRemoveSelectedStaff,
     dentistColor,
     dentistToggleDisabledReason,
-    handleAddAsDentist
+    handleAddAsDentist,
+    selectedDentist
   };
 }

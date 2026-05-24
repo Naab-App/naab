@@ -17,14 +17,13 @@ interface MonthEventBadgeProps {
   style?: CSSProperties;
   showPersonBadge?: boolean;
   enableHoverState?: boolean;
-  showDragHoverIndicator?: boolean;
   showFocusRing?: boolean;
   displayTitle?: string | null;
   displayStartDate?: string;
   displayEndDate?: string;
-  previewDeltaMinutes?: number;
   previewResizeDeltaMinutes?: number;
   previewResizeTopDeltaMinutes?: number;
+  layoutSize?: { height: number; width: number } | null;
 }
 
 export const MonthEventBadge = memo(function MonthEventBadge(
@@ -41,22 +40,17 @@ export const MonthEventBadge = memo(function MonthEventBadge(
   );
   const originalEnd = parseISO(props.displayEndDate ?? props.event.endDate);
 
-  const previewDelta = props.previewDeltaMinutes ?? 0;
   const previewResizeDelta = props.previewResizeDeltaMinutes ?? 0;
   const previewResizeTopDelta = props.previewResizeTopDeltaMinutes ?? 0;
 
   const start =
-    previewDelta !== 0
-      ? addMinutes(originalStart, previewDelta)
-      : previewResizeTopDelta !== 0
-        ? addMinutes(originalStart, previewResizeTopDelta)
-        : originalStart;
+    previewResizeTopDelta !== 0
+      ? addMinutes(originalStart, previewResizeTopDelta)
+      : originalStart;
   const end =
-    previewDelta !== 0
-      ? addMinutes(originalEnd, previewDelta)
-      : previewResizeDelta !== 0
-        ? addMinutes(originalEnd, previewResizeDelta)
-        : originalEnd;
+    previewResizeDelta !== 0
+      ? addMinutes(originalEnd, previewResizeDelta)
+      : originalEnd;
 
   const calendarUiNow = useCalendarUiNow();
   const patientArrived = calendar.getEffectivePatientArrived(props.event);
@@ -64,17 +58,13 @@ export const MonthEventBadge = memo(function MonthEventBadge(
     const baseStart = parseISO(props.displayStartDate ?? props.event.startDate);
     const baseEnd = parseISO(props.displayEndDate ?? props.event.endDate);
     const effectiveScheduledAt =
-      previewDelta !== 0
-        ? addMinutes(baseStart, previewDelta)
-        : previewResizeTopDelta !== 0
-          ? addMinutes(baseStart, previewResizeTopDelta)
-          : baseStart;
+      previewResizeTopDelta !== 0
+        ? addMinutes(baseStart, previewResizeTopDelta)
+        : baseStart;
     const effectiveEndAt =
-      previewDelta !== 0
-        ? addMinutes(baseEnd, previewDelta)
-        : previewResizeDelta !== 0
-          ? addMinutes(baseEnd, previewResizeDelta)
-          : baseEnd;
+      previewResizeDelta !== 0
+        ? addMinutes(baseEnd, previewResizeDelta)
+        : baseEnd;
 
     return deriveCalendarEventLateAndColor({
       status: props.event.status,
@@ -88,7 +78,6 @@ export const MonthEventBadge = memo(function MonthEventBadge(
     props.event.endDate,
     props.displayStartDate,
     props.displayEndDate,
-    previewDelta,
     previewResizeDelta,
     previewResizeTopDelta,
     props.event.status,
@@ -167,7 +156,6 @@ export const MonthEventBadge = memo(function MonthEventBadge(
   }
 
   const showPersonBadge = props.showPersonBadge ?? calendar.view !== 'doctor';
-  const showDragHoverIndicator = props.showDragHoverIndicator ?? true;
 
   return (
     <DefaultEventBadge
@@ -184,7 +172,7 @@ export const MonthEventBadge = memo(function MonthEventBadge(
       showFocusRing={showFocusRing}
       enableHoverState={enableHoverState}
       showPersonBadge={showPersonBadge}
-      showDragHoverIndicator={showDragHoverIndicator}
+      layoutSize={props.layoutSize}
       className={props.className}
       style={props.style}
       onKeyDown={handleKeyDown}

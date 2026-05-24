@@ -1,6 +1,7 @@
 import { EDITABLE_STAFF_ROLES } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import {
   PencilSimpleIcon,
+  PercentIcon,
   TrashIcon,
   WarningIcon
 } from '@phosphor-icons/react';
@@ -20,6 +21,7 @@ import {
   FormLabel,
   FormMessage
 } from '@/components/ui/form';
+import { Input } from '@/components/ui/input';
 import {
   Select,
   SelectContent,
@@ -133,6 +135,40 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
               </FormItem>
             )}
           />
+          {editStaffDialog.selectedDentist && (
+            <FormField
+              control={editStaffDialog.form.control}
+              name="commissionRate"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel
+                    hint={t('staff.editStaffDialog.commissionRateHint')}
+                  >
+                    {t('staff.editStaffDialog.commissionRateLabel')}
+                  </FormLabel>
+                  <FormControl>
+                    <Input
+                      type="number"
+                      max={100}
+                      placeholder="0"
+                      suffixIcon={
+                        <PercentIcon weight="bold" className="size-4" />
+                      }
+                      {...field}
+                      value={field.value ?? ''}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        field.onChange(
+                          value === '' ? null : parseFloat(value)
+                        );
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          )}
           {editStaffDialog.isCurrentUserSelected && (
             <p className="text-sm text-text-tertiary">
               {t('staff.editStaffDialog.cannotEditOwnRole')}

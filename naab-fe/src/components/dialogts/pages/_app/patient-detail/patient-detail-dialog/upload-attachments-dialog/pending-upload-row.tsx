@@ -64,7 +64,7 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
       <div className="min-w-0 flex-1 overflow-hidden">
         <TruncateText
           as="p"
-          className="w-fit min-w-0 max-w-fit text-start text-sm font-medium text-text-primary"
+          className="text-sm font-medium text-text-primary"
         >
           {props.upload.file.name}
         </TruncateText>
@@ -96,7 +96,7 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
                     weight="fill"
                   />
                 )}
-                <TruncateText className="min-w-0 flex-1 text-inherit">
+                <TruncateText className="flex-1 text-inherit">
                   {statusText}
                 </TruncateText>
               </motion.span>

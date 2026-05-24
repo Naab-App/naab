@@ -30,7 +30,6 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
         const isLastColumn = doctorIndex === props.doctors.length - 1;
         const offsetMultiplier = props.isRtl ? -1 : 1;
         const columnOffset = doctorIndex * props.columnWidth * offsetMultiplier;
-        const textMaxWidth = Math.max(0, props.columnWidth - 64);
 
         return (
           <div
@@ -65,16 +64,11 @@ export const DoctorHeaderRow = memo(function DoctorHeaderRow(
               <div className="flex min-w-0 flex-1 flex-col items-start overflow-hidden">
                 <TruncateText
                   as="p"
-                  className="w-fit min-w-0 text-start text-sm font-medium text-text-primary"
-                  style={{ maxWidth: `${textMaxWidth}px` }}
+                  className="text-sm font-medium text-text-primary"
                 >
                   {doctor.name}
                 </TruncateText>
-                <TruncateText
-                  as="p"
-                  className="w-fit min-w-0 text-start text-xs text-text-secondary"
-                  style={{ maxWidth: `${textMaxWidth}px` }}
-                >
+                <TruncateText as="p" className="text-xs text-text-secondary">
                   {doctor.specialty}
                 </TruncateText>
               </div>

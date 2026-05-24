@@ -3,6 +3,7 @@ interface InvoiceTreatmentItem {
   treatmentName: string;
   toothNumber: number;
   effectivePrice: number;
+  placementLabel?: string | null;
 }
 
 interface InvoicePDFLabels {

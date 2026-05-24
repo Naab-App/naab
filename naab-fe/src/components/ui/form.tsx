@@ -15,6 +15,7 @@ import {
   useFormState
 } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
+import { FormLabelHint } from '@/components/ui/form-label-hint';
 import { Label } from '@/components/ui/label';
 import { useFormErrorHaptics } from '@/hooks/common/form-error-haptics';
 import { cn } from '@/utils/common/cn';
@@ -172,12 +173,13 @@ function FormItem(props: React.ComponentProps<'div'>) {
 function FormLabel(
   props: React.ComponentProps<typeof LabelPrimitive.Root> & {
     required?: boolean;
+    hint?: React.ReactNode;
   }
 ) {
-  const { className, required, children, ...labelProps } = props;
+  const { className, required, hint, children, ...labelProps } = props;
   const { error, formItemId } = useFormField();
 
-  return (
+  const label = (
     <Label
       data-slot="form-label"
       data-error={!!error}
@@ -188,6 +190,20 @@ function FormLabel(
       {children}
       {required && <span className="-ms-1 text-destructive">*</span>}
     </Label>
+  );
+
+  if (!hint) {
+    return label;
+  }
+
+  return (
+    <div
+      className="flex min-w-0 items-center gap-1"
+      data-slot="form-label-row"
+    >
+      {label}
+      <FormLabelHint content={hint} />
+    </div>
   );
 }
 
@@ -257,3 +273,5 @@ export {
   FormField,
   RetainedSubmitErrorsProvider
 };
+
+export { FormLabelHint } from '@/components/ui/form-label-hint';

@@ -431,10 +431,13 @@ export const useDialogsStore = create<DialogsState>()((set, get) => ({
     ),
 
   triggerTopSubmit: () => {
+    if (get().isEnterPressed) return false;
+
     const topHandler = get().getTopSubmitHandler();
     if (!topHandler) return false;
     if (topHandler.isDisabled?.()) return false;
 
+    set({ isEnterPressed: true });
     topHandler.onSubmit();
 
     return true;

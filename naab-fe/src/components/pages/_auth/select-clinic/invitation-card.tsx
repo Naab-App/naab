@@ -66,13 +66,13 @@ export function InvitationCard(props: InvitationCardProps) {
             <div className="flex min-w-0 flex-1 flex-col items-start gap-y-1 overflow-hidden">
               <TruncateText
                 as="p"
-                className="w-fit min-w-0 max-w-64 text-start text-sm font-medium text-text-primary"
+                className="text-sm font-medium text-text-primary"
               >
                 {props.item.name}
               </TruncateText>
               <TruncateText
                 as="p"
-                className="w-fit min-w-0 max-w-64 text-start text-xs text-text-secondary"
+                className="text-xs text-text-secondary"
               >
                 {t('selectClinic.invitations.roleLabel', {
                   role: t(`staff.roles.${props.item.role}`)

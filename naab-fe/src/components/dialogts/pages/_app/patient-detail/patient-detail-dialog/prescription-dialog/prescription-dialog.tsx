@@ -281,10 +281,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
                         }}
                         onPointerDown={(event) => event.stopPropagation()}
                       >
-                        <TruncateText
-                          as="span"
-                          className="min-w-0 max-w-[120px] sm:max-w-[180px]"
-                        >
+                        <TruncateText as="span">
                           {medication.name}
                         </TruncateText>
                         <XIcon className="size-3 shrink-0 opacity-90" />

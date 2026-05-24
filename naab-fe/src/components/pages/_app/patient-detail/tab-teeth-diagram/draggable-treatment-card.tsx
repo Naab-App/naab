@@ -12,6 +12,7 @@ import {
 import { assignRef } from '@/utils/common/assign-ref';
 import { cn } from '@/utils/common/cn';
 import { formatCurrency } from '@/utils/common/currency';
+import { normalizeTreatmentScope } from '@/utils/common/treatment-scope';
 
 export type { DraggableTreatment } from '@/@types/pages/_app/patient-detail/tab-teeth-diagram/draggable-treatment-card';
 
@@ -140,6 +141,17 @@ const DraggableTreatmentCardInner = forwardRef<
     return accessibleAccentTextColor(treatment.color, surfaceRgb, tintFraction);
   }, [isDragging, layout, surfaceRgb, treatment.color]);
 
+  const placementHintKey = useMemo(() => {
+    switch (normalizeTreatmentScope(treatment.scope)) {
+      case 'jaw':
+        return 'teethDiagram.placeOnJaw';
+      case 'full_mouth':
+        return 'teethDiagram.placeOnFullMouth';
+      default:
+        return 'teethDiagram.placeOnTooth';
+    }
+  }, [treatment.scope]);
+
   return (
     <div
       ref={mergedRef}
@@ -182,7 +194,7 @@ const DraggableTreatmentCardInner = forwardRef<
                 className="size-4 shrink-0 rounded-full shadow-[0px_0px_0px_1px_rgba(0,0,0,0.05)]"
                 style={{ backgroundColor: treatment.color }}
               />
-              <TruncateText className="min-w-0 text-sm font-medium leading-6 text-text-primary">
+              <TruncateText className="text-sm font-medium leading-6 text-text-primary">
                 {treatment.name}
               </TruncateText>
             </div>
@@ -208,7 +220,7 @@ const DraggableTreatmentCardInner = forwardRef<
               className="text-center text-sm font-normal leading-5 tracking-tight"
               style={{ color: dragHintTextColor }}
             >
-              {t('teethDiagram.placeOnTooth')}
+              {t(placementHintKey)}
             </span>
           </div>
         </div>
@@ -265,7 +277,7 @@ const DraggableTreatmentCardInner = forwardRef<
               className="text-center text-sm font-normal leading-5"
               style={{ color: dragHintTextColor }}
             >
-              {t('teethDiagram.placeOnTooth')}
+              {t(placementHintKey)}
             </span>
           </div>
         </div>

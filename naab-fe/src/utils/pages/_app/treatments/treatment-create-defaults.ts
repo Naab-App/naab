@@ -1,4 +1,5 @@
 import type { TreatmentFormInputSchema } from '@/schemas/pages/_app/treatments/treatment-dialog';
+import { DEFAULT_TREATMENT_SCOPE } from '@naab/shared/clinical';
 
 function getRandomTreatmentColorHex(): string {
   const hue = Math.floor(Math.random() * 360);
@@ -30,6 +31,7 @@ export function getTreatmentCreateFormDefaults(): TreatmentFormInputSchema {
     name: '',
     price: '',
     color: getRandomTreatmentColorHex(),
+    scope: DEFAULT_TREATMENT_SCOPE,
     isActive: true,
     sortOrder: 0
   };
