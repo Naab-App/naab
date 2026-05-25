@@ -9,6 +9,7 @@ import {
   collectBillingSnapshotsForVisit,
   createOptimisticInvoiceId,
   isOptimisticInvoiceId,
+  mergeVisitWithCachedInvoiceLink,
   removeInvoiceFromCache,
   resolvePlanInvoiceFieldsForVisit,
   syncCrossEntityBillingFromVisits,
@@ -715,7 +716,12 @@ export function syncOptimisticPatientVisitsToCache(
           continue;
         }
 
-        const merged = mergeVisitIntoList(next, visit, args);
+        const existingVisit = next.data.find((row) => row.id === visit.id);
+        const mergedVisit = mergeVisitWithCachedInvoiceLink(
+          existingVisit,
+          visit
+        );
+        const merged = mergeVisitIntoList(next, mergedVisit, args);
         if (merged) {
           next = merged;
         }
@@ -726,7 +732,11 @@ export function syncOptimisticPatientVisitsToCache(
   }
 
   for (const visit of visits) {
-    syncVisitResponseToCache(queryClient, visit);
+    const cachedVisit = getVisitFromCache(queryClient, visit.id);
+    syncVisitResponseToCache(
+      queryClient,
+      mergeVisitWithCachedInvoiceLink(cachedVisit, visit)
+    );
   }
 }
 

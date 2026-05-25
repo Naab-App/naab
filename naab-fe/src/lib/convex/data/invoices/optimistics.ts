@@ -24,6 +24,7 @@ import {
   type StatImpact,
   type StatOptimisticSnapshot,
   applyStatImpacts,
+  captureInvoiceBillingBeforeState,
   collectInvoiceOutstandingChangeStatImpacts,
   collectInvoicePaymentAddStatImpacts,
   collectInvoicePaymentDeltaStatImpacts,
@@ -240,6 +241,16 @@ function applyInvoiceStatImpacts(
   return applyStatImpacts(queryClient, impacts);
 }
 
+function resolveCachedInvoiceForOutstandingChange(
+  queryClient: QueryClient,
+  invoiceId: string
+): InvoiceListItem | InvoiceResponse | null {
+  return (
+    getCachedInvoiceById(queryClient, invoiceId) ??
+    findCachedInvoiceListItem(queryClient, invoiceId)
+  );
+}
+
 function collectOutstandingChangeImpactsForInvoice(
   queryClient: QueryClient,
   invoiceId: string,
@@ -252,7 +263,10 @@ function collectOutstandingChangeImpactsForInvoice(
     familyId: string | null;
   }
 ): StatImpact[] {
-  const invoice = getCachedInvoiceById(queryClient, invoiceId);
+  const invoice = resolveCachedInvoiceForOutstandingChange(
+    queryClient,
+    invoiceId
+  );
   if (!invoice) {
     return [];
   }
@@ -1554,7 +1568,61 @@ export type VisitInvoiceBillingSnapshot = Pick<
 function isInvoiceBillableVisitStatus(
   status: VisitResponse['status']
 ): boolean {
-  return status === 'scheduled' || status === 'completed';
+  return (
+    status === 'draft' || status === 'scheduled' || status === 'completed'
+  );
+}
+
+export function mergeVisitWithCachedInvoiceLink(
+  cachedVisit:
+    | Pick<
+        VisitResponse,
+        'invoiceId' | 'invoiceStatus' | 'invoicePaidAmount'
+      >
+    | null
+    | undefined,
+  visit: VisitResponse
+): VisitResponse {
+  if (!cachedVisit?.invoiceId || visit.invoiceId) {
+    return visit;
+  }
+
+  return {
+    ...visit,
+    invoiceId: cachedVisit.invoiceId,
+    invoiceStatus: cachedVisit.invoiceStatus ?? visit.invoiceStatus,
+    invoicePaidAmount:
+      cachedVisit.invoicePaidAmount ?? visit.invoicePaidAmount
+  };
+}
+
+function buildVisitForOptimisticInvoiceUpsert(
+  queryClient: QueryClient,
+  snapshot: VisitInvoiceBillingSnapshot,
+  expandedVisit: VisitResponse
+): VisitResponse {
+  const cachedVisit = getCachedVisitById(queryClient, snapshot.id);
+  let visit: VisitResponse = cachedVisit
+    ? { ...cachedVisit, ...expandedVisit }
+    : expandedVisit;
+
+  visit = mergeVisitWithCachedInvoiceLink(cachedVisit, visit);
+
+  const totalAmount = parseAmount(snapshot.totalPrice) ?? 0;
+  const paidAmount = parseAmount(snapshot.invoicePaidAmount ?? 0) ?? 0;
+
+  return {
+    ...visit,
+    invoiceId: snapshot.invoiceId,
+    totalPrice: snapshot.totalPrice,
+    invoicePaidAmount: snapshot.invoicePaidAmount,
+    invoiceStatus: snapshot.invoiceId
+      ? (mapLegacyInvoiceStatus({ totalAmount, paidAmount }) ??
+        snapshot.invoiceStatus)
+      : snapshot.invoiceStatus,
+    treatmentPlanId: snapshot.treatmentPlanId,
+    status: snapshot.status
+  };
 }
 
 function applyTotalAmountToInvoice<TInvoice extends InvoiceWithPayments>(
@@ -1585,6 +1653,7 @@ function applyVisitBillingSnapshotToVisit<TVisit extends VisitResponse>(
 
   return {
     ...visit,
+    invoiceId: snapshot.invoiceId ?? visit.invoiceId,
     totalPrice: snapshot.totalPrice,
     invoicePaidAmount: snapshot.invoicePaidAmount,
     invoiceStatus: snapshot.invoiceId
@@ -1856,7 +1925,10 @@ export function ensureOptimisticInvoiceLinksForVisits(
   for (const inputVisit of visits) {
     const cachedVisit = getCachedVisitById(queryClient, inputVisit.id);
     let visit: VisitResponse = cachedVisit
-      ? { ...cachedVisit, ...inputVisit }
+      ? mergeVisitWithCachedInvoiceLink(cachedVisit, {
+          ...cachedVisit,
+          ...inputVisit
+        })
       : inputVisit;
 
     if (!visit.invoiceId) {
@@ -2346,11 +2418,22 @@ export function upsertOptimisticInvoiceCachesForVisit(
   );
 
   if (canUseInvoiceDetailQueryKey(visit.invoiceId)) {
+    const totalAmount = parseAmount(visit.totalPrice) ?? 0;
     queryClient.setQueryData(
       invoiceQueries.detail(visit.invoiceId).queryKey,
-      (previous) =>
-        previous ??
-        ({ ...item, payments: item.payments ?? [] } as InvoiceResponse)
+      (previous) => {
+        if (!previous) {
+          return {
+            ...item,
+            payments: item.payments ?? []
+          } as InvoiceResponse;
+        }
+
+        return applyTotalAmountToInvoice(
+          previous as InvoiceWithPayments,
+          totalAmount
+        ) as InvoiceResponse;
+      }
     );
   }
   syncOptimisticInvoiceListItemToCache(queryClient, item);
@@ -2413,11 +2496,17 @@ export function syncCrossEntityBillingFromVisits(
   const expandedVisits = visits.map((snapshot) => {
     const cachedVisit = getCachedVisitById(queryClient, snapshot.id);
 
-    return cachedVisit ? { ...cachedVisit, ...snapshot } : (snapshot as VisitResponse);
+    if (!cachedVisit) {
+      return snapshot as VisitResponse;
+    }
+
+    return mergeVisitWithCachedInvoiceLink(cachedVisit, {
+      ...cachedVisit,
+      ...snapshot
+    });
   });
-  const linkedVisits = ensureOptimisticInvoiceLinksForVisits(
-    queryClient,
-    expandedVisits
+  const expandedVisitsById = new Map(
+    expandedVisits.map((visit) => [visit.id, visit])
   );
 
   const outstandingBefore = new Map<
@@ -2432,26 +2521,56 @@ export function syncCrossEntityBillingFromVisits(
     }
   >();
 
-  for (const visit of linkedVisits) {
-    if (!visit.invoiceId || outstandingBefore.has(visit.invoiceId)) {
+  for (const [invoiceId, before] of captureInvoiceBillingBeforeState(
+    queryClient,
+    expandedVisits
+  )) {
+    outstandingBefore.set(invoiceId, {
+      totalAmount: before.totalAmount,
+      paidAmount: before.paidAmount,
+      resourceDentistId: before.resourceDentistId,
+      commissionRate: before.commissionRate,
+      patientId: before.patientId,
+      familyId: before.familyId
+    });
+  }
+
+  const linkedVisits = ensureOptimisticInvoiceLinksForVisits(
+    queryClient,
+    expandedVisits
+  );
+
+  for (const snapshot of linkedVisits) {
+    if (!snapshot.invoiceId || outstandingBefore.has(snapshot.invoiceId)) {
       continue;
     }
 
-    const invoice = getCachedInvoiceById(queryClient, visit.invoiceId);
+    const expandedVisit = expandedVisitsById.get(snapshot.id);
+    if (!expandedVisit) {
+      continue;
+    }
+
+    const invoice = resolveCachedInvoiceForOutstandingChange(
+      queryClient,
+      snapshot.invoiceId
+    );
     const resourceDentistId = invoice
       ? resolveResourceDentistId(invoice)
-      : null;
-    if (!invoice || !resourceDentistId) {
+      : expandedVisit.dentistId;
+    if (!resourceDentistId) {
       continue;
     }
 
-    outstandingBefore.set(visit.invoiceId, {
-      totalAmount: parseAmount(invoice.totalAmount) ?? 0,
-      paidAmount: parseAmount(invoice.paidAmount) ?? 0,
+    outstandingBefore.set(snapshot.invoiceId, {
+      totalAmount: 0,
+      paidAmount: 0,
       resourceDentistId,
-      commissionRate: getInvoiceCommissionRate(invoice),
-      patientId: invoice.patientId,
-      familyId: resolveInvoicePatientFamilyId(queryClient, invoice.patientId)
+      commissionRate: invoice ? getInvoiceCommissionRate(invoice) : null,
+      patientId: expandedVisit.patientId,
+      familyId: resolveInvoicePatientFamilyId(
+        queryClient,
+        expandedVisit.patientId
+      )
     });
   }
 
@@ -2469,15 +2588,23 @@ export function syncCrossEntityBillingFromVisits(
   }
 
   const seenInvoiceIds = new Set<string>();
-  for (const visit of linkedVisits) {
-    if (!visit.invoiceId || seenInvoiceIds.has(visit.invoiceId)) {
+  for (const snapshot of linkedVisits) {
+    if (!snapshot.invoiceId || seenInvoiceIds.has(snapshot.invoiceId)) {
       continue;
     }
-    seenInvoiceIds.add(visit.invoiceId);
-    const cachedVisit = getCachedVisitById(queryClient, visit.id);
-    if (cachedVisit) {
-      upsertOptimisticInvoiceCachesForVisit(queryClient, cachedVisit);
+    seenInvoiceIds.add(snapshot.invoiceId);
+    const expandedVisit = expandedVisitsById.get(snapshot.id);
+    if (!expandedVisit) {
+      continue;
     }
+    upsertOptimisticInvoiceCachesForVisit(
+      queryClient,
+      buildVisitForOptimisticInvoiceUpsert(
+        queryClient,
+        snapshot,
+        expandedVisit
+      )
+    );
   }
 
   return applyInvoiceStatImpacts(queryClient, statImpacts);

@@ -1161,6 +1161,13 @@ function applyBillingOutstandingChangeImpact(
     impact.commissionRate
   );
   const outstandingDelta = nextOutstandingShare - previousOutstandingShare;
+  const invoicedDelta = impact.nextTotalAmount - impact.previousTotalAmount;
+  const salesShare = paymentShareForInvoiceScopedStats(
+    invoicedDelta,
+    viewer,
+    impact.resourceDentistId,
+    impact.commissionRate
+  );
   patchMatchingQueries<DashboardKpiStatsResponse>(
     patchContext,
     new Set([KPI_STATS_QUERY_NAME]),
@@ -1226,12 +1233,13 @@ function applyBillingOutstandingChangeImpact(
     new Set([SALES_STATS_QUERY_NAME]),
     () => true,
     (previous) => {
-      if (!previous || outstandingDelta === 0) {
+      if (!previous || (outstandingDelta === 0 && salesShare === 0)) {
         return previous;
       }
 
       return {
         ...previous,
+        totalSales: Math.max(0, previous.totalSales + salesShare),
         totalUnpaid: Math.max(0, previous.totalUnpaid + outstandingDelta)
       };
     }

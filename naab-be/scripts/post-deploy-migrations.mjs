@@ -29,10 +29,30 @@ function parseArgs(argv) {
 }
 
 function findJsonPayload(output) {
+  const trimmed = output.trim();
+
+  try {
+    return JSON.parse(trimmed);
+  } catch {
+    // Convex may pretty-print JSON across multiple lines.
+  }
+
   const lines = output
     .split('\n')
     .map((line) => line.trim())
     .filter(Boolean);
+
+  const jsonStartIndex = lines.findIndex(
+    (line) => line.startsWith('{') || line.startsWith('[')
+  );
+
+  if (jsonStartIndex >= 0) {
+    try {
+      return JSON.parse(lines.slice(jsonStartIndex).join('\n'));
+    } catch {
+      // Fall through to single-line scan below.
+    }
+  }
 
   for (let index = lines.length - 1; index >= 0; index -= 1) {
     const line = lines[index];
