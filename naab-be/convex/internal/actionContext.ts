@@ -1,7 +1,7 @@
 import { v } from "convex/values";
 import type { Id } from "../_generated/dataModel";
 import { internalQuery } from "../_generated/server";
-import type { QueryCtx } from "../_generated/server";
+import type { MutationCtx, QueryCtx } from "../_generated/server";
 import { AppError, ERROR_CODES } from "../lib/errors";
 import { PERMISSIONS } from "../lib/rbac/constants";
 import type { PermissionString } from "../lib/rbac/constants";
@@ -9,8 +9,10 @@ import { requireAccessiblePatient } from "../model/authz/patients";
 import { loadMemberContext } from "../model/authz/memberContext";
 import { requirePermission } from "../model/authz/permissions";
 
+type ReadCtx = Pick<QueryCtx | MutationCtx, "db">;
+
 async function resolveEffectiveClinicId(
-  ctx: QueryCtx,
+  ctx: ReadCtx,
   args: {
     userId: Id<"users">;
     authSessionId: Id<"authSessions"> | null | undefined;
@@ -39,6 +41,47 @@ async function resolveEffectiveClinicId(
   return clinicId;
 }
 
+export async function loadActionClinicContext(
+  ctx: ReadCtx,
+  args: {
+    userId: Id<"users">;
+    authSessionId: Id<"authSessions"> | null | undefined;
+    clinicIdArg: Id<"clinics"> | undefined;
+  },
+) {
+  const clinicId = await resolveEffectiveClinicId(ctx, args);
+  const memberCtx = await loadMemberContext(ctx, args.userId, clinicId);
+  if (!memberCtx) {
+    throw new AppError(ERROR_CODES.NOT_A_CLINIC_MEMBER);
+  }
+
+  return {
+    userId: args.userId,
+    clinicId,
+    ...memberCtx,
+  };
+}
+
+export const requireClinicMembershipForAction = internalQuery({
+  args: {
+    userId: v.id("users"),
+    authSessionId: v.optional(v.union(v.id("authSessions"), v.null())),
+    clinicIdArg: v.optional(v.id("clinics")),
+  },
+  returns: v.object({
+    clinicId: v.id("clinics"),
+  }),
+  handler: async (ctx, args) => {
+    const actionCtx = await loadActionClinicContext(ctx, {
+      userId: args.userId,
+      authSessionId: args.authSessionId,
+      clinicIdArg: args.clinicIdArg,
+    });
+
+    return { clinicId: actionCtx.clinicId };
+  },
+});
+
 export const requireClinicPermissionForAction = internalQuery({
   args: {
     userId: v.id("users"),
@@ -51,20 +94,15 @@ export const requireClinicPermissionForAction = internalQuery({
     isOwner: v.boolean(),
   }),
   handler: async (ctx, args) => {
-    const clinicId = await resolveEffectiveClinicId(ctx, {
+    const actionCtx = await loadActionClinicContext(ctx, {
       userId: args.userId,
       authSessionId: args.authSessionId,
       clinicIdArg: args.clinicIdArg,
     });
 
-    const member = await loadMemberContext(ctx, args.userId, clinicId);
-    if (!member) {
-      throw new AppError(ERROR_CODES.NOT_A_CLINIC_MEMBER);
-    }
+    requirePermission(actionCtx.permissions, args.permission as PermissionString);
 
-    requirePermission(member.permissions, args.permission as PermissionString);
-
-    return { clinicId, isOwner: member.isOwner };
+    return { clinicId: actionCtx.clinicId, isOwner: actionCtx.isOwner };
   },
 });
 

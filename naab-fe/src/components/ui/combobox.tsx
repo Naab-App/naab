@@ -91,6 +91,7 @@ interface ComboboxProps<T> {
   noResultsLabel?: React.ReactNode;
 
   align?: ComboboxContentProps['align'];
+  side?: ComboboxContentProps['side'];
   sideOffset?: ComboboxContentProps['sideOffset'];
   collisionPadding?: ComboboxContentProps['collisionPadding'];
   matchTriggerWidth?: boolean;
@@ -221,6 +222,7 @@ function Combobox<T>(props: ComboboxProps<T>) {
     emptyLabel = null,
     noResultsLabel = emptyLabel,
     align = 'start',
+    side,
     sideOffset = 6,
     collisionPadding = 16,
     matchTriggerWidth = true,
@@ -693,6 +695,7 @@ function Combobox<T>(props: ComboboxProps<T>) {
       </PopoverTrigger>
       <PopoverContent
         align={align}
+        side={side}
         sideOffset={sideOffset}
         collisionPadding={collisionPadding}
         className={cn(

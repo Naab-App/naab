@@ -10,7 +10,9 @@
 
 import type * as accountDeletion from "../accountDeletion.js";
 import type * as adminUsers from "../adminUsers.js";
+import type * as agentPatients from "../agentPatients.js";
 import type * as allergies from "../allergies.js";
+import type * as assistant from "../assistant.js";
 import type * as auth from "../auth.js";
 import type * as branches from "../branches.js";
 import type * as bugReports from "../bugReports.js";
@@ -55,6 +57,7 @@ import type * as lib_subscriptions from "../lib/subscriptions.js";
 import type * as lib_validators from "../lib/validators.js";
 import type * as medicines from "../medicines.js";
 import type * as memberPermissions from "../memberPermissions.js";
+import type * as model_assistant from "../model/assistant.js";
 import type * as model_auth_google from "../model/auth/google.js";
 import type * as model_auth_password from "../model/auth/password.js";
 import type * as model_auth_sesOtp from "../model/auth/sesOtp.js";
@@ -141,7 +144,9 @@ import type {
 declare const fullApi: ApiFromModules<{
   accountDeletion: typeof accountDeletion;
   adminUsers: typeof adminUsers;
+  agentPatients: typeof agentPatients;
   allergies: typeof allergies;
+  assistant: typeof assistant;
   auth: typeof auth;
   branches: typeof branches;
   bugReports: typeof bugReports;
@@ -186,6 +191,7 @@ declare const fullApi: ApiFromModules<{
   "lib/validators": typeof lib_validators;
   medicines: typeof medicines;
   memberPermissions: typeof memberPermissions;
+  "model/assistant": typeof model_assistant;
   "model/auth/google": typeof model_auth_google;
   "model/auth/password": typeof model_auth_password;
   "model/auth/sesOtp": typeof model_auth_sesOtp;
@@ -290,4 +296,6 @@ export declare const internal: FilterApi<
   FunctionReference<any, "internal">
 >;
 
-export declare const components: {};
+export declare const components: {
+  agent: import("@convex-dev/agent/_generated/component.js").ComponentApi<"agent">;
+};

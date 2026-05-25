@@ -15,6 +15,7 @@ import { RootErrorBoundary } from '@/components/core/root-error-boundary';
 import { SignOutConfirmationDialog } from '@/components/dialogts/common/sign-out-confirmation-dialog';
 import { DialogLayerToaster, Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
+import { useDirection } from '@/hooks/common/direction';
 import { useDialogSubmitHotkey } from '@/hooks/core/dialog-submit-hotkey';
 import { GlobalInitializer } from '@/stores/global';
 import { useUserPreferencesStore } from '@/stores/user-preferences';
@@ -79,6 +80,7 @@ function QueryPersistenceGate(props: RootProvidersProps) {
 }
 
 function ReactQueryDevtoolsGate() {
+  const direction = useDirection();
   const showQueryDevtools = useUserPreferencesStore(
     (state) => state.appearance.showQueryDevtools
   );
@@ -87,9 +89,11 @@ function ReactQueryDevtoolsGate() {
     return null;
   }
 
+  const buttonPosition = direction === 'rtl' ? 'bottom-right' : 'bottom-left';
+
   return (
     <Suspense fallback={null}>
-      <QueryDevtools buttonPosition="bottom-left" initialIsOpen={false} />
+      <QueryDevtools buttonPosition={buttonPosition} initialIsOpen={false} />
     </Suspense>
   );
 }

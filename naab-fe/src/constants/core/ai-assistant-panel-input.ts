@@ -1,0 +1,2 @@
+export const AI_ASSISTANT_INPUT_MIN_ROWS = 1;
+export const AI_ASSISTANT_INPUT_MAX_ROWS = 4;

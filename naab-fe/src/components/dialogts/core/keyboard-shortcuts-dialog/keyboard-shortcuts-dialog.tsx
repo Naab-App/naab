@@ -6,15 +6,10 @@ import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialog-wrapper';
 import { ShortcutRow } from '@/components/dialogts/core/keyboard-shortcuts-dialog/shortcut-row';
-import { IconButton } from '@/components/ui/icon-button';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { useHasConnectionIssue } from '@/hooks/core/online-status';
-import {
-  useIsBigCalendarPage,
-  useIsTablePage,
-  useIsTeethDiagramPage
-} from '@/hooks/core/page-mounted';
+import { useIsTablePage } from '@/hooks/core/page-mounted';
 import { useDialogsStore } from '@/stores/dialogs/store';
 
 const SHORTCUT_GROUPS: ShortcutGroup[] = [
@@ -24,6 +19,10 @@ const SHORTCUT_GROUPS: ShortcutGroup[] = [
       {
         labelKey: 'keyboardShortcuts.shortcuts.openSearch',
         keys: ['ctrl', 'K']
+      },
+      {
+        labelKey: 'keyboardShortcuts.shortcuts.openAiAssistant',
+        keys: ['ctrl', 'J']
       },
       {
         labelKey: 'keyboardShortcuts.shortcuts.openKeyboardShortcuts',
@@ -79,30 +78,15 @@ export function KeyboardShortcutsDialog() {
   const isCommandPaletteOpen = useDialogsStore((state) =>
     state.isOpen('commandPalette')
   );
-  const openFn = useDialogsStore((state) => state.open);
   const closeFn = useDialogsStore((state) => state.close);
-  const open = () => openFn('keyboardShortcuts');
   const close = () => closeFn('keyboardShortcuts');
   const hasConnectionIssue = useHasConnectionIssue();
   const isTablePage = useIsTablePage();
-  const isBigCalendarPage = useIsBigCalendarPage();
-  const isTeethDiagramPage = useIsTeethDiagramPage();
-  const isAppearanceSettingsTab = useRouterState({
-    select: (state) =>
-      state.location.pathname === '/settings' &&
-      new URLSearchParams(state.location.searchStr).get('tab') === 'appearance'
-  });
   const isAuthRoute = useRouterState({
     select: (state) =>
       state.matches.some(
         (match) =>
           match.routeId === '/_auth' || match.routeId.startsWith('/_auth/')
-      )
-  });
-  const isPatientDetailPage = useRouterState({
-    select: (state) =>
-      state.matches.some(
-        (match) => match.routeId === '/_app/patients_/$patientId'
       )
   });
   const areGlobalShortcutsEnabled =
@@ -165,79 +149,49 @@ export function KeyboardShortcutsDialog() {
   }
 
   return (
-    <>
-      {!isTablePage &&
-        !isBigCalendarPage &&
-        !isTeethDiagramPage &&
-        !isPatientDetailPage &&
-        !isAppearanceSettingsTab && (
-          <IconButton
-            variant="outline"
-            size="equal"
-            icon={KeyboardIcon}
-            iconProps={{ className: 'size-5', weight: 'duotone' }}
-            tooltip={
-              <span className="flex items-center gap-1.5 py-1 ps-2 pe-1">
-                {t('keyboardShortcuts.button.tooltip')}
-                <KbdGroup>
-                  <Kbd keyId="mod" />
-                  <Kbd keyId="/" />
-                </KbdGroup>
-              </span>
-            }
-            tooltipContentProps={{
-              side: 'top',
-              sideOffset: 8,
-              viewportClassName: '!p-0'
-            }}
-            className="hidden md:inline-flex xl:fixed end-4 bottom-4 z-40 size-10 rounded-full shadow-lg hover:shadow-xl transition-shadow"
-            onClick={open}
-          />
-        )}
-      <DialogWrapper
-        open={isOpen}
-        onOpenChange={(openState) => !openState && close()}
-        title={t('keyboardShortcuts.title')}
-        icon={KeyboardIcon}
-        maxWidth="md:max-w-[480px]"
-        showCloseButton={true}
-        hideFooter={true}
-        footerHint={
-          <span className="inline-flex items-center gap-1.5">
-            {t('keyboardShortcuts.hint')}
-            <KbdGroup>
-              <Kbd keyId="mod" variant="outline" size="sm" />
-              <Kbd keyId="/" variant="outline" size="sm" />
-            </KbdGroup>
-          </span>
-        }
-      >
-        <ScrollArea className="max-h-[60vh]">
-          <div className="px-6 py-0">
-            {visibleGroups.map((group, groupIndex) => (
-              <div
-                key={group.titleKey}
-                className={groupIndex > 0 ? 'mt-6' : undefined}
-              >
-                <h3 className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-1">
-                  {t(group.titleKey)}
-                </h3>
-                <div className="divide-y divide-border-subtle">
-                  {group.shortcuts.map((shortcut) => (
-                    <ShortcutRow
-                      key={shortcut.labelKey}
-                      shortcutRow={{
-                        label: t(shortcut.labelKey),
-                        keys: shortcut.keys
-                      }}
-                    />
-                  ))}
-                </div>
+    <DialogWrapper
+      open={isOpen}
+      onOpenChange={(openState) => !openState && close()}
+      title={t('keyboardShortcuts.title')}
+      icon={KeyboardIcon}
+      maxWidth="md:max-w-[480px]"
+      showCloseButton={true}
+      hideFooter={true}
+      footerHint={
+        <span className="inline-flex items-center gap-1.5">
+          {t('keyboardShortcuts.hint')}
+          <KbdGroup>
+            <Kbd keyId="mod" variant="outline" size="sm" />
+            <Kbd keyId="/" variant="outline" size="sm" />
+          </KbdGroup>
+        </span>
+      }
+    >
+      <ScrollArea className="max-h-[60vh]">
+        <div className="px-6 py-0">
+          {visibleGroups.map((group, groupIndex) => (
+            <div
+              key={group.titleKey}
+              className={groupIndex > 0 ? 'mt-6' : undefined}
+            >
+              <h3 className="text-xs font-semibold text-text-tertiary uppercase tracking-wider mb-1">
+                {t(group.titleKey)}
+              </h3>
+              <div className="divide-y divide-border-subtle">
+                {group.shortcuts.map((shortcut) => (
+                  <ShortcutRow
+                    key={shortcut.labelKey}
+                    shortcutRow={{
+                      label: t(shortcut.labelKey),
+                      keys: shortcut.keys
+                    }}
+                  />
+                ))}
               </div>
-            ))}
-          </div>
-        </ScrollArea>
-      </DialogWrapper>
-    </>
+            </div>
+          ))}
+        </div>
+      </ScrollArea>
+    </DialogWrapper>
   );
 }

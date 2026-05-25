@@ -484,6 +484,37 @@ export const backfillSearchTextFields = internalMutation({
   },
 });
 
+export const stripAssistantThinkingLevelFromUserPreferences = internalMutation({
+  args: {},
+  returns: v.object({
+    scanned: v.number(),
+    updated: v.number(),
+  }),
+  handler: async (ctx) => {
+    const preferences = await ctx.db.query("userPreferences").collect();
+    let updated = 0;
+
+    for (const preference of preferences) {
+      const legacyAssistantThinkingLevel = (
+        preference as typeof preference & {
+          assistantThinkingLevel?: string;
+        }
+      ).assistantThinkingLevel;
+
+      if (legacyAssistantThinkingLevel === undefined) {
+        continue;
+      }
+
+      await ctx.db.patch(preference._id, {
+        assistantThinkingLevel: undefined,
+      } as Record<string, undefined>);
+      updated += 1;
+    }
+
+    return { scanned: preferences.length, updated };
+  },
+});
+
 export const stripPatientLinkFields = internalMutation({
   args: {},
   returns: v.object({

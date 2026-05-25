@@ -940,6 +940,7 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
   const {
     activateTrigger,
     activeTriggerId,
+    closeTooltip,
     containsInteractiveTarget,
     getTriggerIdForTarget,
     registerTrigger,
@@ -1170,6 +1171,17 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
     [clearOpenTimer, containsInteractiveTarget, scheduleClose]
   );
 
+  const handlePointerDown = useCallback(
+    (event: PointerEvent<HTMLElement>) => {
+      clearOpenTimer();
+
+      if (event.pointerType !== 'touch') {
+        closeTooltip();
+      }
+    },
+    [clearOpenTimer, closeTooltip]
+  );
+
   const state = activeTriggerId === triggerId ? 'open' : 'closed';
   const triggerProps = {
     ...props,
@@ -1194,6 +1206,10 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
     onPointerLeave: (event: PointerEvent<HTMLElement>) => {
       handlePointerLeave(event);
       props.onPointerLeave?.(event as PointerEvent<HTMLButtonElement>);
+    },
+    onPointerDown: (event: PointerEvent<HTMLElement>) => {
+      handlePointerDown(event);
+      props.onPointerDown?.(event as PointerEvent<HTMLButtonElement>);
     }
   };
   const {
@@ -1246,6 +1262,13 @@ export function DynamicTooltipTrigger(props: DynamicTooltipTriggerProps) {
               event as PointerEvent<HTMLButtonElement>
             );
             props.onPointerLeave?.(event as PointerEvent<HTMLButtonElement>);
+          },
+          onPointerDown: (event: PointerEvent<HTMLElement>) => {
+            handlePointerDown(event);
+            elementProps.onPointerDown?.(
+              event as PointerEvent<HTMLButtonElement>
+            );
+            props.onPointerDown?.(event as PointerEvent<HTMLButtonElement>);
           },
           ref: setTriggerRef,
           'data-slot': 'dynamic-tooltip-trigger',

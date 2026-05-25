@@ -4,6 +4,7 @@ import type { MutationCtx, QueryCtx } from '../../_generated/server';
 import { AppError, ERROR_CODES } from '../../lib/errors';
 
 type ReadCtx = QueryCtx | MutationCtx;
+type DbReadCtx = Pick<ReadCtx, 'db'>;
 
 
 export type MemberStatus = 'active' | 'pending';
@@ -22,7 +23,7 @@ export function isActiveMember(member: Doc<'clinicMembers'>): boolean {
 
 
 export async function loadMember(
-  ctx: ReadCtx,
+  ctx: DbReadCtx,
   userId: Id<'users'>,
   clinicId: Id<'clinics'>
 ): Promise<Doc<'clinicMembers'> | null> {
@@ -37,7 +38,7 @@ export async function loadMember(
 }
 
 export async function loadClinicMemberById(
-  ctx: ReadCtx,
+  ctx: DbReadCtx,
   clinicId: Id<'clinics'>,
   memberId: Id<'clinicMembers'>
 ): Promise<Doc<'clinicMembers'> | null> {

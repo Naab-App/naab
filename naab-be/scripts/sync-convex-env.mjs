@@ -33,7 +33,9 @@ const deploymentEnvKeys = new Set([
   'AWS_SECRET_ACCESS_KEY',
   'S3_PUBLIC_URL_BASE',
   'NAAB_PERF_LOGS',
-  'NAAB_PERF_LOG_THRESHOLD_MS'
+  'NAAB_PERF_LOG_THRESHOLD_MS',
+  'OPENROUTER_API_KEY',
+  'OPENROUTER_MODEL'
 ]);
 
 let source;

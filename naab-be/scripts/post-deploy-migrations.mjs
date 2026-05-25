@@ -102,6 +102,15 @@ const options = parseArgs(process.argv.slice(2));
 
 console.log('Running post-deploy data migrations...');
 
+const stripAssistantThinkingLevelOutput = runConvexFunction(
+  'internal/migrations:stripAssistantThinkingLevelFromUserPreferences',
+  '{}'
+);
+logStep(
+  'stripAssistantThinkingLevelFromUserPreferences',
+  findJsonPayload(stripAssistantThinkingLevelOutput)
+);
+
 const stripPatientLinksOutput = runConvexFunction(
   'internal/migrations:stripPatientLinkFields',
   '{}'

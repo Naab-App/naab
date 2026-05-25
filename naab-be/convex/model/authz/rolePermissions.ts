@@ -3,7 +3,7 @@ import type { MutationCtx, QueryCtx } from '../../_generated/server';
 import type { PermissionString } from '../../lib/rbac/constants';
 import { getPermissionsByNames } from './permissionCatalog';
 
-type ReadCtx = QueryCtx | MutationCtx;
+type ReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
 type WriteCtx = MutationCtx;
 
 export async function listRolePermissionNames(

@@ -55,6 +55,17 @@ import {
 
 type PatientReadCtx = Pick<QueryCtx | MutationCtx, "db">;
 
+export interface PatientAccessReadCtx extends PatientReadCtx {
+  clinicId: Id<"clinics">;
+  userId: Id<"users">;
+  permissions: ReadonlySet<string>;
+  dentistId: Id<"dentists"> | null;
+}
+
+export interface PatientWriteCtx extends PatientAccessReadCtx {
+  db: MutationCtx["db"];
+}
+
 type PatientSortBy =
   | "createdAt"
   | "fullName"
@@ -84,12 +95,12 @@ function requirePatientBalanceRefundPermission(ctx: {
   }
 }
 
-interface PatientFamilyDto {
+export interface PatientFamilyDto {
   id: Id<"families">;
   name: string | null;
 }
 
-interface PatientAllergyDto {
+export interface PatientAllergyDto {
   id: Id<"patientAllergies">;
   allergyId: Id<"allergies">;
   name: string;
@@ -97,7 +108,7 @@ interface PatientAllergyDto {
   dangerLevel: "danger" | "normal";
 }
 
-interface PatientDto {
+export interface PatientDto {
   id: Id<"patients">;
   customId: string | null;
   fullName: string;
@@ -669,6 +680,79 @@ export const list = clinicQuery({
   },
 });
 
+export async function getPatientSummary(
+  ctx: PatientAccessReadCtx,
+  args: {
+    page?: number;
+    limit?: number;
+    search?: string;
+  },
+) {
+  requireClinicPermission(ctx, PERMISSIONS.PATIENTS_READ);
+
+  const page = clampPage(args.page);
+  const limit = clampLimit(args.limit, 20);
+
+  const searchTerm = normalizeSearchTerm(args.search);
+  let matches: Doc<"patients">[];
+  const canUseWindowedSummary = canReadAllPatients(ctx);
+  const readLimit = pageWindowReadLimit(page, limit);
+
+  if (searchTerm !== null) {
+    const query = ctx.db
+      .query("patients")
+      .withSearchIndex("search_text", (q) =>
+        q
+          .search("searchText", searchTerm)
+          .eq("clinicId", ctx.clinicId)
+          .eq("deletedAt", undefined),
+      );
+    matches = canUseWindowedSummary
+      ? await query.take(readLimit)
+      : await query.collect();
+  } else {
+    const query = ctx.db
+      .query("patients")
+      .withIndex("by_clinic_deleted_full_name", (q) =>
+        q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
+      );
+    matches = canUseWindowedSummary
+      ? await query.take(readLimit)
+      : await query.collect();
+  }
+
+  const accessibleMatches = await filterAccessiblePatients(ctx, matches);
+  const active = accessibleMatches;
+  active.sort((a, b) => a.fullName.localeCompare(b.fullName));
+
+  const start = (page - 1) * limit;
+  const paginated = active.slice(start, start + limit);
+
+  return {
+    data: paginated.map((patient) => ({
+      id: patient._id,
+      customId: patient.customId ?? null,
+      fullName: patient.fullName,
+      photoUrl: patient.photoUrl ?? null,
+    })),
+    meta: canUseWindowedSummary
+      ? buildWindowedMeta(matches.length, page, limit)
+      : buildMeta(active.length, page, limit),
+  };
+}
+
+export async function getPatientRecord(
+  ctx: PatientAccessReadCtx,
+  args: {
+    patientId: Id<"patients">;
+    currentTimestamp?: number;
+  },
+) {
+  requireClinicPermission(ctx, PERMISSIONS.PATIENTS_READ);
+  const patient = await requireAccessiblePatient(ctx, args.patientId);
+  return await toPatientDto(ctx, patient, args.currentTimestamp ?? now());
+}
+
 export const getSummary = clinicQuery({
   args: {
     page: v.optional(v.number()),
@@ -676,57 +760,7 @@ export const getSummary = clinicQuery({
     search: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.PATIENTS_READ);
-
-    const page = clampPage(args.page);
-    const limit = clampLimit(args.limit, 20);
-
-    const searchTerm = normalizeSearchTerm(args.search);
-    let matches: Doc<"patients">[];
-    const canUseWindowedSummary = canReadAllPatients(ctx);
-    const readLimit = pageWindowReadLimit(page, limit);
-
-    if (searchTerm !== null) {
-      const query = ctx.db
-        .query("patients")
-        .withSearchIndex("search_text", (q) =>
-          q
-            .search("searchText", searchTerm)
-            .eq("clinicId", ctx.clinicId)
-            .eq("deletedAt", undefined),
-        );
-      matches = canUseWindowedSummary
-        ? await query.take(readLimit)
-        : await query.collect();
-    } else {
-      const query = ctx.db
-        .query("patients")
-        .withIndex("by_clinic_deleted_full_name", (q) =>
-          q.eq("clinicId", ctx.clinicId).eq("deletedAt", undefined),
-        );
-      matches = canUseWindowedSummary
-        ? await query.take(readLimit)
-        : await query.collect();
-    }
-
-    const accessibleMatches = await filterAccessiblePatients(ctx, matches);
-    const active = accessibleMatches;
-    active.sort((a, b) => a.fullName.localeCompare(b.fullName));
-
-    const start = (page - 1) * limit;
-    const paginated = active.slice(start, start + limit);
-
-    return {
-      data: paginated.map((patient) => ({
-        id: patient._id,
-        customId: patient.customId ?? null,
-        fullName: patient.fullName,
-        photoUrl: patient.photoUrl ?? null,
-      })),
-      meta: canUseWindowedSummary
-        ? buildWindowedMeta(matches.length, page, limit)
-        : buildMeta(active.length, page, limit),
-    };
+    return await getPatientSummary(ctx, args);
   },
 });
 
@@ -736,9 +770,7 @@ export const get = clinicQuery({
     patientId: v.id("patients"),
   },
   handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.PATIENTS_READ);
-    const patient = await requireAccessiblePatient(ctx, args.patientId);
-    return await toPatientDto(ctx, patient, args.currentTimestamp ?? now());
+    return await getPatientRecord(ctx, args);
   },
 });
 
@@ -807,6 +839,102 @@ export const getDentists = clinicQuery({
   },
 });
 
+export async function createPatientRecord(
+  ctx: PatientWriteCtx,
+  args: {
+    fullName: string;
+    customId?: string;
+    phone?: string;
+    email?: string;
+    dateOfBirth?: string;
+    gender?: PatientGender;
+    isChild?: boolean;
+    address?: string;
+    city?: string;
+    state?: string;
+    postalCode?: string;
+    country?: string;
+    photoUrl?: string;
+    notes?: string;
+    familyId?: Id<"families">;
+    primaryDentistId?: Id<"dentists">;
+  },
+) {
+  requireClinicPermission(ctx, PERMISSIONS.PATIENTS_CREATE);
+
+  const fullName = args.fullName.trim();
+  if (fullName.length === 0) {
+    throw new AppError(ERROR_CODES.FIRST_NAME_REQUIRED);
+  }
+
+  const customId = args.customId?.trim();
+  if (customId && customId.length > 0) {
+    await assertCustomIdAvailable(ctx, ctx.clinicId, customId);
+  }
+
+  if (args.familyId) {
+    await requireFamily(ctx, ctx.clinicId, args.familyId);
+  }
+
+  if (args.primaryDentistId) {
+    await requireDentistForClinic(ctx, ctx.clinicId, args.primaryDentistId);
+  }
+
+  const timestamp = now();
+
+  let photoUrl: string | undefined;
+  if (args.photoUrl !== undefined) {
+    const trimmed = args.photoUrl.trim();
+    if (trimmed.length > 0) {
+      assertConfiguredPublicAssetUrl(trimmed);
+      photoUrl = trimmed;
+    }
+  }
+
+  const patientId = await ctx.db.insert("patients", {
+    clinicId: ctx.clinicId,
+    familyId: args.familyId,
+    customId: customId && customId.length > 0 ? customId : undefined,
+    fullName,
+    phone: normalizeOptionalPhone(args.phone),
+    email: args.email?.trim() || undefined,
+    searchText: buildPatientSearchText({
+      fullName,
+      phone: normalizeOptionalPhone(args.phone),
+      email: args.email?.trim() || undefined,
+      customId: customId && customId.length > 0 ? customId : undefined,
+    }),
+    dateOfBirth: args.dateOfBirth ?? undefined,
+    gender: args.gender,
+    isChild: args.isChild ?? false,
+    address: args.address?.trim() || undefined,
+    city: args.city?.trim() || undefined,
+    state: args.state?.trim() || undefined,
+    postalCode: args.postalCode?.trim() || undefined,
+    country: args.country?.trim() || undefined,
+    photoUrl,
+    notes: args.notes ?? undefined,
+    primaryDentistId: args.primaryDentistId,
+    createdByUserId: ctx.userId,
+    balance: 0,
+    totalInvoiced: 0,
+    totalPaid: 0,
+    totalUnpaid: 0,
+    visitCount: 0,
+    lastVisitAt: undefined,
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  });
+
+  const patient = await ctx.db.get(patientId);
+  if (!patient) {
+    throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
+  }
+  await syncPatientAccess(ctx, ctx.clinicId, patient._id);
+
+  return await toPatientDto(ctx, patient, timestamp);
+}
+
 export const create = clinicMutation({
   args: {
     fullName: v.string(),
@@ -827,81 +955,177 @@ export const create = clinicMutation({
     primaryDentistId: v.optional(v.id("dentists")),
   },
   handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.PATIENTS_CREATE);
-
-    const fullName = args.fullName.trim();
-    if (fullName.length === 0) {
-      throw new AppError(ERROR_CODES.FIRST_NAME_REQUIRED);
-    }
-
-    const customId = args.customId?.trim();
-    if (customId && customId.length > 0) {
-      await assertCustomIdAvailable(ctx, ctx.clinicId, customId);
-    }
-
-    if (args.familyId) {
-      await requireFamily(ctx, ctx.clinicId, args.familyId);
-    }
-
-    if (args.primaryDentistId) {
-      await requireDentistForClinic(ctx, ctx.clinicId, args.primaryDentistId);
-    }
-
-    const timestamp = now();
-
-    let photoUrl: string | undefined;
-    if (args.photoUrl !== undefined) {
-      const trimmed = args.photoUrl.trim();
-      if (trimmed.length > 0) {
-        assertConfiguredPublicAssetUrl(trimmed);
-        photoUrl = trimmed;
-      }
-    }
-
-    const patientId = await ctx.db.insert("patients", {
-      clinicId: ctx.clinicId,
-      familyId: args.familyId,
-      customId: customId && customId.length > 0 ? customId : undefined,
-      fullName,
-      phone: normalizeOptionalPhone(args.phone),
-      email: args.email?.trim() || undefined,
-      searchText: buildPatientSearchText({
-        fullName,
-        phone: normalizeOptionalPhone(args.phone),
-        email: args.email?.trim() || undefined,
-        customId: customId && customId.length > 0 ? customId : undefined,
-      }),
-      dateOfBirth: args.dateOfBirth ?? undefined,
-      gender: args.gender,
-      isChild: args.isChild ?? false,
-      address: args.address?.trim() || undefined,
-      city: args.city?.trim() || undefined,
-      state: args.state?.trim() || undefined,
-      postalCode: args.postalCode?.trim() || undefined,
-      country: args.country?.trim() || undefined,
-      photoUrl,
-      notes: args.notes ?? undefined,
-      primaryDentistId: args.primaryDentistId,
-      createdByUserId: ctx.userId,
-      balance: 0,
-      totalInvoiced: 0,
-      totalPaid: 0,
-      totalUnpaid: 0,
-      visitCount: 0,
-      lastVisitAt: undefined,
-      createdAt: timestamp,
-      updatedAt: timestamp,
-    });
-
-    const patient = await ctx.db.get(patientId);
-    if (!patient) {
-      throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
-    }
-    await syncPatientAccess(ctx, ctx.clinicId, patient._id);
-
-    return await toPatientDto(ctx, patient, timestamp);
+    return await createPatientRecord(ctx, args);
   },
 });
+
+export async function updatePatientRecord(
+  ctx: PatientWriteCtx,
+  args: {
+    patientId: Id<"patients">;
+    fullName?: string;
+    customId?: string | null;
+    phone?: string | null;
+    email?: string | null;
+    dateOfBirth?: string | null;
+    gender?: PatientGender | null;
+    isChild?: boolean;
+    address?: string | null;
+    city?: string | null;
+    state?: string | null;
+    postalCode?: string | null;
+    country?: string | null;
+    photoUrl?: string | null;
+    notes?: string | null;
+    familyId?: Id<"families"> | null;
+    primaryDentistId?: Id<"dentists"> | null;
+  },
+) {
+  requireClinicPermission(ctx, PERMISSIONS.PATIENTS_UPDATE);
+  const patient = await requireAccessiblePatient(ctx, args.patientId);
+
+  const timestamp = now();
+  const patch: Partial<Doc<"patients">> = { updatedAt: timestamp };
+
+  if (args.fullName !== undefined) {
+    const nextName = args.fullName.trim();
+    if (nextName.length === 0) {
+      throw new AppError(ERROR_CODES.FIRST_NAME_REQUIRED);
+    }
+    patch.fullName = nextName;
+  }
+
+  if (args.customId !== undefined) {
+    if (args.customId === null || args.customId.trim().length === 0) {
+      patch.customId = undefined;
+    } else {
+      const next = args.customId.trim();
+      if (next !== patient.customId) {
+        await assertCustomIdAvailable(ctx, ctx.clinicId, next, patient._id);
+      }
+      patch.customId = next;
+    }
+  }
+
+  if (args.phone !== undefined) {
+    patch.phone = normalizeOptionalPhone(args.phone);
+  }
+  if (args.email !== undefined) {
+    patch.email =
+      args.email === null || args.email.trim().length === 0
+        ? undefined
+        : args.email.trim();
+  }
+  if (args.dateOfBirth !== undefined) {
+    patch.dateOfBirth =
+      args.dateOfBirth === null ? undefined : args.dateOfBirth;
+  }
+  if (args.gender !== undefined) {
+    patch.gender = args.gender === null ? undefined : args.gender;
+  }
+  if (args.isChild !== undefined) {
+    patch.isChild = args.isChild;
+  }
+  if (args.address !== undefined) {
+    patch.address = args.address === null ? undefined : args.address;
+  }
+  if (args.city !== undefined) {
+    patch.city = args.city === null ? undefined : args.city;
+  }
+  if (args.state !== undefined) {
+    patch.state = args.state === null ? undefined : args.state;
+  }
+  if (args.postalCode !== undefined) {
+    patch.postalCode = args.postalCode === null ? undefined : args.postalCode;
+  }
+  if (args.country !== undefined) {
+    patch.country = args.country === null ? undefined : args.country;
+  }
+  if (args.photoUrl !== undefined) {
+    if (args.photoUrl === null) {
+      patch.photoUrl = undefined;
+    } else {
+      const trimmed = args.photoUrl.trim();
+      if (trimmed.length === 0) {
+        patch.photoUrl = undefined;
+      } else {
+        assertConfiguredPublicAssetUrl(trimmed);
+        patch.photoUrl = trimmed;
+      }
+    }
+  }
+  if (args.notes !== undefined) {
+    patch.notes = args.notes === null ? undefined : args.notes;
+  }
+
+  if (args.familyId !== undefined) {
+    if (args.familyId === null) {
+      patch.familyId = undefined;
+    } else {
+      await requireFamily(ctx, ctx.clinicId, args.familyId);
+      patch.familyId = args.familyId;
+    }
+  }
+
+  if (args.primaryDentistId !== undefined) {
+    if (args.primaryDentistId === null) {
+      patch.primaryDentistId = undefined;
+    } else {
+      await requireDentistForClinic(ctx, ctx.clinicId, args.primaryDentistId);
+      patch.primaryDentistId = args.primaryDentistId;
+    }
+  }
+
+  if (
+    args.fullName !== undefined ||
+    args.customId !== undefined ||
+    args.phone !== undefined ||
+    args.email !== undefined
+  ) {
+    patch.searchText = buildPatientSearchText({ ...patient, ...patch });
+  }
+
+  if (args.familyId !== undefined && args.familyId !== patient.familyId) {
+    if (patient.familyId) {
+      const priorFamily = await ctx.db.get(patient.familyId);
+      if (priorFamily?.headPatientId === patient._id) {
+        const nextHeadPatientId = await selectNextFamilyHeadIdAfterPatientLeaves(
+          ctx,
+          priorFamily._id,
+          patient._id,
+        );
+        await ctx.db.patch(priorFamily._id, {
+          headPatientId: nextHeadPatientId,
+          updatedAt: now(),
+        });
+      }
+    }
+  }
+
+  await ctx.db.patch(patient._id, patch);
+  if (
+    args.fullName !== undefined ||
+    args.address !== undefined ||
+    args.familyId !== undefined
+  ) {
+    await refreshInvoiceSearchTextForPatient(ctx, patient._id);
+  }
+  if (args.primaryDentistId !== undefined) {
+    await syncPatientAccess(
+      ctx,
+      ctx.clinicId,
+      patient._id,
+      patient.primaryDentistId ? [patient.primaryDentistId] : [],
+    );
+  }
+
+  const refreshed = await ctx.db.get(patient._id);
+  if (!refreshed) {
+    throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
+  }
+
+  return await toPatientDto(ctx, refreshed, timestamp);
+}
 
 export const update = clinicMutation({
   args: {
@@ -924,151 +1148,7 @@ export const update = clinicMutation({
     primaryDentistId: v.optional(v.union(v.id("dentists"), v.null())),
   },
   handler: async (ctx, args) => {
-    requireClinicPermission(ctx, PERMISSIONS.PATIENTS_UPDATE);
-    const patient = await requireAccessiblePatient(ctx, args.patientId);
-
-    const timestamp = now();
-    const patch: Partial<Doc<"patients">> = { updatedAt: timestamp };
-
-    if (args.fullName !== undefined) {
-      const nextName = args.fullName.trim();
-      if (nextName.length === 0) {
-        throw new AppError(ERROR_CODES.FIRST_NAME_REQUIRED);
-      }
-      patch.fullName = nextName;
-    }
-
-    if (args.customId !== undefined) {
-      if (args.customId === null || args.customId.trim().length === 0) {
-        patch.customId = undefined;
-      } else {
-        const next = args.customId.trim();
-        if (next !== patient.customId) {
-          await assertCustomIdAvailable(ctx, ctx.clinicId, next, patient._id);
-        }
-        patch.customId = next;
-      }
-    }
-
-    if (args.phone !== undefined) {
-      patch.phone = normalizeOptionalPhone(args.phone);
-    }
-    if (args.email !== undefined) {
-      patch.email =
-        args.email === null || args.email.trim().length === 0
-          ? undefined
-          : args.email.trim();
-    }
-    if (args.dateOfBirth !== undefined) {
-      patch.dateOfBirth =
-        args.dateOfBirth === null ? undefined : args.dateOfBirth;
-    }
-    if (args.gender !== undefined) {
-      patch.gender = args.gender === null ? undefined : args.gender;
-    }
-    if (args.isChild !== undefined) {
-      patch.isChild = args.isChild;
-    }
-    if (args.address !== undefined) {
-      patch.address = args.address === null ? undefined : args.address;
-    }
-    if (args.city !== undefined) {
-      patch.city = args.city === null ? undefined : args.city;
-    }
-    if (args.state !== undefined) {
-      patch.state = args.state === null ? undefined : args.state;
-    }
-    if (args.postalCode !== undefined) {
-      patch.postalCode = args.postalCode === null ? undefined : args.postalCode;
-    }
-    if (args.country !== undefined) {
-      patch.country = args.country === null ? undefined : args.country;
-    }
-    if (args.photoUrl !== undefined) {
-      if (args.photoUrl === null) {
-        patch.photoUrl = undefined;
-      } else {
-        const trimmed = args.photoUrl.trim();
-        if (trimmed.length === 0) {
-          patch.photoUrl = undefined;
-        } else {
-          assertConfiguredPublicAssetUrl(trimmed);
-          patch.photoUrl = trimmed;
-        }
-      }
-    }
-    if (args.notes !== undefined) {
-      patch.notes = args.notes === null ? undefined : args.notes;
-    }
-
-    if (args.familyId !== undefined) {
-      if (args.familyId === null) {
-        patch.familyId = undefined;
-      } else {
-        await requireFamily(ctx, ctx.clinicId, args.familyId);
-        patch.familyId = args.familyId;
-      }
-    }
-
-    if (args.primaryDentistId !== undefined) {
-      if (args.primaryDentistId === null) {
-        patch.primaryDentistId = undefined;
-      } else {
-        await requireDentistForClinic(ctx, ctx.clinicId, args.primaryDentistId);
-        patch.primaryDentistId = args.primaryDentistId;
-      }
-    }
-
-    if (
-      args.fullName !== undefined ||
-      args.customId !== undefined ||
-      args.phone !== undefined ||
-      args.email !== undefined
-    ) {
-      patch.searchText = buildPatientSearchText({ ...patient, ...patch });
-    }
-
-    if (args.familyId !== undefined && args.familyId !== patient.familyId) {
-      if (patient.familyId) {
-        const priorFamily = await ctx.db.get(patient.familyId);
-        if (priorFamily?.headPatientId === patient._id) {
-          const nextHeadPatientId =
-            await selectNextFamilyHeadIdAfterPatientLeaves(
-              ctx,
-              priorFamily._id,
-              patient._id,
-            );
-          await ctx.db.patch(priorFamily._id, {
-            headPatientId: nextHeadPatientId,
-            updatedAt: now(),
-          });
-        }
-      }
-    }
-
-    await ctx.db.patch(patient._id, patch);
-    if (
-      args.fullName !== undefined ||
-      args.address !== undefined ||
-      args.familyId !== undefined
-    ) {
-      await refreshInvoiceSearchTextForPatient(ctx, patient._id);
-    }
-    if (args.primaryDentistId !== undefined) {
-      await syncPatientAccess(
-        ctx,
-        ctx.clinicId,
-        patient._id,
-        patient.primaryDentistId ? [patient.primaryDentistId] : [],
-      );
-    }
-
-    const refreshed = await ctx.db.get(patient._id);
-    if (!refreshed) {
-      throw new AppError(ERROR_CODES.PATIENT_NOT_FOUND);
-    }
-
-    return await toPatientDto(ctx, refreshed, timestamp);
+    return await updatePatientRecord(ctx, args);
   },
 });
 

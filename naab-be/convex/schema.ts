@@ -899,4 +899,14 @@ export default defineSchema({
   })
     .index("by_user_and_clinic_and_feature", ["userId", "clinicId", "feature"])
     .index("by_user_and_clinic", ["userId", "clinicId"]),
+  assistantThreads: defineTable({
+    threadId: v.string(),
+    userId: v.id("users"),
+    clinicId: v.id("clinics"),
+    title: v.optional(v.string()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_thread", ["threadId"])
+    .index("by_user_clinic_updated", ["userId", "clinicId", "updatedAt"]),
 });

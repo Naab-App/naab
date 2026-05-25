@@ -1,4 +1,4 @@
-import { isValidPhoneNumber } from 'libphonenumber-js/mobile';
+import { isValidPhoneNumber, parsePhoneNumber } from 'libphonenumber-js/mobile';
 import { ERROR_CODES, type ErrorCode } from './errors';
 import { normalizeIsraelPalestinePhone } from './phone-normalize';
 import { isPhoneDialCodeOnlyCandidate } from './phone-country-rows';
@@ -13,7 +13,49 @@ export interface PhoneValidationResult {
   errorKey?: PhoneValidationErrorKey;
 }
 
+const IL_PS_REGIONS = ['PS', 'IL'] as const;
+
+function compactPhoneInput(phone: string): string {
+  return phone.trim().replace(/[\s-]/g, '');
+}
+
+function tryParseIsraelPalestineNationalPhone(phone: string): string | undefined {
+  for (const region of IL_PS_REGIONS) {
+    try {
+      const parsed = parsePhoneNumber(phone, region);
+      if (parsed && isValidPhoneNumber(parsed.number)) {
+        return parsed.number;
+      }
+    } catch {
+      // Try the next region.
+    }
+  }
+
+  return undefined;
+}
+
 export function normalizePhoneCandidate(phone: string): string {
+  const compact = compactPhoneInput(phone);
+  if (!compact) {
+    return compact;
+  }
+
+  if (compact.startsWith('+')) {
+    return normalizeIsraelPalestinePhone(compact).replace(/\s/g, '');
+  }
+
+  if (/^97[02]\d+$/.test(compact)) {
+    const international = `+${compact}`;
+    if (isValidPhoneNumber(international)) {
+      return international;
+    }
+  }
+
+  const parsedNational = tryParseIsraelPalestineNationalPhone(compact);
+  if (parsedNational) {
+    return parsedNational;
+  }
+
   return normalizeIsraelPalestinePhone(phone).replace(/\s/g, '');
 }
 

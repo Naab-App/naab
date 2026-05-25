@@ -205,6 +205,10 @@ function IconButton(props: IconButtonProps) {
       )}
       disabled={disabled || loading}
       onPointerDown={(event) => {
+        if (useOverlayTooltip && event.pointerType !== 'touch') {
+          clearTouchTooltipHold();
+          activeTooltipHandle.close();
+        }
         if (
           useOverlayTooltip &&
           event.pointerType === 'touch' &&

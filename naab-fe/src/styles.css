@@ -10,6 +10,7 @@
 @import './styles/animations.css';
 @import './styles/sonner.css';
 @import './styles/nprogress.css';
+@import './styles/prompt-kit.css';
 
 @custom-variant starting (&[data-starting-style]);
 @custom-variant ending (&[data-ending-style]);

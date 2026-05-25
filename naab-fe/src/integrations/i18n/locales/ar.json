@@ -2901,6 +2901,36 @@
       "totalPrice": "الإجمالي"
     }
   },
+  "aiAssistant": {
+    "fab": {
+      "tooltip": "هيا نتحدث"
+    },
+    "title": "محادثة جديدة",
+    "emptyState": {
+      "title": "كيف يمكنني مساعدتك اليوم؟",
+      "description": "ابحث عن المرضى، أنشئ سجلات جديدة، وحدّث التفاصيل — في محادثة واحدة."
+    },
+    "input": {
+      "placeholder": "اسأل عن أي شيء..."
+    },
+    "actions": {
+      "send": "إرسال",
+      "startNewChat": "بدء محادثة جديدة",
+      "minimize": "تصغير",
+      "expand": "توسيع",
+      "collapse": "تصغير العرض"
+    },
+    "thinking": "يفكر",
+    "messages": {
+      "loading": "جارٍ تحميل الرسائل...",
+      "loadMore": "تحميل الرسائل السابقة",
+      "errorRetry": "تعذّر الإرسال. اضغط لإعادة المحاولة."
+    },
+    "threads": {
+      "empty": "لا توجد محادثات سابقة",
+      "pickerLabel": "عرض المحادثات السابقة"
+    }
+  },
   "keyboardShortcuts": {
     "title": "اختصارات لوحة المفاتيح",
     "description": "تنقل بشكل أسرع باستخدام اختصارات لوحة المفاتيح",
@@ -2915,6 +2945,7 @@
     },
     "shortcuts": {
       "openSearch": "فتح البحث",
+      "openAiAssistant": "فتح المساعد الذكي",
       "openKeyboardShortcuts": "فتح اختصارات لوحة المفاتيح",
       "toggleSidebar": "طيّ الشريط الجانبي أو توسعته",
       "toggleTheme": "تبديل المظهر",

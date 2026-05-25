@@ -2704,6 +2704,36 @@
       "totalPrice": "Total"
     }
   },
+  "aiAssistant": {
+    "fab": {
+      "tooltip": "Let's chat"
+    },
+    "title": "New chat",
+    "emptyState": {
+      "title": "How can I help today?",
+      "description": "Search patients, create records, and update details — all in one conversation."
+    },
+    "input": {
+      "placeholder": "Ask anything..."
+    },
+    "actions": {
+      "send": "Send",
+      "startNewChat": "Start new chat",
+      "minimize": "Minimize",
+      "expand": "Expand",
+      "collapse": "Collapse"
+    },
+    "thinking": "Thinking",
+    "messages": {
+      "loading": "Loading messages...",
+      "loadMore": "Load earlier messages",
+      "errorRetry": "Couldn't send. Tap to retry."
+    },
+    "threads": {
+      "empty": "No previous chats",
+      "pickerLabel": "View previous chats"
+    }
+  },
   "keyboardShortcuts": {
     "title": "Keyboard Shortcuts",
     "description": "Navigate faster using keyboard shortcuts",
@@ -2718,6 +2748,7 @@
     },
     "shortcuts": {
       "openSearch": "Open search",
+      "openAiAssistant": "Open AI assistant",
       "openKeyboardShortcuts": "Open keyboard shortcuts",
       "toggleSidebar": "Toggle sidebar",
       "toggleTheme": "Toggle theme",

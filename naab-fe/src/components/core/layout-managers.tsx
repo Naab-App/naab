@@ -1,3 +1,4 @@
+import { AiAssistantManager } from '@/components/core/ai-assistant';
 import { CommandPaletteManager } from '@/components/core/command-palette/command-palette-manager';
 import { SessionRecordingManager } from '@/components/core/session-recording-manager';
 import { AddPatientDialogManager } from '@/components/dialogts/core/add-patient-dialog-manager';
@@ -18,6 +19,7 @@ export function LayoutManagers() {
       <CreateVisitDialogManager />
       <DataTablePageJumpDialog />
       <KeyboardShortcutsDialog />
+      <AiAssistantManager />
       <SessionRecordingManager />
     </>
   );

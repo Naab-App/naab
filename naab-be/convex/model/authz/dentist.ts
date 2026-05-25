@@ -3,7 +3,7 @@ import type { MutationCtx, QueryCtx } from '../../_generated/server';
 import { AppError, ERROR_CODES } from '../../lib/errors';
 import { PERMISSIONS, RBAC } from '../../lib/rbac/constants';
 
-type ReadCtx = QueryCtx | MutationCtx;
+type ReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
 
 export type DentistScopedAccess = 'all' | 'own' | 'none';
 

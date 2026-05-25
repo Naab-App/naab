@@ -5,7 +5,7 @@ import { findDentistByMember } from "./dentist";
 import { isActiveMember, loadMember } from "./membership";
 import { listRolePermissionNames } from "./rolePermissions";
 
-type ReadCtx = QueryCtx | MutationCtx;
+type ReadCtx = Pick<QueryCtx | MutationCtx, 'db'>;
 
 async function listMemberOverrides(
   ctx: ReadCtx,
