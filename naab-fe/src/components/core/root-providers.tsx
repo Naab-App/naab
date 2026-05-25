@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Suspense, lazy, useEffect } from 'react';
 import { Provider as I18nProvider } from '@/integrations/i18n/root-provider';
-import { getCachedConvexAuthSession } from '@/lib/convex/auth-session';
 import { convexClient, queryClient } from '@/lib/convex/client';
 import { ConvexAuthActionRegistrar } from '@/lib/convex/data/auth';
 import { ConvexAuthClientProvider } from '@/lib/convex/data/auth/hooks';
@@ -71,10 +70,8 @@ function QueryPersistencePending() {
 
 function QueryPersistenceGate(props: RootProvidersProps) {
   const isRestoring = useIsRestoring();
-  const hasCachedAuthenticatedSession =
-    getCachedConvexAuthSession()?.isAuthenticated === true;
 
-  if (isRestoring && !hasCachedAuthenticatedSession) {
+  if (isRestoring) {
     return <QueryPersistencePending />;
   }
 

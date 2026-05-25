@@ -1,7 +1,7 @@
 import { i18n } from '@/integrations/i18n/config';
 import {
-  ERROR_CODE_FORM_FIELD,
   ERROR_CODES,
+  ERROR_CODE_FORM_FIELD,
   type ErrorCode,
   errorI18nKey,
   readErrorCode

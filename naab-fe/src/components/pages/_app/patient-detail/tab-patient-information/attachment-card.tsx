@@ -107,10 +107,7 @@ export function AttachmentCard(props: AttachmentCardProps) {
         </div>
       )}
       <div className="flex min-w-0 flex-1 flex-col gap-1 overflow-hidden">
-        <TruncateText
-          as="p"
-          className="text-sm font-medium text-text-primary"
-        >
+        <TruncateText as="p" className="text-sm font-medium text-text-primary">
           {props.attachment.name}
         </TruncateText>
         <div className="flex items-center gap-2 flex-wrap">

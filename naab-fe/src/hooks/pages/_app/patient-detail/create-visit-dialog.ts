@@ -12,7 +12,6 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useDebouncer } from '@tanstack/react-pacer';
 import { addMinutes, differenceInMinutes, format } from 'date-fns';
 import { useWatch } from 'react-hook-form';
-import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { SEARCH_INPUT_DEBOUNCE_MS } from '@/constants/common/search';
@@ -20,6 +19,7 @@ import {
   CREATE_VISIT_DIALOG_BRANCH_LIMIT,
   CREATE_VISIT_DIALOG_DENTIST_SUMMARY_LIMIT
 } from '@/constants/core/create-visit-dialog';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useDefaultBranchId } from '@/hooks/common/default-branch';
 import { usePatientSummaryList } from '@/hooks/common/patient-summary-list';
 import { usePermissions } from '@/hooks/common/permissions';

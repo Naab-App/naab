@@ -59,9 +59,7 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
             value={ALL_BRANCH_STOCK_SCOPE_VALUE}
             itemLabel={allBranchesLabel}
           >
-            <TruncateText>
-              {allBranchesLabel}
-            </TruncateText>
+            <TruncateText>{allBranchesLabel}</TruncateText>
           </SelectItem>
           {props.stockFilters.branches.map((branch) => (
             <SelectItem
@@ -69,9 +67,7 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
               value={branch.id}
               itemLabel={branch.name}
             >
-              <TruncateText>
-                {branch.name}
-              </TruncateText>
+              <TruncateText>{branch.name}</TruncateText>
             </SelectItem>
           ))}
         </SelectContent>
@@ -90,9 +86,7 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
         className="min-w-40 max-w-[200px] [&>span:first-child]:min-w-0 [&>span:first-child]:flex-1"
       >
         <SelectValue placeholder={t('stock.filters.selectBranch')}>
-          <TruncateText className="flex-1">
-            {selectedBranchLabel}
-          </TruncateText>
+          <TruncateText className="flex-1">{selectedBranchLabel}</TruncateText>
         </SelectValue>
       </SelectTrigger>
       <SelectContent align="end" className="max-w-[200px]">
@@ -100,15 +94,11 @@ export function StockBranchFilter(props: StockBranchFilterProps) {
           value={ALL_BRANCH_STOCK_SCOPE_VALUE}
           itemLabel={allBranchesLabel}
         >
-          <TruncateText>
-            {allBranchesLabel}
-          </TruncateText>
+          <TruncateText>{allBranchesLabel}</TruncateText>
         </SelectItem>
         {props.stockFilters.branches.map((branch) => (
           <SelectItem key={branch.id} value={branch.id} itemLabel={branch.name}>
-            <TruncateText>
-              {branch.name}
-            </TruncateText>
+            <TruncateText>{branch.name}</TruncateText>
           </SelectItem>
         ))}
       </SelectContent>

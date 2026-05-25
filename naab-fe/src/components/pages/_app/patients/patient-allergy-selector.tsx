@@ -47,9 +47,7 @@ export function PatientAllergySelector(props: PatientAllergySelectorProps) {
           }}
           onPointerDown={(event) => event.stopPropagation()}
         >
-          <TruncateText as="span">
-            {allergy.name}
-          </TruncateText>
+          <TruncateText as="span">{allergy.name}</TruncateText>
           <XIcon className="size-3 shrink-0 opacity-90" />
         </button>
       )}

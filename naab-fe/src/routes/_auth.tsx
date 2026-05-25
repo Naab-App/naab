@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
-import type { FileRouteTypes } from '@/routeTree.gen';
-import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { getCachedConvexAuthSession } from '@/lib/convex/auth-session';
 import { useSession } from '@/lib/convex/data/auth';
+import type { FileRouteTypes } from '@/routeTree.gen';
+import { createFileRoute, useRouter } from '@tanstack/react-router';
 import { AuthLayout } from '@/components/pages/_auth/auth-layout';
 import { useAuthStore } from '@/stores/auth';
 import {

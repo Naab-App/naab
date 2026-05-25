@@ -35,10 +35,7 @@ function PatientListItem(props: {
           {props.item.fullName}
         </TruncateText>
         {props.item.customId && (
-          <TruncateText
-            as="span"
-            className="text-xs text-text-tertiary"
-          >
+          <TruncateText as="span" className="text-xs text-text-tertiary">
             #{props.item.customId}
           </TruncateText>
         )}

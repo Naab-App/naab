@@ -28,11 +28,7 @@ function renderMedicineTextCell(value: string | null | undefined) {
     return <span className="text-text-tertiary">—</span>;
   }
 
-  return (
-    <TruncateText className="text-text-primary">
-      {value}
-    </TruncateText>
-  );
+  return <TruncateText className="text-text-primary">{value}</TruncateText>;
 }
 
 interface MedicinesPropsHook {

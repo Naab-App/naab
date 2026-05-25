@@ -23,11 +23,11 @@ import {
   buildVisitMyPatientImpacts,
   mergeStatSnapshotIntoRollback
 } from '@/lib/convex/data/statistics/optimistics';
-import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import {
   removeVisitFromTreatmentPlanCache,
   syncTreatmentPlansForVisit
 } from '@/lib/convex/data/treatment-plans/optimistics';
+import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import type {
   BatchSyncOperations,
   CreateVisitRequest,

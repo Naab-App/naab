@@ -1,5 +1,6 @@
 import { api as convexApi } from '@/lib/convex/api';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
+import { invalidateStatQueriesInBackground } from '@/lib/convex/data/statistics/optimistics';
 import {
   applyOptimisticBranchStockAdd,
   applyOptimisticBranchStockUpdate,
@@ -29,7 +30,6 @@ import type {
   UpdateStockItemRequest,
   UpdateStockItemResponse
 } from '@/lib/convex/data/stock/types';
-import { invalidateStatQueriesInBackground } from '@/lib/convex/data/statistics/optimistics';
 import {
   useMutation as useConvexMutation,
   useConvexMutationRequest

@@ -1,4 +1,9 @@
 import { api as convexApi } from '@/lib/convex/api';
+import {
+  applyStatImpacts,
+  buildExpenseImpacts,
+  mergeStatSnapshotIntoRollback
+} from '@/lib/convex/data/statistics/optimistics';
 import { queries as stockQueries } from '@/lib/convex/data/stock/queries';
 import type {
   AddBranchStockRequest,
@@ -35,11 +40,6 @@ import {
   updateMatchingConvexQueryData,
   updatePaginatedMetaTotal
 } from '@/lib/convex/optimistics';
-import {
-  applyStatImpacts,
-  buildExpenseImpacts,
-  mergeStatSnapshotIntoRollback
-} from '@/lib/convex/data/statistics/optimistics';
 import { parseMoneyAmount } from '@naab/shared/financial-stats';
 import { resolveStockStatus } from '@naab/shared/stock';
 import type { QueryClient } from '@tanstack/react-query';

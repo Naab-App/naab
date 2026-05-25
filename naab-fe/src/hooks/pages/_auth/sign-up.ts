@@ -12,9 +12,9 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { CredentialResponse } from '@react-oauth/google';
 import { useRouter, useSearch } from '@tanstack/react-router';
-import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/sign-up';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useAuthOAuthError } from '@/hooks/pages/_auth/auth-oauth-error';
 import { useGoogleLoginErrorHandler } from '@/hooks/pages/_auth/google-login-error-handler';
 import { resolveConvexSetupEntryPath } from '@/utils/core/convex/convex-setup-entry';

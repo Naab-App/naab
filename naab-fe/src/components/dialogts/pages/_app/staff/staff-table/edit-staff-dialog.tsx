@@ -158,9 +158,7 @@ export function EditStaffDialog(props: EditStaffDialogProps) {
                       value={field.value ?? ''}
                       onChange={(event) => {
                         const value = event.target.value;
-                        field.onChange(
-                          value === '' ? null : parseFloat(value)
-                        );
+                        field.onChange(value === '' ? null : parseFloat(value));
                       }}
                     />
                   </FormControl>

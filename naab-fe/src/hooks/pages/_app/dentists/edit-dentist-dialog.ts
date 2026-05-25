@@ -6,9 +6,9 @@ import {
   createEditDentistFormSchema
 } from '@/schemas/pages/_app/dentists/edit-dentist-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 
 export type UseEditDentistDialogHook = ReturnType<typeof useEditDentistDialog>;

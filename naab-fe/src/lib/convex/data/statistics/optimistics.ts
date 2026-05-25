@@ -6,16 +6,15 @@ import type {
   DashboardPatientRow,
   DashboardPopularTreatmentsResponse
 } from '@/lib/convex/data/dashboard/types';
-import type { FamilyResponse } from '@/lib/convex/data/families/types';
 import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import type { DentistResponse } from '@/lib/convex/data/dentists/types';
+import type { FamilyResponse } from '@/lib/convex/data/families/types';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import type {
   InvoiceListItem,
   InvoiceListResponse,
   InvoiceResponse
 } from '@/lib/convex/data/invoices/types';
-import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
 import type {
   PatientListResponse,
@@ -26,6 +25,7 @@ import type { SalesStatsResponse } from '@/lib/convex/data/sales-stats/types';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import type { StaffContextResponse } from '@/lib/convex/data/staff/types';
 import type { TreasurySummaryResponse } from '@/lib/convex/data/treasury/types';
+import { isLikelyConvexDocumentId } from '@/lib/convex/ids';
 import {
   type QueryCacheSnapshot,
   getConvexQueryArgs,

@@ -30,6 +30,12 @@ import {
   hooks as visitsHooks
 } from '@/lib/convex/data/visits';
 import { getErrorMessage, handleError } from '@/lib/errors';
+import {
+  getReservationsBranchesListParams,
+  getReservationsDentistsSummaryParams,
+  getReservationsPatientsListParams,
+  getReservationsPatientsSummaryParams
+} from '@naab/shared/warmup-reservations';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { addMinutes } from 'date-fns';
@@ -61,12 +67,6 @@ import { getTrimmedName } from '@/utils/common/trimmed-string';
 import { mapVisitCalendarColor } from '@/utils/common/visit-status';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 import { normalizePathname } from '@/utils/core/pathname';
-import {
-  getReservationsBranchesListParams,
-  getReservationsDentistsSummaryParams,
-  getReservationsPatientsListParams,
-  getReservationsPatientsSummaryParams
-} from '@naab/shared/warmup-reservations';
 import {
   type ReservationsCalendarView,
   getVisitQueryWindow

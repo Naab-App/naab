@@ -62,10 +62,7 @@ export function PendingUploadRow(props: PendingUploadRowProps) {
         )}
       </div>
       <div className="min-w-0 flex-1 overflow-hidden">
-        <TruncateText
-          as="p"
-          className="text-sm font-medium text-text-primary"
-        >
+        <TruncateText as="p" className="text-sm font-medium text-text-primary">
           {props.upload.file.name}
         </TruncateText>
         <div className="mt-0.5 flex h-5 items-center gap-1.5 text-xs text-text-secondary">

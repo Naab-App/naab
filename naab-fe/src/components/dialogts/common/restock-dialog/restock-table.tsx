@@ -55,7 +55,9 @@ export function RestockTable(props: RestockTableProps) {
         </TableHeader>
         <TableBody
           className={
-            hasItems ? 'block w-full overflow-y-auto' : 'block w-full overflow-hidden'
+            hasItems
+              ? 'block w-full overflow-y-auto'
+              : 'block w-full overflow-hidden'
           }
           style={{
             minHeight: props.contentMinHeight,

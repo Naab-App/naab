@@ -1,6 +1,7 @@
 import { reservationsSearchSchema } from '@/schemas/routes/_app/reservations';
 import { createFileRoute } from '@tanstack/react-router';
 import { ReservationsPage } from '@/pages/_app/reservations';
+
 // import { createAppTableRouteLoader } from '@/utils/core/loaders/create-app-table-route-loader';
 
 export const Route = createFileRoute('/_app/reservations')({

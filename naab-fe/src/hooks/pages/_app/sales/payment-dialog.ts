@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import type { TreatmentScope } from '@naab/shared/clinical';
 import type {
   AddInvoicePaymentRequest,
   AddInvoiceSplitPaymentRequest,
@@ -9,6 +8,7 @@ import type {
 import { hooks as invoiceHooks } from '@/lib/convex/data/invoices';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import { getErrorMessage } from '@/lib/errors';
+import type { TreatmentScope } from '@naab/shared/clinical';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -531,11 +531,7 @@ export function usePaymentDialog() {
       }
 
       const seed =
-        key === '.' || key === ','
-          ? '0.'
-          : /^\d$/.test(key)
-            ? key
-            : null;
+        key === '.' || key === ',' ? '0.' : /^\d$/.test(key) ? key : null;
 
       if (!seed) {
         return false;

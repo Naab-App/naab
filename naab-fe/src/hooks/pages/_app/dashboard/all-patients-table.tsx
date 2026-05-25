@@ -215,11 +215,7 @@ export function useAllPatientsTable(): AllPatientsTableHook {
         accessorKey: 'name',
         id: 'name',
         header: t('dashboard.allCustomers.table.headers.name'),
-        cell: ({ row }) => (
-          <TruncateText>
-            {row.original.name}
-          </TruncateText>
-        ),
+        cell: ({ row }) => <TruncateText>{row.original.name}</TruncateText>,
         size: 220
       },
       {

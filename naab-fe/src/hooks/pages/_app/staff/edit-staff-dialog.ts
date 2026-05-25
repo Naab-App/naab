@@ -13,9 +13,9 @@ import {
   createEditStaffFormSchema
 } from '@/schemas/pages/_app/staff/edit-staff-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useAppForm } from '@/hooks/common/app-form';
 import { getDeleteStaffRestriction } from '@/hooks/pages/_app/staff/delete-staff-dialog';
 
 export type UseEditStaffDialogHook = ReturnType<typeof useEditStaffDialog>;
@@ -92,7 +92,9 @@ export function useEditStaffDialog(props: EditStaffDialogPropsHook) {
   }, [selectedStaff, t]);
 
   const openDialog = (staff: EditStaffData) => {
-    const dentist = props.dentistsData?.data.find((d) => d.userId === staff.userId);
+    const dentist = props.dentistsData?.data.find(
+      (d) => d.userId === staff.userId
+    );
 
     setSelectedStaff(staff);
     form.reset({

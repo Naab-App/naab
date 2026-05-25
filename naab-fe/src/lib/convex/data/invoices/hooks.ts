@@ -1,5 +1,7 @@
 import { api as convexApi } from '@/lib/convex/api';
 import {
+  type PaymentInvoiceCacheSource,
+  type VisitInvoiceBillingSnapshot,
   applyOptimisticInvoiceBillingPatient,
   applyOptimisticInvoiceCreate,
   applyOptimisticInvoiceDelete,
@@ -8,8 +10,6 @@ import {
   applyOptimisticInvoicePaymentDeletion,
   getPaymentInvoiceFromCache,
   isOptimisticInvoiceId,
-  type PaymentInvoiceCacheSource,
-  type VisitInvoiceBillingSnapshot,
   removeInvoiceFromCache,
   replaceOptimisticInvoicePaymentIds,
   syncCrossEntityBillingFromVisits,
@@ -32,15 +32,15 @@ import type {
   UpdateInvoiceBillingPatientRequest,
   UpdateInvoiceBillingPatientResponse,
   UpdateInvoicePaymentRequest,
-  UpdateInvoicePaymentResponse,
+  UpdateInvoicePaymentResponse
 } from '@/lib/convex/data/invoices/types';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import { isPatientConvexQueryKey } from '@/lib/convex/data/patients/hooks';
 import {
   applyInvoiceDeleteStatImpacts,
+  applyStatImpacts,
   captureInvoiceBillingBeforeState,
   collectBillingSyncTreasuryStatImpactsFromBefore,
-  applyStatImpacts,
   invalidateStatQueriesInBackground,
   mergeStatOptimisticSnapshots,
   mergeStatSnapshotIntoRollback

@@ -135,9 +135,7 @@ interface DialogWrapperActionsProps {
 }
 
 function DialogWrapperTitleContent(props: { children: ReactNode }) {
-  return (
-    <TruncateText>{props.children}</TruncateText>
-  );
+  return <TruncateText>{props.children}</TruncateText>;
 }
 
 function DialogWrapperTitle(props: {

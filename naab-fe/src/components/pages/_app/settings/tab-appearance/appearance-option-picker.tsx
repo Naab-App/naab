@@ -84,9 +84,7 @@ export function AppearanceOptionPicker(props: AppearanceOptionPickerProps) {
             disabled={props.disabled}
           >
             {option.icon}
-            <TruncateText className="text-inherit">
-              {option.label}
-            </TruncateText>
+            <TruncateText className="text-inherit">{option.label}</TruncateText>
           </TabsTab>
         ))}
       </TabsList>

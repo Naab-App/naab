@@ -15,7 +15,11 @@ import {
   scheduleIdle,
   schedulePausedRouteWarmup
 } from '@/utils/core/loaders/route-warmup-idle';
-import { isAdminRouteMatch, isAppRouteMatch, isAuthRouteMatch } from '@/utils/core/route-match';
+import {
+  isAdminRouteMatch,
+  isAppRouteMatch,
+  isAuthRouteMatch
+} from '@/utils/core/route-match';
 
 type RouteCacheWarmupScope = 'app' | 'admin' | 'auth';
 

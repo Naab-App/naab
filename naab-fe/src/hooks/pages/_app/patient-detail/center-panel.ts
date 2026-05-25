@@ -110,9 +110,7 @@ export function useCenterPanel(props: CenterPanelPropsHook) {
   const treatmentCatalogMap: ToothTreatmentCatalogMap = useMemo(() => {
     const visitsToRender = selectedVisit
       ? [selectedVisit]
-      : visits.filter(
-          (visit) => getVisitDentition(visit) === activeDentition
-        );
+      : visits.filter((visit) => getVisitDentition(visit) === activeDentition);
 
     const fromPlacements = visitsToRender.flatMap((visit) =>
       visit.toothTreatments.map((tt) => ({

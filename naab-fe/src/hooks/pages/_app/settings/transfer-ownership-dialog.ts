@@ -7,9 +7,9 @@ import {
   createTransferOwnershipPasswordSchema
 } from '@/schemas/pages/_app/settings/transfer-ownership-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 import {
   focusAutoFocusTarget,

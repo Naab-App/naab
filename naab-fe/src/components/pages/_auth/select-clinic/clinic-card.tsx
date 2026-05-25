@@ -48,10 +48,7 @@ export function ClinicCard(props: ClinicCardProps) {
               {props.name}
             </TruncateText>
           </div>
-          <TruncateText
-            as="p"
-            className="text-xs text-text-secondary"
-          >
+          <TruncateText as="p" className="text-xs text-text-secondary">
             {props.role
               ? t('selectClinic.invitations.roleLabel', {
                   role: t(`staff.roles.${props.role}`)

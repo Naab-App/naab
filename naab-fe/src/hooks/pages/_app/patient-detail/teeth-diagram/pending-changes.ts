@@ -6,11 +6,11 @@ import type {
   UpdateVisitRequest,
   VisitResponse
 } from '@/lib/convex/data/visits';
+import { parseNumeric } from '@/utils/common/currency';
 import {
   getToothSetKey,
   normalizeToothNumbers
 } from '@/utils/common/treatment-scope';
-import { parseNumeric } from '@/utils/common/currency';
 
 interface PendingVisitCreate {
   tempId: string;
@@ -322,7 +322,9 @@ function toBatchSyncCreateVisitPayload(
     ...(data.treatmentPriceOverrides !== undefined
       ? { treatmentPriceOverrides: data.treatmentPriceOverrides }
       : {}),
-    ...(data.scheduledAt !== undefined ? { scheduledAt: data.scheduledAt } : {}),
+    ...(data.scheduledAt !== undefined
+      ? { scheduledAt: data.scheduledAt }
+      : {}),
     ...(data.endTime !== undefined ? { endTime: data.endTime } : {}),
     ...(data.dentition !== undefined ? { dentition: data.dentition } : {}),
     clientTempId: createVisit.tempId
@@ -375,7 +377,8 @@ export function extractCreatedVisitIdsByTempId(
 ): Map<string, string> {
   const createdVisitIdsByTempId = new Map<string, string>();
   const createdVisitIds = result.createdVisitIds ?? [];
-  const createdVisitIdsByClientTempId = result.createdVisitIdsByClientTempId ?? {};
+  const createdVisitIdsByClientTempId =
+    result.createdVisitIdsByClientTempId ?? {};
 
   snapshot.createVisits.forEach((pendingVisit, index) => {
     const realId =
@@ -439,7 +442,9 @@ export function buildBatchSyncOperations(
   });
 
   const operations: BatchSyncOperations = {
-    createVisits: pendingChanges.createVisits.map(toBatchSyncCreateVisitPayload),
+    createVisits: pendingChanges.createVisits.map(
+      toBatchSyncCreateVisitPayload
+    ),
     updateVisits: pendingChanges.updateVisits.flatMap((updateVisit) => {
       const visitId = resolveBatchSyncVisitId(
         updateVisit.visitId,

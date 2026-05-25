@@ -194,10 +194,7 @@ export function useInvoicesTable(props?: InvoicesTablePropsHook) {
 
           return (
             <div className="flex items-center gap-2">
-              <TruncateText
-                dir="ltr"
-                className="text-text-primary font-medium"
-              >
+              <TruncateText dir="ltr" className="text-text-primary font-medium">
                 {formatInvoiceDisplayId(String(invoice.invoiceNumber))}
               </TruncateText>
               {isNew && (

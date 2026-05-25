@@ -17,6 +17,7 @@ import type {
 } from '@/lib/convex/data/visits';
 import { hooks as visitsHooks } from '@/lib/convex/data/visits';
 import { getErrorMessage } from '@/lib/errors';
+import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { addMinutes, parseISO } from 'date-fns';
 import { useTranslation } from 'react-i18next';
@@ -37,7 +38,6 @@ import {
 } from '@/utils/common/visit-status';
 import { preparePatientVisitHighlight } from '@/utils/core/notifications/patient-visit-highlight';
 import { fetchPaymentInvoiceForVisit } from '@/utils/pages/_app/sales/fetch-payment-invoice-for-visit';
-import { useQueryClient } from '@tanstack/react-query';
 
 type ApiVisit = VisitListResponse['data'][number];
 

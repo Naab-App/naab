@@ -197,10 +197,7 @@ function FormLabel(
   }
 
   return (
-    <div
-      className="flex min-w-0 items-center gap-1"
-      data-slot="form-label-row"
-    >
+    <div className="flex min-w-0 items-center gap-1" data-slot="form-label-row">
       {label}
       <FormLabelHint content={hint} />
     </div>

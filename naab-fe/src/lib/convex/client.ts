@@ -8,7 +8,11 @@ import {
   GC_TIME
 } from '@/lib/convex/query-timing';
 import { resolveConvexDeploymentUrl } from '@/lib/convex/resolve-deployment-url';
-import { getErrorCode, getErrorMessage, shouldSuppressErrorToast } from '@/lib/errors';
+import {
+  getErrorCode,
+  getErrorMessage,
+  shouldSuppressErrorToast
+} from '@/lib/errors';
 import { ConvexQueryClient } from '@convex-dev/react-query';
 import {
   type Query,

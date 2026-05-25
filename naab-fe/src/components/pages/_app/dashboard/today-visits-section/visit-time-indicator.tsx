@@ -26,9 +26,7 @@ export function VisitTimeIndicator(props: VisitTimeIndicatorProps) {
         !touchScreen.isPrimaryTouch && 'transition-all duration-250',
         timing.isPast && 'bg-muted',
         timing.isCurrent && 'bg-secondary',
-        timing.isUpcoming &&
-          touchScreen.isPrimaryTouch &&
-          'bg-secondary',
+        timing.isUpcoming && touchScreen.isPrimaryTouch && 'bg-secondary',
         showCountdown && 'bg-secondary group-hover:bg-error-bg',
         showCountdown && props.keepHoverState && 'bg-error-bg',
         shouldExpandWidth && 'group-hover:w-[90px]',

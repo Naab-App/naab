@@ -16,7 +16,6 @@ import {
   PrescriptionIcon,
   XIcon
 } from '@phosphor-icons/react';
-import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { TagCombobox } from '@/components/common/tag-combobox';
 import { TruncateText } from '@/components/common/truncate-text';
@@ -33,6 +32,7 @@ import {
   FormMessage
 } from '@/components/ui/form';
 import { Textarea } from '@/components/ui/textarea';
+import { useAppForm } from '@/hooks/common/app-form';
 import { cn } from '@/utils/common/cn';
 
 interface PrescriptionDialogProps {
@@ -281,9 +281,7 @@ export function PrescriptionDialog(props: PrescriptionDialogProps) {
                         }}
                         onPointerDown={(event) => event.stopPropagation()}
                       >
-                        <TruncateText as="span">
-                          {medication.name}
-                        </TruncateText>
+                        <TruncateText as="span">{medication.name}</TruncateText>
                         <XIcon className="size-3 shrink-0 opacity-90" />
                       </button>
                     )}

@@ -117,9 +117,7 @@ const AppHeaderBreadcrumbs = memo(function AppHeaderBreadcrumbs() {
                   (e.preventDefault(), breadcrumbs.navigate(item.href))
                 }
               >
-                <TruncateText
-                  className={item.isCurrent ? 'flex-1' : undefined}
-                >
+                <TruncateText className={item.isCurrent ? 'flex-1' : undefined}>
                   {item.label}
                 </TruncateText>
               </Button>

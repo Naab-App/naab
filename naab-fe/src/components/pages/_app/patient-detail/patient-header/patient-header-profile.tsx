@@ -109,7 +109,6 @@ function PatientHeaderProfileComponent(props: PatientHeaderProfileProps) {
       <div className="flex min-w-0 flex-1 flex-col gap-1 items-stretch">
         <TruncateText
           as="h1"
-         
           className="cursor-text text-lg font-semibold text-text-primary md:text-xl"
           onMouseDown={
             canEditPatient
@@ -184,10 +183,7 @@ function PatientHeaderProfileComponent(props: PatientHeaderProfileProps) {
               </>
             )}
           </motion.div>
-          <TruncateText
-            as="div"
-            
-          >
+          <TruncateText as="div">
             {patient.notes || t('patientDetail.noNotes')}
           </TruncateText>
         </motion.div>

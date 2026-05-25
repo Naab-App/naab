@@ -1,7 +1,4 @@
-export type {
-  JawPlacement,
-  ToothPlacementTarget
-} from '@naab/shared/clinical';
+export type { JawPlacement, ToothPlacementTarget } from '@naab/shared/clinical';
 
 export {
   getDentitionToothNumbers,

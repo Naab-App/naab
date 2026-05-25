@@ -32,9 +32,7 @@ import {
   pendingChangesReferencePendingCreates,
   reconcileSyncedChanges
 } from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
-import type {
-  PendingChanges
-} from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
+import type { PendingChanges } from '@/hooks/pages/_app/patient-detail/teeth-diagram/pending-changes';
 import {
   areNumberMapsEqual,
   areToothTreatmentMapsEqual,
@@ -599,6 +597,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       if (batchSyncOnSuccessModeRef.current === 'create-only') {
         batchSyncOnSuccessModeRef.current = 'full';
         syncCompletedRef.current = false;
+
         return;
       }
 
@@ -662,7 +661,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
   }, [patientDefaultDentition, selectedVisitId, visits]);
 
   const canPlaceTreatmentAtTooth = useCallback(
-    (treatment: Pick<TreatmentCatalogItem, 'id' | 'scope'>, anchorToothNumber: number) => {
+    (
+      treatment: Pick<TreatmentCatalogItem, 'id' | 'scope'>,
+      anchorToothNumber: number
+    ) => {
       const { targetVisitId, targetVisit } = resolveTargetVisitForPlacement();
       if (!targetVisitId) {
         return true;
@@ -707,7 +709,10 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           pendingTreatment.body.toothNumbers
         );
 
-        return getToothSetKey(pendingNumbers) === getToothSetKey(payload.toothNumbers);
+        return (
+          getToothSetKey(pendingNumbers) ===
+          getToothSetKey(payload.toothNumbers)
+        );
       });
     },
     [
@@ -851,24 +856,26 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           payload.toothNumbers,
           treatmentId
         );
-        const hasPendingDuplicate = prev.addTreatments.some((pendingTreatment) => {
-          if (
-            pendingTreatment.visitId !== targetVisitId ||
-            pendingTreatment.body.treatmentId !== treatmentId
-          ) {
-            return false;
+        const hasPendingDuplicate = prev.addTreatments.some(
+          (pendingTreatment) => {
+            if (
+              pendingTreatment.visitId !== targetVisitId ||
+              pendingTreatment.body.treatmentId !== treatmentId
+            ) {
+              return false;
+            }
+
+            const pendingNumbers = normalizeToothNumbers(
+              pendingTreatment.body.toothNumber,
+              pendingTreatment.body.toothNumbers
+            );
+
+            return (
+              getToothTreatmentSetAssignmentKey(pendingNumbers, treatmentId) ===
+              assignmentKey
+            );
           }
-
-          const pendingNumbers = normalizeToothNumbers(
-            pendingTreatment.body.toothNumber,
-            pendingTreatment.body.toothNumbers
-          );
-
-          return (
-            getToothTreatmentSetAssignmentKey(pendingNumbers, treatmentId) ===
-            assignmentKey
-          );
-        });
+        );
 
         if (hasPendingDuplicate) {
           return prev;
@@ -1464,7 +1471,8 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       patientId,
       syncInvoices: true as const,
       dentistContext,
-      preAppliedPatientPriceDelta: removalPreAppliedPatientPriceDeltaRef.current,
+      preAppliedPatientPriceDelta:
+        removalPreAppliedPatientPriceDeltaRef.current,
       optimisticVisits: visits
     };
 
@@ -1478,8 +1486,9 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       let latestResult: BatchSyncResponse | null = null;
 
       if (needsPhasedSave) {
-        const createOnlySnapshot =
-          buildCreateOnlyPendingSnapshot(snapshotPendingChanges);
+        const createOnlySnapshot = buildCreateOnlyPendingSnapshot(
+          snapshotPendingChanges
+        );
         const createOperations = buildBatchSyncOperations(
           createOnlySnapshot,
           tempIdMapRef.current
@@ -1503,8 +1512,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
           createResult
         );
         for (const [tempId, realId] of createdVisitIdsByTempId) {
-          const renderId =
-            visitRenderIdsRef.current.get(tempId) ?? tempId;
+          const renderId = visitRenderIdsRef.current.get(tempId) ?? tempId;
           tempIdMapRef.current.set(tempId, realId);
           visitRenderIdsRef.current.delete(tempId);
           visitRenderIdsRef.current.set(realId, renderId);

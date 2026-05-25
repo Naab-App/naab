@@ -7,9 +7,9 @@ import {
   useRef,
   useState
 } from 'react';
-import { useTranslation } from 'react-i18next';
 import { CaretDownIcon, CaretUpIcon, CheckIcon } from '@phosphor-icons/react';
 import { Select as SelectPrimitive } from 'radix-ui';
+import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import {
@@ -118,9 +118,7 @@ const SELECT_CONTENT_INTRINSIC_WIDTH_CLASS =
 function renderSelectTriggerContent(children: React.ReactNode) {
   if (typeof children === 'string') {
     return (
-      <TruncateText className="flex-initial shrink">
-        {children}
-      </TruncateText>
+      <TruncateText className="flex-initial shrink">{children}</TruncateText>
     );
   }
 
@@ -133,11 +131,7 @@ function renderSelectTriggerContent(children: React.ReactNode) {
 
 function renderSelectItemText(children: React.ReactNode) {
   if (typeof children === 'string' || typeof children === 'number') {
-    return (
-      <TruncateText>
-        {children}
-      </TruncateText>
-    );
+    return <TruncateText>{children}</TruncateText>;
   }
 
   return children;

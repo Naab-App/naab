@@ -10,10 +10,10 @@ import {
 import { zodResolver } from '@hookform/resolvers/zod';
 import { ERROR_CODES } from '@naab/shared/errors';
 import { useRouter, useSearch } from '@tanstack/react-router';
-import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { FORM_DEFAULT_VALUES } from '@/constants/pages/_auth/verify-otp';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useOtpResendCooldownSeconds } from '@/hooks/common/otp-resend-cooldown-seconds';
 import { focusAutoFocusTarget } from '@/utils/common/can-auto-focus';
 import { hapticTap } from '@/utils/common/haptics';

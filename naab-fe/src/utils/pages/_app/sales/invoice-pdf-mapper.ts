@@ -1,12 +1,12 @@
 import type { InvoiceData } from '@/@types/pages/_app/sales/invoice-pdf/invoice-pdf';
 import type { InvoiceListItem } from '@/lib/convex/data/invoices';
 import { parseNumeric } from '@/utils/common/currency';
-import { formatTreatmentPlacementLabel } from '@/utils/common/treatment-placement-label';
 import { formatInvoiceDisplayId } from '@/utils/common/format-invoice-display';
 import {
   type PdfRenderContext,
   buildPdfPreviewCacheKey
 } from '@/utils/common/pdf-document-pipeline';
+import { formatTreatmentPlacementLabel } from '@/utils/common/treatment-placement-label';
 import {
   getInvoiceStatusLabel,
   getLatestInvoicePayment,

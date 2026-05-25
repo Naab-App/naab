@@ -58,7 +58,10 @@ export function getToothTreatmentSetAssignmentKey(
 }
 
 function getServerToothTreatmentAssignmentKey(
-  treatment: Pick<VisitToothTreatment, 'toothNumber' | 'toothNumbers' | 'treatmentId'>
+  treatment: Pick<
+    VisitToothTreatment,
+    'toothNumber' | 'toothNumbers' | 'treatmentId'
+  >
 ): string {
   return getToothTreatmentSetAssignmentKey(
     normalizeToothNumbers(treatment.toothNumber, treatment.toothNumbers),
@@ -484,7 +487,10 @@ export function buildOptimisticVisits(
 
             return {
               ...tt,
-              toothNumbers: normalizeToothNumbers(tt.toothNumber, tt.toothNumbers),
+              toothNumbers: normalizeToothNumbers(
+                tt.toothNumber,
+                tt.toothNumbers
+              ),
               scope: normalizeTreatmentScope(tt.scope),
               catalogPrice,
               priceOverride,

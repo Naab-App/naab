@@ -103,9 +103,7 @@ function TeethDiagramWorkspaceDateToolbar(
           )}
           onClick={() => card.setIsDatePickerOpen(true)}
         >
-          <TruncateText>
-            {visitDateLabel}
-          </TruncateText>
+          <TruncateText>{visitDateLabel}</TruncateText>
         </Button>
       </div>
       <DateTimePicker
@@ -161,9 +159,7 @@ function UnselectedVisitDateToolbar(props: UnselectedVisitDateToolbarProps) {
         )}
         disabled
       >
-        <TruncateText>
-          {props.notScheduledLabel}
-        </TruncateText>
+        <TruncateText>{props.notScheduledLabel}</TruncateText>
       </Button>
     </div>
   );
@@ -216,9 +212,7 @@ function TeethDiagramWorkspaceVisitActions(
         }}
         onClick={props.onOpenStockDialog}
       >
-        <TruncateText>
-          {props.attachMedicalEquipmentLabel}
-        </TruncateText>
+        <TruncateText>{props.attachMedicalEquipmentLabel}</TruncateText>
       </Button>
       {showDeleteControl ? (
         <Button
@@ -243,9 +237,7 @@ function TeethDiagramWorkspaceVisitActions(
             props.onRequestDeleteCurrentVisit();
           }}
         >
-          <TruncateText>
-            {props.deleteLabel}
-          </TruncateText>
+          <TruncateText>{props.deleteLabel}</TruncateText>
         </Button>
       ) : null}
     </div>

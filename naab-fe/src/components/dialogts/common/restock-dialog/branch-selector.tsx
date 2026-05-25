@@ -93,10 +93,7 @@ export function BranchSelector(props: BranchSelectorProps) {
                 >
                   {selectedBranch.name}
                 </TruncateText>
-                <TruncateText
-                  as="p"
-                  className="text-xs text-text-tertiary"
-                >
+                <TruncateText as="p" className="text-xs text-text-tertiary">
                   {getBranchSubtitle(selectedBranch)}
                 </TruncateText>
               </>
@@ -131,10 +128,7 @@ export function BranchSelector(props: BranchSelectorProps) {
             >
               {branch.name}
             </TruncateText>
-            <TruncateText
-              as="p"
-              className="text-xs text-text-tertiary"
-            >
+            <TruncateText as="p" className="text-xs text-text-tertiary">
               {getBranchSubtitle(branch)}
             </TruncateText>
           </div>

@@ -100,8 +100,4 @@ export async function clearPersistedQueryCache(): Promise<void> {
 
 export async function resumePersistedQueryMutations(): Promise<void> {
   await queryClient.resumePausedMutations();
-  await queryClient.invalidateQueries({
-    predicate: (query) => isRefreshableConvexQueryKey(query.queryKey),
-    refetchType: 'none'
-  });
 }

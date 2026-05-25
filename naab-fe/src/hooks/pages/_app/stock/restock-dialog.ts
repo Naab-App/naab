@@ -273,8 +273,7 @@ export function useRestockDialog() {
     return Math.min(stockItemsCount, RESTOCK_TABLE_MAX_VISIBLE_ROWS);
   }, [items.size, stockCatalogQuery.data?.meta.total]);
 
-  const tableContentMinHeight =
-    tableVisibleRowCount * RESTOCK_TABLE_ROW_HEIGHT;
+  const tableContentMinHeight = tableVisibleRowCount * RESTOCK_TABLE_ROW_HEIGHT;
 
   const totalExpenseAmount = React.useMemo(() => {
     const branchMultiplier = isAllBranchesSelected ? branches.length : 1;

@@ -8,8 +8,10 @@ import { queries as dentistQueries } from '@/lib/convex/data/dentists/queries';
 import { familyListPageQuery } from '@/lib/convex/data/families/queries';
 import { queries as invoiceQueries } from '@/lib/convex/data/invoices/queries';
 import { queries as medicineQueries } from '@/lib/convex/data/medicines/queries';
-import { queries as patientQueries } from '@/lib/convex/data/patients/queries';
-import { patientListPageQuery } from '@/lib/convex/data/patients/queries';
+import {
+  patientListPageQuery,
+  queries as patientQueries
+} from '@/lib/convex/data/patients/queries';
 import { queries as reportsQueries } from '@/lib/convex/data/reports/queries';
 import { queries as staffQueries } from '@/lib/convex/data/staff/queries';
 import type { StaffContextResponse } from '@/lib/convex/data/staff/types';
@@ -188,9 +190,9 @@ function buildTreasuryWarmupSpecs(): WarmupQuerySpec[] {
 }
 
 function getLinkedDentistIdFromCache(): string | null {
-  const staffContext = queryClient.getQueryData<StaffContextResponse | undefined>(
-    staffQueries.context(undefined, true).queryKey
-  );
+  const staffContext = queryClient.getQueryData<
+    StaffContextResponse | undefined
+  >(staffQueries.context(undefined, true).queryKey);
 
   return staffContext?.dentistId ?? null;
 }

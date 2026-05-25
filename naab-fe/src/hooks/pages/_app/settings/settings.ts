@@ -14,10 +14,10 @@ import type { AppearanceFormSchema } from '@/schemas/pages/_app/settings/appeara
 import { createAppearanceFormSchema } from '@/schemas/pages/_app/settings/appearance';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useNavigate, useSearch } from '@tanstack/react-router';
-import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { PERMISSIONS } from '@/constants/core/permissions';
+import { useAppForm } from '@/hooks/common/app-form';
 import { usePermissions } from '@/hooks/common/permissions';
 import { useUnsavedChanges } from '@/hooks/common/unsaved-changes';
 import {

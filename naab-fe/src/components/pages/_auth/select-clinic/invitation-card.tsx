@@ -70,10 +70,7 @@ export function InvitationCard(props: InvitationCardProps) {
               >
                 {props.item.name}
               </TruncateText>
-              <TruncateText
-                as="p"
-                className="text-xs text-text-secondary"
-              >
+              <TruncateText as="p" className="text-xs text-text-secondary">
                 {t('selectClinic.invitations.roleLabel', {
                   role: t(`staff.roles.${props.item.role}`)
                 })}

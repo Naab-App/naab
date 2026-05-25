@@ -1,4 +1,5 @@
 import type { DynamicTooltipPositionSide } from '@/@types/pages/_app/side-bar/mobile-sidebar-drawer';
+import { useTranslation } from 'react-i18next';
 import { DynamicTooltipProvider } from '@/components/common/dynamic-tooltip-stable';
 import { ClinicSwitcher } from '@/components/pages/_app/side-bar/clinic-switcher';
 import { NavigationLinks } from '@/components/pages/_app/side-bar/navigation-links/navigation-links';
@@ -6,7 +7,6 @@ import { SideBarHeader } from '@/components/pages/_app/side-bar/sidebar-header';
 import { SuperAdminModeSwitch } from '@/components/pages/_app/side-bar/super-admin-mode-switch';
 import { UpgradeReminder } from '@/components/pages/_app/side-bar/upgrade-reminder';
 import { UserModeSwitch } from '@/components/pages/_app/side-bar/user-mode-switch';
-import { useTranslation } from 'react-i18next';
 import { Drawer, DrawerContent } from '@/components/ui/drawer';
 import type { ClinicSwitcherHook } from '@/hooks/pages/_app/side-bar/clinic-switcher';
 import type { NavigationLinksHook } from '@/hooks/pages/_app/side-bar/navigation-links';

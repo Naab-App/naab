@@ -149,10 +149,7 @@ export function AppHeaderProfileMenuContent(
           >
             {userName}
           </TruncateText>
-          <TruncateText
-            as="p"
-            className="text-sm text-text-tertiary"
-          >
+          <TruncateText as="p" className="text-sm text-text-tertiary">
             {userEmail}
           </TruncateText>
         </div>

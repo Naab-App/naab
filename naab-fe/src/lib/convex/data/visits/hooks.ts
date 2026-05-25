@@ -2,12 +2,13 @@ import { useEffect, useRef } from 'react';
 import { api as convexApi } from '@/lib/convex/api';
 import { syncVisitInvoices } from '@/lib/convex/client-functions';
 import {
-  applyOptimisticVisitDeleteBilling,
   type VisitInvoiceBillingSnapshot,
+  applyOptimisticVisitDeleteBilling,
   syncCrossEntityBillingFromVisits
 } from '@/lib/convex/data/invoices/optimistics';
 import type { MutationCallbacks } from '@/lib/convex/data/mutation-callbacks';
 import {
+  type InvoiceBillingBeforeState,
   applyDeleteStatImpactsForVisitDeletes,
   applyInvoiceDeleteStatImpacts,
   applyStatImpacts,
@@ -16,30 +17,29 @@ import {
   invalidateStatQueriesInBackground,
   mapVisitToInvoiceDeleteFallback,
   mergeStatOptimisticSnapshots,
-  mergeStatSnapshotIntoRollback,
-  type InvoiceBillingBeforeState
+  mergeStatSnapshotIntoRollback
 } from '@/lib/convex/data/statistics/optimistics';
+import { syncTreatmentPlanVisitsFromCache } from '@/lib/convex/data/treatment-plans/optimistics';
 import {
   applyOptimisticBatchSyncVisits,
   applyOptimisticVisitCreate,
   applyOptimisticVisitPriceDelta,
   applyOptimisticVisitUpdate,
-  getToothTreatmentPriceDelta,
+  collectCachedVisitsForPatient,
   getDashboardTodayVisitCacheSnapshots,
+  getToothTreatmentPriceDelta,
   getVisitFromCache,
   removeDashboardTodayVisitFromCache,
   removeVisitFromCache,
   replaceOptimisticVisitCreate,
   replaceOptimisticVisitUpdate,
   restoreDashboardTodayVisitCacheSnapshots,
-  collectCachedVisitsForPatient,
   syncOptimisticPatientVisitsToCache,
   syncOptimisticToothHistoryAfterVisitUpdate,
   syncOptimisticToothHistoryFromVisits,
   syncVisitResponseToCache,
   syncVisitResponsesToCache
 } from '@/lib/convex/data/visits/optimistics';
-import { syncTreatmentPlanVisitsFromCache } from '@/lib/convex/data/treatment-plans/optimistics';
 import { queries as visitQueries } from '@/lib/convex/data/visits/queries';
 import type {
   AddToothTreatmentRequest,
@@ -526,11 +526,12 @@ export const hooks = {
             )
           : null;
         if (billingBefore && optimisticPriceDelta) {
-          optimisticPriceDelta = mergeTreasuryStatsFromBeforeIntoOptimisticPriceDelta(
-            queryClient,
-            billingBefore,
-            optimisticPriceDelta
-          );
+          optimisticPriceDelta =
+            mergeTreasuryStatsFromBeforeIntoOptimisticPriceDelta(
+              queryClient,
+              billingBefore,
+              optimisticPriceDelta
+            );
         }
 
         try {
@@ -599,11 +600,12 @@ export const hooks = {
               )
             : null;
         if (billingBefore && optimisticPriceDelta) {
-          optimisticPriceDelta = mergeTreasuryStatsFromBeforeIntoOptimisticPriceDelta(
-            queryClient,
-            billingBefore,
-            optimisticPriceDelta
-          );
+          optimisticPriceDelta =
+            mergeTreasuryStatsFromBeforeIntoOptimisticPriceDelta(
+              queryClient,
+              billingBefore,
+              optimisticPriceDelta
+            );
         }
 
         try {
@@ -663,11 +665,12 @@ export const hooks = {
             )
           : null;
         if (billingBefore && optimisticPriceDelta) {
-          optimisticPriceDelta = mergeTreasuryStatsFromBeforeIntoOptimisticPriceDelta(
-            queryClient,
-            billingBefore,
-            optimisticPriceDelta
-          );
+          optimisticPriceDelta =
+            mergeTreasuryStatsFromBeforeIntoOptimisticPriceDelta(
+              queryClient,
+              billingBefore,
+              optimisticPriceDelta
+            );
         }
 
         try {

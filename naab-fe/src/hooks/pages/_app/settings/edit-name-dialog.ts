@@ -12,8 +12,8 @@ import {
 } from '@/schemas/pages/_app/settings/edit-name-dialog';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQueryClient } from '@tanstack/react-query';
-import { useAppForm } from '@/hooks/common/app-form';
 import { useTranslation } from 'react-i18next';
+import { useAppForm } from '@/hooks/common/app-form';
 import { useDialogOpenState } from '@/hooks/common/dialog-open-state';
 import {
   focusAutoFocusTarget,

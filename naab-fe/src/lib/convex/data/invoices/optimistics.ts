@@ -1568,17 +1568,12 @@ export type VisitInvoiceBillingSnapshot = Pick<
 function isInvoiceBillableVisitStatus(
   status: VisitResponse['status']
 ): boolean {
-  return (
-    status === 'draft' || status === 'scheduled' || status === 'completed'
-  );
+  return status === 'draft' || status === 'scheduled' || status === 'completed';
 }
 
 export function mergeVisitWithCachedInvoiceLink(
   cachedVisit:
-    | Pick<
-        VisitResponse,
-        'invoiceId' | 'invoiceStatus' | 'invoicePaidAmount'
-      >
+    | Pick<VisitResponse, 'invoiceId' | 'invoiceStatus' | 'invoicePaidAmount'>
     | null
     | undefined,
   visit: VisitResponse
@@ -1591,8 +1586,7 @@ export function mergeVisitWithCachedInvoiceLink(
     ...visit,
     invoiceId: cachedVisit.invoiceId,
     invoiceStatus: cachedVisit.invoiceStatus ?? visit.invoiceStatus,
-    invoicePaidAmount:
-      cachedVisit.invoicePaidAmount ?? visit.invoicePaidAmount
+    invoicePaidAmount: cachedVisit.invoicePaidAmount ?? visit.invoicePaidAmount
   };
 }
 
@@ -2599,11 +2593,7 @@ export function syncCrossEntityBillingFromVisits(
     }
     upsertOptimisticInvoiceCachesForVisit(
       queryClient,
-      buildVisitForOptimisticInvoiceUpsert(
-        queryClient,
-        snapshot,
-        expandedVisit
-      )
+      buildVisitForOptimisticInvoiceUpsert(queryClient, snapshot, expandedVisit)
     );
   }
 

@@ -168,7 +168,9 @@ export function InvoicePDF(props: InvoicePDFProps) {
                 }
               >
                 <View style={styles.tableCol1}>
-                  <Text style={[styles.itemName, td]}>{treatment.treatmentName}</Text>
+                  <Text style={[styles.itemName, td]}>
+                    {treatment.treatmentName}
+                  </Text>
                   {treatment.placementLabel ? (
                     <Text style={[styles.itemPlacement, td]}>
                       {treatment.placementLabel}

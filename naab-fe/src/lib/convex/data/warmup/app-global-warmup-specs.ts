@@ -1,6 +1,6 @@
 import { api as convexApi } from '@/lib/convex/api';
-import { NOTIFICATIONS_POPOVER_LIMIT } from '@/constants/core/notifications-popover';
 import { convexQueryOptions } from '@/lib/convex/query-options';
+import { NOTIFICATIONS_POPOVER_LIMIT } from '@/constants/core/notifications-popover';
 
 export function buildGlobalAppWarmupQuerySpecs() {
   return [

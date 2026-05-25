@@ -107,10 +107,7 @@ export function BranchPickerPopover(props: BranchPickerPopoverProps) {
             >
               {branch.name}
             </TruncateText>
-            <TruncateText
-              as="p"
-              className="text-xs text-text-tertiary"
-            >
+            <TruncateText as="p" className="text-xs text-text-tertiary">
               {formatBranchLocation(
                 branch,
                 props.t('switchClinic.modal.noAddress')

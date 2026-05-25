@@ -1,7 +1,4 @@
-import {
-  queryClient,
-  readStoredConvexAuthTokens
-} from '@/lib/convex/client';
+import { queryClient, readStoredConvexAuthTokens } from '@/lib/convex/client';
 import { queries as clinicQueries } from '@/lib/convex/data/clinics/queries';
 import type { ActiveClinicResponse } from '@/lib/convex/data/clinics/types';
 import { buildGlobalAppWarmupQuerySpecs } from '@/lib/convex/data/warmup/app-global-warmup-specs';
@@ -9,11 +6,11 @@ import {
   getIdleAppWarmupPaths,
   normalizeAppWarmupPath
 } from '@/lib/convex/data/warmup/app-warmup-paths';
-import { buildAuthWarmupQuerySpecsForPath } from '@/lib/convex/data/warmup/auth-warmup-specs';
 import {
   getIdleAuthWarmupPaths,
   normalizeAuthWarmupPath
 } from '@/lib/convex/data/warmup/auth-warmup-paths';
+import { buildAuthWarmupQuerySpecsForPath } from '@/lib/convex/data/warmup/auth-warmup-specs';
 import {
   type WarmupPrefetchResult,
   type WarmupQuerySpec,
@@ -51,10 +48,7 @@ async function prefetchGlobalAppWarmupQueries(): Promise<WarmupPrefetchResult> {
     return { cached: 0, fetched: 0, failed: 0 };
   }
 
-  return prefetchWarmupQuerySpecs(
-    specs as WarmupQuerySpec[],
-    queryClient
-  );
+  return prefetchWarmupQuerySpecs(specs as WarmupQuerySpec[], queryClient);
 }
 
 async function prefetchClientWarmupForPaths(
