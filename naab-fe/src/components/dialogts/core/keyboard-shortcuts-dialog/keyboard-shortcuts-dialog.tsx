@@ -8,6 +8,7 @@ import { DialogWrapper } from '@/components/dialogts/common/dialog-wrapper/dialo
 import { ShortcutRow } from '@/components/dialogts/core/keyboard-shortcuts-dialog/shortcut-row';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { IS_AI_ASSISTANT_ENABLED } from '@/constants/core/ai-assistant';
 import { useHasConnectionIssue } from '@/hooks/core/online-status';
 import { useIsTablePage } from '@/hooks/core/page-mounted';
 import { useDialogsStore } from '@/stores/dialogs/store';
@@ -92,7 +93,14 @@ export function KeyboardShortcutsDialog() {
   const areGlobalShortcutsEnabled =
     !isAuthRoute && !hasConnectionIssue && !isCommandPaletteOpen;
   const visibleGroups = useMemo(() => {
-    const groups = [...SHORTCUT_GROUPS];
+    const groups = SHORTCUT_GROUPS.map((group) => ({
+      ...group,
+      shortcuts: group.shortcuts.filter(
+        (shortcut) =>
+          IS_AI_ASSISTANT_ENABLED ||
+          shortcut.labelKey !== 'keyboardShortcuts.shortcuts.openAiAssistant'
+      )
+    }));
     if (isTablePage) groups.push(TABLE_SHORTCUT_GROUP);
 
     return groups;

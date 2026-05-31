@@ -799,6 +799,17 @@ export const hooks = {
       },
       ...options,
       onSuccess: async (data, variables, context) => {
+        for (const createVisit of variables.operations.createVisits ?? []) {
+          if (!createVisit.clientTempId) {
+            continue;
+          }
+
+          removeVisitFromCache(queryClient, createVisit.clientTempId);
+          removeDashboardTodayVisitFromCache(
+            queryClient,
+            createVisit.clientTempId
+          );
+        }
         syncVisitResponsesToCache(queryClient, data.changedVisits);
         runBillingSyncWithTreasuryStats(queryClient, data.changedVisits);
         const affectedPlanIds = new Set(

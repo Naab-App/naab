@@ -76,6 +76,9 @@ function toPreferenceResponse(
       alwaysShowNumpad:
         preferences?.alwaysShowNumpad ??
         USER_PREFERENCE_DEFAULTS.appearance.alwaysShowNumpad,
+      aiAssistantPanelExpanded:
+        preferences?.aiAssistantPanelExpanded ??
+        USER_PREFERENCE_DEFAULTS.appearance.aiAssistantPanelExpanded,
     },
     calendar: {
       view: preferences?.calendarView ?? USER_PREFERENCE_DEFAULTS.calendar.view,
@@ -146,6 +149,7 @@ export const updateMy = authedMutation({
     calendarZoom: v.optional(v.number()),
     useVisits: v.optional(v.boolean()),
     alwaysShowNumpad: v.optional(v.boolean()),
+    aiAssistantPanelExpanded: v.optional(v.boolean()),
     calendarView: v.optional(calendarViewValidator),
     calendarRangeDays: v.optional(calendarRangeDaysValidator),
     calendarTimeZone: v.optional(v.string()),
@@ -194,6 +198,8 @@ export const updateMy = authedMutation({
         calendarZoom: USER_PREFERENCE_DEFAULTS.appearance.calendarZoom,
         useVisits: USER_PREFERENCE_DEFAULTS.appearance.useVisits,
         alwaysShowNumpad: USER_PREFERENCE_DEFAULTS.appearance.alwaysShowNumpad,
+        aiAssistantPanelExpanded:
+          USER_PREFERENCE_DEFAULTS.appearance.aiAssistantPanelExpanded,
         calendarView: USER_PREFERENCE_DEFAULTS.calendar.view,
         calendarRangeDays: USER_PREFERENCE_DEFAULTS.calendar.rangeDays,
         calendarTimeZone: USER_PREFERENCE_DEFAULTS.calendar.timeZone,

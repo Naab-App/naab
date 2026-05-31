@@ -98,6 +98,7 @@ export default defineSchema({
     calendarZoom: v.optional(v.number()),
     useVisits: v.optional(v.boolean()),
     alwaysShowNumpad: v.optional(v.boolean()),
+    aiAssistantPanelExpanded: v.optional(v.boolean()),
     calendarView: v.optional(calendarViewValidator),
     calendarRangeDays: v.optional(calendarRangeDaysValidator),
     calendarTimeZone: v.optional(v.string()),

@@ -6,6 +6,7 @@ import {
   useRef,
   useState
 } from 'react';
+import { persistAiAssistantPanelExpanded } from '@/lib/convex/user-preferences-sync';
 import {
   AI_ASSISTANT_PANEL_EXPAND_GESTURE,
   computeAiAssistantPanelHeight
@@ -165,7 +166,12 @@ export function useAiAssistantPanelExpandGesture(
         );
 
       if (didDragRef.current) {
-        setExpanded(resolveExpandedFromGesture(releaseHeight, velocityY));
+        const nextExpanded = resolveExpandedFromGesture(
+          releaseHeight,
+          velocityY
+        );
+        setExpanded(nextExpanded);
+        persistAiAssistantPanelExpanded(nextExpanded);
       }
 
       dragSessionRef.current = null;

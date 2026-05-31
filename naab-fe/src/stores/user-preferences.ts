@@ -53,6 +53,7 @@ export interface AppearancePreferences {
   languageDetected: boolean;
   useVisits: boolean;
   alwaysShowNumpad: boolean;
+  aiAssistantPanelExpanded: boolean;
 }
 
 interface DirtyAppearanceFields {
@@ -120,7 +121,8 @@ export const DEFAULT_APPEARANCE: AppearancePreferences = {
   calendarZoom: 1,
   languageDetected: false,
   useVisits: true,
-  alwaysShowNumpad: false
+  alwaysShowNumpad: false,
+  aiAssistantPanelExpanded: false
 };
 
 export function getServerUserPreferencesSyncKey(

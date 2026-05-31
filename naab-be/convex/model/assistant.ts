@@ -9,6 +9,11 @@ import {
 import { z } from "zod";
 import { components, internal } from "../_generated/api";
 import type { Id } from "../_generated/dataModel";
+import {
+  DEFAULT_OPENROUTER_CHAT_SETTINGS,
+  DEFAULT_OPENROUTER_MODEL,
+  stripReasoningFromAssistantContext,
+} from "./assistantOpenRouter";
 
 export type AssistantCustomCtx = {
   clinicId: Id<"clinics">;
@@ -21,8 +26,6 @@ type AssistantToolCtx = ToolCtx & AssistantCustomCtx;
 type AgentPatientResult =
   | { ok: true; data: unknown }
   | { ok: false; code: string };
-
-const DEFAULT_OPENROUTER_MODEL = "deepseek/deepseek-v4-flash";
 
 const patientGenderSchema = z.enum(PATIENT_GENDERS);
 
@@ -44,7 +47,7 @@ function createAssistantLanguageModel() {
     appName: "Naab",
   });
 
-  return provider.chat(getAssistantModelId());
+  return provider.chat(getAssistantModelId(), DEFAULT_OPENROUTER_CHAT_SETTINGS);
 }
 
 const searchPatientsTool = createTool({
@@ -252,6 +255,8 @@ const updatePatientTool = createTool({
 
 let cachedAssistantAgent: Agent<AssistantCustomCtx> | undefined;
 
+export const ASSISTANT_ACTION_SUMMARY_INSTRUCTIONS = `You already completed tool actions for the user's request. Send ONE short sentence stating exactly what happened. Include patient names, fields changed, records created, search result counts, or why the request failed. Use the user's language. If tools failed or no patient was found, say that clearly—never claim success. Never reply with only generic words like Done, OK, Updated, تم, or تم بنجاح without specifics.`;
+
 export function getAssistantAgent(): Agent<AssistantCustomCtx> {
   if (!cachedAssistantAgent) {
     cachedAssistantAgent = new Agent<AssistantCustomCtx>(components.agent, {
@@ -266,6 +271,17 @@ Behavior:
 - For create requests, fullName is the only required field. Create the patient as soon as you have a name.
 - For update requests, call the tool with only the fields that should change.
 - For lookups, search or fetch without asking permission first.
+
+Always respond:
+- Complete all tool calls first, then send one final short reply. Do not send acknowledgments before or during tool use.
+- After every request, you MUST send the user a short assistant message. Never finish with only tool calls and no text.
+- State specifically what you did: patient names, fields changed, records created, or search result counts.
+- Keep it to one short sentence. Be concise, not vague.
+- Never reply with only generic acknowledgments such as "Done", "OK", "Updated", "تم", or "تم بنجاح" without saying what changed.
+- Match the user's language. If they write in Arabic, reply in Arabic.
+- Examples (English): "Set Ahmed's phone to 0591234567.", "Created patient Sara Mansour.", "Found 2 patients named Omar."
+- Examples (Arabic): "تم تحديث هاتف أحمد.", "تم إنشاء المريض سارة منصور.", "وُجد مريضان باسم عمر."
+- On failure, briefly say what failed and why.
 
 Format auto-correction:
 - Normalize common format issues yourself before calling tools (e.g. local phone numbers like 0591234567, dates in non-ISO formats).
@@ -282,7 +298,10 @@ Data integrity:
         createPatient: createPatientTool,
         updatePatient: updatePatientTool,
       },
-      stopWhen: stepCountIs(5),
+      stopWhen: stepCountIs(10),
+      contextHandler: async (_ctx, args) => {
+        return stripReasoningFromAssistantContext(args.allMessages);
+      },
     });
   }
 

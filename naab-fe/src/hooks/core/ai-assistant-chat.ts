@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
 import { api } from '@/lib/convex/api';
+import { getErrorMessage } from '@/lib/errors';
 import {
   type UIMessage,
   optimisticallySendMessage,
@@ -7,7 +8,6 @@ import {
 } from '@convex-dev/agent/react';
 import { useMutation } from 'convex/react';
 import { toast } from 'sonner';
-import { getErrorMessage } from '@/lib/errors';
 import { useAiAssistantStore } from '@/stores/ai-assistant';
 
 const INITIAL_MESSAGE_COUNT = 30;
@@ -26,12 +26,30 @@ function deriveIsAwaitingAssistant(messages: UIMessage[]): boolean {
     return true;
   }
 
-  return messages.some(
-    (message) =>
-      message.role === 'assistant' &&
-      message.status === 'streaming' &&
-      message.text.trim().length === 0
-  );
+  if (lastMessage.role === 'assistant') {
+    return (
+      lastMessage.status === 'streaming' && lastMessage.text.trim().length === 0
+    );
+  }
+
+  return false;
+}
+
+function deriveIsResponseInProgress(messages: UIMessage[]): boolean {
+  if (messages.length === 0) {
+    return false;
+  }
+
+  const lastMessage = messages.at(-1);
+  if (!lastMessage) {
+    return false;
+  }
+
+  if (lastMessage.role === 'user') {
+    return true;
+  }
+
+  return lastMessage.role === 'assistant' && lastMessage.status === 'streaming';
 }
 
 export function useAiAssistantChat() {
@@ -58,10 +76,15 @@ export function useAiAssistantChat() {
     api.assistant.sendMessage
   ).withOptimisticUpdate(optimisticallySendMessage(api.assistant.listMessages));
 
+  const isResponseInProgress = useMemo(
+    () => deriveIsResponseInProgress(messages),
+    [messages]
+  );
+
   const submit = useCallback(
     async (prompt: string): Promise<boolean> => {
       const trimmedPrompt = prompt.trim();
-      if (!trimmedPrompt || isSending) {
+      if (!trimmedPrompt || isSending || isResponseInProgress) {
         return false;
       }
 
@@ -86,7 +109,14 @@ export function useAiAssistantChat() {
         setIsSending(false);
       }
     },
-    [createThread, currentThreadId, isSending, sendMessage, setCurrentThreadId]
+    [
+      createThread,
+      currentThreadId,
+      isResponseInProgress,
+      isSending,
+      sendMessage,
+      setCurrentThreadId
+    ]
   );
 
   const isAwaitingAssistant = useMemo(
@@ -99,9 +129,7 @@ export function useAiAssistantChat() {
     currentThreadId !== null && status === 'LoadingFirstPage';
   const canStartNewChat =
     !isSending &&
-    (currentThreadId !== null ||
-      hasMessages ||
-      draftMessage.trim().length > 0);
+    (currentThreadId !== null || hasMessages || draftMessage.trim().length > 0);
 
   const startNewChat = useCallback(() => {
     if (!canStartNewChat) {
@@ -119,6 +147,7 @@ export function useAiAssistantChat() {
     submit,
     startNewChat,
     isSending,
+    isResponseInProgress,
     isAwaitingAssistant,
     hasMessages,
     isLoadingInitialMessages,

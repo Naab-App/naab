@@ -17,6 +17,10 @@ import {
 import { AppError, ERROR_CODES } from "./lib/errors";
 import { now } from "./model/clinical/common";
 import { getAssistantAgent } from "./model/assistant";
+import {
+  ensureAssistantTextReply,
+  saveAssistantFallbackMessage,
+} from "./model/assistantReply";
 
 type AssistantErrorContext = {
   threadId?: string;
@@ -195,6 +199,7 @@ export const sendMessage = activeClinicMutation({
           userId: ctx.userId,
           authSessionId: authSessionId ?? null,
           promptMessageId: messageId,
+          prompt: args.prompt,
         },
       );
 
@@ -222,6 +227,7 @@ export const streamAssistantResponse = internalAction({
     userId: v.id("users"),
     authSessionId: v.union(v.id("authSessions"), v.null()),
     promptMessageId: v.string(),
+    prompt: v.string(),
   },
   returns: v.null(),
   handler: async (ctx, args) => {
@@ -245,6 +251,14 @@ export const streamAssistantResponse = internalAction({
       stage = "consumeStream";
       await result.consumeStream();
 
+      stage = "ensureAssistantTextReply";
+      await ensureAssistantTextReply(
+        ctx,
+        args,
+        await result.text,
+        await result.steps,
+      );
+
       return null;
     } catch (error) {
       logAssistantError("streamAssistantResponse", stage, error, {
@@ -253,7 +267,21 @@ export const streamAssistantResponse = internalAction({
         userId: args.userId,
         promptMessageId: args.promptMessageId,
       });
-      throw error;
+
+      stage = "saveFallbackMessage";
+      try {
+        await saveAssistantFallbackMessage(ctx, args, "error");
+      } catch (fallbackError) {
+        logAssistantError("streamAssistantResponse", stage, fallbackError, {
+          threadId: args.threadId,
+          clinicId: args.clinicId,
+          userId: args.userId,
+          promptMessageId: args.promptMessageId,
+        });
+        throw fallbackError;
+      }
+
+      return null;
     }
   },
 });

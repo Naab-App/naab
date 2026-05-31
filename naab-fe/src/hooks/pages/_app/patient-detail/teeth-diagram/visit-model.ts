@@ -6,6 +6,7 @@ import type {
 } from '@/lib/convex/data/visits';
 import { mapLegacyInvoiceStatus } from '@naab/shared/billing';
 import {
+  EMPTY_PENDING,
   areNumberRecordsEqual,
   normalizeVisitPriceOverrides,
   reconcileSyncedChanges
@@ -378,6 +379,32 @@ interface BuildOptimisticVisitsOptions {
   patientDefaultDentition: DentitionMode;
 }
 
+function resolveCreatedPendingCreates(
+  pendingChanges: PendingChanges,
+  createdVisitIdsByTempId: ReadonlyMap<string, string>
+): PendingChanges {
+  if (createdVisitIdsByTempId.size === 0) {
+    return pendingChanges;
+  }
+
+  const resolvedCreateVisits = pendingChanges.createVisits.filter((visit) =>
+    createdVisitIdsByTempId.has(visit.tempId)
+  );
+
+  if (resolvedCreateVisits.length === 0) {
+    return pendingChanges;
+  }
+
+  return reconcileSyncedChanges(
+    pendingChanges,
+    {
+      ...EMPTY_PENDING,
+      createVisits: resolvedCreateVisits
+    },
+    createdVisitIdsByTempId
+  );
+}
+
 export function buildOptimisticVisits(
   options: BuildOptimisticVisitsOptions
 ): VisitResponse[] {
@@ -388,16 +415,30 @@ export function buildOptimisticVisits(
     options.serverVisits[0]?.patientName ??
     options.previousVisits?.[0]?.patientName ??
     '';
+  const pendingChanges = resolveCreatedPendingCreates(
+    options.pendingChanges,
+    options.createdVisitIdsByTempId
+  );
+  const savingSnapshot = options.savingSnapshot
+    ? resolveCreatedPendingCreates(
+        options.savingSnapshot,
+        options.createdVisitIdsByTempId
+      )
+    : null;
   const effectiveChanges =
-    options.syncCompleted && options.savingSnapshot
+    options.syncCompleted && savingSnapshot
       ? reconcileSyncedChanges(
-          options.pendingChanges,
-          options.savingSnapshot,
+          pendingChanges,
+          savingSnapshot,
           options.createdVisitIdsByTempId
         )
-      : options.pendingChanges;
+      : pendingChanges;
 
   const deletedIds = new Set(effectiveChanges.deleteVisitIds);
+  const hiddenServerVisitIds = new Set([
+    ...effectiveChanges.createVisits.map((visit) => visit.tempId),
+    ...options.createdVisitIdsByTempId.keys()
+  ]);
   const removedTreatmentIds = new Set(effectiveChanges.removeTreatmentIds);
   const removedStockItemIds = new Set(effectiveChanges.removeStockItemIds);
 
@@ -412,7 +453,7 @@ export function buildOptimisticVisits(
   );
 
   const mergedVisits = options.serverVisits
-    .filter((v) => !deletedIds.has(v.id))
+    .filter((v) => !deletedIds.has(v.id) && !hiddenServerVisitIds.has(v.id))
     .map((visit) => {
       const visitUpdate = visitUpdatesMap.get(visit.id);
 

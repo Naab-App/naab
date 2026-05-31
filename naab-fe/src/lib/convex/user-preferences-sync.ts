@@ -10,6 +10,7 @@ import type {
   CalendarPreferences,
   TablePreferences
 } from '@/stores/user-preferences';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 
 let pendingUserPreferencesUpdate: UpdateUserPreferencesPatch = {};
 let pendingUserPreferencesTimeoutId: number | null = null;
@@ -83,8 +84,20 @@ export function buildAppearancePreferencesUpdate(
     unsavedChangesBehaviour: appearance.unsavedChangesBehaviour,
     calendarZoom: appearance.calendarZoom,
     useVisits: appearance.useVisits,
-    alwaysShowNumpad: appearance.alwaysShowNumpad
+    alwaysShowNumpad: appearance.alwaysShowNumpad,
+    aiAssistantPanelExpanded: appearance.aiAssistantPanelExpanded
   };
+}
+
+export function persistAiAssistantPanelExpanded(isExpanded: boolean): void {
+  useUserPreferencesStore.getState().setAppearance({
+    aiAssistantPanelExpanded: isExpanded
+  });
+  scheduleUserPreferencesUpdate(
+    buildAppearancePreferencesUpdate(
+      useUserPreferencesStore.getState().appearance
+    )
+  );
 }
 
 export function buildCalendarPreferencesUpdate(

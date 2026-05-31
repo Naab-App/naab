@@ -922,10 +922,15 @@ export function getToothTreatmentPriceDelta(
 export function applyOptimisticBatchSyncVisits(
   queryClient: QueryClient,
   visits: VisitResponse[],
-  operations: Pick<BatchSyncOperations, 'deleteVisitIds'>
+  operations: Pick<BatchSyncOperations, 'createVisits' | 'deleteVisitIds'>
 ): OptimisticVisitUpdateSnapshot {
   const snapshots = takeCrossEntityBillingCacheSnapshots(queryClient);
   const deletedIds = new Set(operations.deleteVisitIds ?? []);
+  const pendingCreateTempIds = new Set(
+    (operations.createVisits ?? [])
+      .map((visit) => visit.clientTempId)
+      .filter((id): id is string => !!id)
+  );
 
   for (const visitId of deletedIds) {
     applyOptimisticVisitDeleteBilling(queryClient, visitId);
@@ -933,7 +938,9 @@ export function applyOptimisticBatchSyncVisits(
     removeDashboardTodayVisitFromCache(queryClient, visitId);
   }
 
-  const activeVisits = visits.filter((visit) => !deletedIds.has(visit.id));
+  const activeVisits = visits.filter(
+    (visit) => !deletedIds.has(visit.id) && !pendingCreateTempIds.has(visit.id)
+  );
 
   for (const visit of activeVisits) {
     syncVisitResponseToCache(queryClient, visit);

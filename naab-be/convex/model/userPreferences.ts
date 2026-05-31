@@ -109,6 +109,7 @@ export const USER_PREFERENCE_DEFAULTS = {
     calendarZoom: 1,
     useVisits: true,
     alwaysShowNumpad: false,
+    aiAssistantPanelExpanded: false,
   },
   calendar: {
     view: "month",

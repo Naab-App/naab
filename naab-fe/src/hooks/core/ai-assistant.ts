@@ -5,10 +5,13 @@ import {
   useEffect,
   useRef
 } from 'react';
+import { IS_AI_ASSISTANT_ENABLED } from '@/constants/core/ai-assistant';
+import { persistAiAssistantPanelExpanded } from '@/lib/convex/user-preferences-sync';
 import { useRouterState } from '@tanstack/react-router';
 import { useDirection } from '@/hooks/common/direction';
 import { useIsTablePage } from '@/hooks/core/page-mounted';
 import { useAiAssistantStore } from '@/stores/ai-assistant';
+import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { isAppRouteMatch } from '@/utils/core/route-match';
 
 export function useAiAssistant() {
@@ -26,7 +29,11 @@ export function useAiAssistant() {
 
   const toggle = useAiAssistantStore((state) => state.toggle);
 
-  const toggleExpanded = useAiAssistantStore((state) => state.toggleExpanded);
+  const setExpanded = useAiAssistantStore((state) => state.setExpanded);
+
+  const aiAssistantPanelExpanded = useUserPreferencesStore(
+    (state) => state.appearance.aiAssistantPanelExpanded
+  );
 
   const setDraftMessage = useAiAssistantStore((state) => state.setDraftMessage);
 
@@ -43,7 +50,7 @@ export function useAiAssistant() {
       state.matches.some((match) => isAppRouteMatch(match.routeId))
   });
 
-  const isVisible = isAppRoute;
+  const isVisible = isAppRoute && IS_AI_ASSISTANT_ENABLED;
 
   const canSend = draftMessage.trim().length > 0;
 
@@ -52,6 +59,12 @@ export function useAiAssistant() {
   const handleFabClick = useCallback(() => {
     toggle();
   }, [toggle]);
+
+  const handleToggleExpanded = useCallback(() => {
+    const nextExpanded = !useAiAssistantStore.getState().isExpanded;
+    setExpanded(nextExpanded);
+    persistAiAssistantPanelExpanded(nextExpanded);
+  }, [setExpanded]);
 
   const handleClose = useCallback(() => {
     close();
@@ -99,6 +112,14 @@ export function useAiAssistant() {
     close();
   }, [close, isAppRoute]);
 
+  useEffect(() => {
+    if (isOpen) {
+      return;
+    }
+
+    setExpanded(aiAssistantPanelExpanded);
+  }, [aiAssistantPanelExpanded, isOpen, setExpanded]);
+
   return {
     isVisible,
 
@@ -114,7 +135,7 @@ export function useAiAssistant() {
 
     toggle,
 
-    toggleExpanded,
+    toggleExpanded: handleToggleExpanded,
 
     draftMessage,
 

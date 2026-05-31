@@ -134,7 +134,9 @@ export function useAiAssistantPanelInput(
 ) {
   const shouldAutoFocus = resolveAutoFocus(true);
   const canSend =
-    aiAssistant.draftMessage.trim().length > 0 && !aiAssistantChat.isSending;
+    aiAssistant.draftMessage.trim().length > 0 &&
+    !aiAssistantChat.isSending &&
+    !aiAssistantChat.isResponseInProgress;
 
   const syncHeight = useCallback(
     (options?: { scrollToEnd?: boolean }) => {
