@@ -55,6 +55,7 @@ export function AiAssistantPanel(props: AiAssistantPanelProps) {
         >
           <AiAssistantPanelHeader
             aiAssistant={props.aiAssistant}
+            aiAssistantChat={aiAssistantChat}
             expandGesture={aiAssistantPanelExpandGesture}
           />
           <AiAssistantPanelBody aiAssistantChat={aiAssistantChat} />

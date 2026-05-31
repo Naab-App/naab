@@ -18,8 +18,15 @@ interface DragSession {
   pointerId: number;
   startY: number;
   startHeight: number;
-  lastY: number;
+  lastHeight: number;
   lastTimestamp: number;
+  samples: DragSample[];
+  trackedVelocityY: number;
+}
+
+interface DragSample {
+  y: number;
+  timestamp: number;
 }
 
 function isHeaderControlTarget(target: EventTarget | null): boolean {
@@ -41,6 +48,33 @@ function clampPanelHeight(
   return Math.min(expandedHeight, Math.max(collapsedHeight, height));
 }
 
+function computeVelocityFromSamples(samples: DragSample[]): number {
+  const latestSample = samples.at(-1);
+  const oldestSample = samples.at(0);
+  if (!latestSample || !oldestSample || samples.length < 2) {
+    return 0;
+  }
+
+  const deltaTime = Math.max(
+    latestSample.timestamp - oldestSample.timestamp,
+    1
+  );
+
+  return (latestSample.y - oldestSample.y) / deltaTime;
+}
+
+function trackDragSample(session: DragSession, y: number, timestamp: number) {
+  session.samples.push({ y, timestamp });
+
+  const cutoff =
+    timestamp - AI_ASSISTANT_PANEL_EXPAND_GESTURE.velocitySampleWindowMs;
+  while (session.samples.length > 2 && session.samples[1].timestamp < cutoff) {
+    session.samples.shift();
+  }
+
+  session.trackedVelocityY = computeVelocityFromSamples(session.samples);
+}
+
 export function useAiAssistantPanelExpandGesture(
   aiAssistant: AiAssistantResult
 ) {
@@ -50,7 +84,6 @@ export function useAiAssistantPanelExpandGesture(
   const [isDragging, setIsDragging] = useState(false);
   const dragSessionRef = useRef<DragSession | null>(null);
   const didDragRef = useRef(false);
-  const suppressClickRef = useRef(false);
 
   const collapsedHeight = computeAiAssistantPanelHeight(false);
   const expandedHeight = computeAiAssistantPanelHeight(true);
@@ -97,11 +130,12 @@ export function useAiAssistantPanelExpandGesture(
         pointerId: event.pointerId,
         startY: event.clientY,
         startHeight: effectiveHeight,
-        lastY: event.clientY,
-        lastTimestamp: event.timeStamp
+        lastHeight: effectiveHeight,
+        lastTimestamp: event.timeStamp,
+        samples: [{ y: event.clientY, timestamp: event.timeStamp }],
+        trackedVelocityY: 0
       };
       didDragRef.current = false;
-      suppressClickRef.current = false;
 
       if (!event.currentTarget.hasPointerCapture(event.pointerId)) {
         event.currentTarget.setPointerCapture(event.pointerId);
@@ -126,20 +160,20 @@ export function useAiAssistantPanelExpandGesture(
 
       if (!didDragRef.current) {
         didDragRef.current = true;
-        suppressClickRef.current = true;
         setIsDragging(true);
       }
 
-      session.lastY = event.clientY;
+      trackDragSample(session, event.clientY, event.timeStamp);
       session.lastTimestamp = event.timeStamp;
 
-      setDragHeight(
-        clampPanelHeight(
-          session.startHeight - deltaY,
-          collapsedHeight,
-          expandedHeight
-        )
+      const nextHeight = clampPanelHeight(
+        session.startHeight - deltaY,
+        collapsedHeight,
+        expandedHeight
       );
+      session.lastHeight = nextHeight;
+
+      setDragHeight(nextHeight);
     },
     [collapsedHeight, expandedHeight]
   );
@@ -155,15 +189,12 @@ export function useAiAssistantPanelExpandGesture(
         event.currentTarget.releasePointerCapture(event.pointerId);
       }
 
-      const deltaTime = Math.max(event.timeStamp - session.lastTimestamp, 1);
-      const velocityY = (event.clientY - session.lastY) / deltaTime;
-      const releaseHeight =
-        dragHeight ??
-        clampPanelHeight(
-          session.startHeight - (event.clientY - session.startY),
-          collapsedHeight,
-          expandedHeight
-        );
+      const velocityY =
+        event.timeStamp - session.lastTimestamp <=
+        AI_ASSISTANT_PANEL_EXPAND_GESTURE.velocitySampleWindowMs
+          ? session.trackedVelocityY
+          : 0;
+      const releaseHeight = session.lastHeight;
 
       if (didDragRef.current) {
         const nextExpanded = resolveExpandedFromGesture(
@@ -179,13 +210,7 @@ export function useAiAssistantPanelExpandGesture(
       setIsDragging(false);
       forceHeightRefresh();
     },
-    [
-      collapsedHeight,
-      dragHeight,
-      expandedHeight,
-      resolveExpandedFromGesture,
-      setExpanded
-    ]
+    [resolveExpandedFromGesture, setExpanded]
   );
 
   const handleHeaderPointerUp = useCallback(
@@ -202,24 +227,13 @@ export function useAiAssistantPanelExpandGesture(
     [finishDrag]
   );
 
-  const consumeHeaderClickSuppression = useCallback(() => {
-    if (!suppressClickRef.current) {
-      return false;
-    }
-
-    suppressClickRef.current = false;
-
-    return true;
-  }, []);
-
   return {
     effectiveHeight,
     isDragging,
     handleHeaderPointerDown,
     handleHeaderPointerMove,
     handleHeaderPointerUp,
-    handleHeaderPointerCancel,
-    consumeHeaderClickSuppression
+    handleHeaderPointerCancel
   };
 }
 

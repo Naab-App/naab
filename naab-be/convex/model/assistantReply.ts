@@ -4,6 +4,7 @@ import type { ActionCtx } from "../_generated/server";
 import {
   ASSISTANT_ACTION_SUMMARY_INSTRUCTIONS,
   getAssistantAgent,
+  prepareAssistantContextStep,
   type AssistantCustomCtx,
 } from "./assistant";
 import {
@@ -72,6 +73,7 @@ async function tryGenerateAssistantText(
       system,
       tools: {},
       stopWhen: stepCountIs(1),
+      prepareStep: async (step) => prepareAssistantContextStep(step),
     },
   );
 

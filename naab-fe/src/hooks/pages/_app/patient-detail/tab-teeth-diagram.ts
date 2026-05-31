@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useMemo } from 'react';
 import type { StockItemListItem } from '@/lib/convex/data/stock';
-import type { DragEndEvent, DragStartEvent } from '@dnd-kit/core';
+import type {
+  DragEndEvent,
+  DragOverEvent,
+  DragStartEvent
+} from '@dnd-kit/core';
 import {
   PointerSensor,
   TouchSensor,
@@ -113,6 +117,41 @@ export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
     [treatmentDragStore]
   );
 
+  const handleDragOver = useCallback(
+    (event: DragOverEvent) => {
+      const activeTreatment = treatmentDragStore.getSnapshot().activeTreatment;
+      if (!activeTreatment) {
+        treatmentDragStore.clearPreview();
+
+        return;
+      }
+
+      const overToothNumber = event.over?.data.current?.toothNumber as
+        | number
+        | undefined;
+
+      if (
+        !overToothNumber ||
+        !canPlaceTreatmentAtAnchor(overToothNumber, activeTreatment)
+      ) {
+        treatmentDragStore.clearPreview();
+
+        return;
+      }
+
+      const affectedToothNumbers = diagram.getPlacementToothNumbers(
+        activeTreatment,
+        overToothNumber
+      );
+
+      treatmentDragStore.setPreview(
+        activeTreatment.color,
+        new Set(affectedToothNumbers)
+      );
+    },
+    [canPlaceTreatmentAtAnchor, diagram, treatmentDragStore]
+  );
+
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
       treatmentDragStore.clearActiveTreatment();
@@ -202,6 +241,7 @@ export function useTabTeethDiagram(props: TabTeethDiagramPropsHook) {
     getIsTreatmentDropDisabled,
     stockItemsMap,
     handleDragStart,
+    handleDragOver,
     handleDragEnd,
     handleDragCancel,
     handleSelectStockItem,

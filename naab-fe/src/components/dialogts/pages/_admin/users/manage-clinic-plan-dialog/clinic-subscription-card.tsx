@@ -7,6 +7,7 @@ import {
 } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
 import { TruncateText } from '@/components/common/truncate-text';
+import { ClinicAiCreditCard } from '@/components/dialogts/pages/_admin/users/manage-clinic-plan-dialog/clinic-ai-credit-card';
 import { SubscriptionPlanPicker } from '@/components/dialogts/pages/_admin/users/manage-clinic-plan-dialog/subscription-plan-picker';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -76,6 +77,7 @@ interface ClinicSubscriptionCardProps {
   onToggleAccess: () => void;
   onExtendTrialDaysChange: (value: string) => void;
   onExtendTrial: () => void;
+  showAiCredits: boolean;
 }
 
 export function ClinicSubscriptionCard(props: ClinicSubscriptionCardProps) {
@@ -201,6 +203,10 @@ export function ClinicSubscriptionCard(props: ClinicSubscriptionCardProps) {
           </div>
         </div>
       )}
+      <ClinicAiCreditCard
+        clinicId={props.clinic.id}
+        enabled={props.showAiCredits}
+      />
     </div>
   );
 }

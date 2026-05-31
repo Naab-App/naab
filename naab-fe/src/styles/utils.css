@@ -246,6 +246,137 @@ col.data-table-selection-col {
   max-width: 30px !important;
 }
 
+.ai-assistant-credits-ring {
+  anchor-name: --ai-assistant-credits-ring;
+}
+
+.ai-assistant-credits-ring-label {
+  position: fixed;
+  z-index: 60;
+  position-anchor: --ai-assistant-credits-ring;
+  top: auto;
+  right: auto;
+  bottom: anchor(top);
+  left: anchor(center);
+  transform: translateX(-50%);
+  margin-bottom: 2px;
+  width: max-content;
+  max-width: min(16rem, calc(100vw - 2rem));
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-md, 6px);
+  border: 1px solid var(--border-default);
+  background-color: var(--color-popover);
+  color: var(--color-popover-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  white-space: nowrap;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 4px 6px -1px rgb(0 0 0 / 0.05);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 150ms ease-out,
+    visibility 150ms ease-out;
+}
+
+@supports not (anchor-name: --ai-assistant-credits-ring) {
+  .ai-assistant-credits-ring {
+    position: relative;
+  }
+
+  .ai-assistant-credits-ring-label {
+    position: absolute;
+    top: auto;
+    right: auto;
+    bottom: calc(100% + 2px);
+    left: 50%;
+    transform: translateX(-50%);
+    margin-bottom: 0;
+  }
+}
+
+@media (hover: hover) {
+  .ai-assistant-credits-ring:hover .ai-assistant-credits-ring-label {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
+[data-tooltip]:not([data-tooltip='']) {
+  anchor-name: --css-tooltip-anchor;
+}
+
+[data-tooltip]:not([data-tooltip=''])::after {
+  content: attr(data-tooltip);
+  position: fixed;
+  z-index: 50;
+  position-anchor: --css-tooltip-anchor;
+  top: auto;
+  right: auto;
+  bottom: anchor(top);
+  left: anchor(center);
+  transform: translateX(-50%);
+  margin-bottom: var(--css-tooltip-offset, 2px);
+  width: max-content;
+  max-width: min(16rem, calc(100vw - 2rem));
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-md, 6px);
+  border: 1px solid var(--border-default);
+  background-color: var(--color-popover);
+  color: var(--color-popover-foreground);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-wrap: balance;
+  white-space: normal;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.04),
+    0 4px 6px -1px rgb(0 0 0 / 0.05);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 150ms ease-out,
+    visibility 150ms ease-out;
+}
+
+[data-tooltip][data-tooltip-placement='bottom']:not([data-tooltip=''])::after {
+  top: anchor(bottom);
+  bottom: auto;
+  margin-top: var(--css-tooltip-offset, 2px);
+  margin-bottom: 0;
+}
+
+@supports not (anchor-name: --css-tooltip-anchor) {
+  [data-tooltip]:not([data-tooltip='']) {
+    position: relative;
+  }
+
+  [data-tooltip]:not([data-tooltip=''])::after {
+    position: absolute;
+    top: auto;
+    right: auto;
+    bottom: calc(100% + var(--css-tooltip-offset, 2px));
+    left: 50%;
+    transform: translateX(-50%);
+    margin-bottom: 0;
+  }
+
+  [data-tooltip][data-tooltip-placement='bottom']:not([data-tooltip=''])::after {
+    top: calc(100% + var(--css-tooltip-offset, 2px));
+    bottom: auto;
+    margin-top: 0;
+  }
+}
+
+@media (hover: hover) {
+  [data-tooltip]:not([data-tooltip='']):hover::after {
+    opacity: 1;
+    visibility: visible;
+  }
+}
+
 th.data-table-selection-cell,
 td.data-table-selection-cell {
   width: 30px !important;

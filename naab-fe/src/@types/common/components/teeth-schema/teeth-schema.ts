@@ -7,3 +7,8 @@ export interface ToothConfig {
   labelX: number;
   labelY: number;
 }
+
+export interface ToothColorPreviewSource {
+  subscribe: (listener: () => void) => () => void;
+  getToothPreviewColor: (toothNumber: number) => string | null;
+}

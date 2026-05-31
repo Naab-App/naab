@@ -204,11 +204,6 @@ export function TreatmentDialog(props: TreatmentDialogProps) {
                     disabled={dialog.isSubmitting}
                   />
                 </FormControl>
-                {dialog.isEditMode ? (
-                  <p className="text-xs text-text-tertiary">
-                    {t('treatments.addTreatmentDialog.scopeEditHint')}
-                  </p>
-                ) : null}
                 <FormMessage />
               </FormItem>
             )}

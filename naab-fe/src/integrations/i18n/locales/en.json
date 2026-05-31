@@ -903,6 +903,40 @@
       "saved_one": "Plan updated successfully",
       "saved_other": "{{count}} plans updated successfully"
     },
+    "aiCredits": {
+      "title": "AI credits",
+      "description": "Manual allowance and current usage for this clinic.",
+      "remaining": "Remaining",
+      "spent": "Spent",
+      "reserved": "Reserved",
+      "allowance": "Allowance",
+      "planAllowance": "Plan allowance: {{amount}}",
+      "periodEnds": "Ends {{date}}",
+      "overrideTitle": "Manual allowance override",
+      "overridePlaceholder": "USD allowance",
+      "saveOverride": "Save",
+      "clearOverride": "Clear",
+      "overrideSaved": "AI credit allowance updated",
+      "overrideCleared": "AI credit allowance reset to plan",
+      "usageHistory": "Recent usage",
+      "noUsage": "No AI usage recorded yet.",
+      "unknownUser": "Unknown user",
+      "noStatus": "No status",
+      "exhausted": "Exhausted",
+      "features": {
+        "assistant_chat": "Assistant chat"
+      },
+      "ledgerTypes": {
+        "reserve": "Reserved",
+        "usage": "Usage",
+        "release": "Released"
+      },
+      "ledgerStatuses": {
+        "reserved": "Reserved",
+        "settled": "Settled",
+        "released": "Released"
+      }
+    },
     "impersonateDialog": {
       "title": "Log in as user",
       "description": "Choose which clinic to open as {{name}}.",
@@ -1284,6 +1318,7 @@
       "FILE_TOO_LARGE": "The file is too large. Please select a smaller file.",
       "INVALID_FILE_TYPE": "Invalid file type. Please select a supported file format.",
       "INVALID_PAYMENT_AMOUNT": "Enter a valid payment amount.",
+      "AI_CREDITS_EXHAUSTED": "This clinic has used its AI credits for the current period. Add a manual allowance or upgrade the plan to keep using the assistant.",
       "CONFIRM_EMAIL_MISMATCH": "The email you entered doesn't match your account.",
       "OTP_INVALID": "Invalid verification code. Please try again.",
       "OTP_EXPIRED": "Verification code has expired. Please request a new one."
@@ -2716,21 +2751,32 @@
     "input": {
       "placeholder": "Ask anything..."
     },
+    "credits": {
+      "remaining": "{{amount}} remaining this period",
+      "remainingPercent": "{{percent}} remaining",
+      "subscriptionInactive": "AI assistant unavailable until subscription access is restored"
+    },
     "actions": {
       "send": "Send",
       "startNewChat": "Start new chat",
+      "voiceInput": "Voice input",
+      "voiceInputComingSoon": "Voice input is coming soon.",
       "minimize": "Minimize",
       "expand": "Expand",
       "collapse": "Collapse"
     },
     "thinking": "Thinking",
+    "thinkingDetails": {
+      "show": "Show thinking",
+      "hide": "Hide thinking"
+    },
     "messages": {
-      "loading": "Loading messages...",
       "loadMore": "Load earlier messages",
       "errorRetry": "Couldn't send. Tap to retry."
     },
     "threads": {
       "empty": "No previous chats",
+      "untitled": "Untitled chat",
       "pickerLabel": "View previous chats"
     }
   },
@@ -2888,7 +2934,6 @@
       "colorPickerLabel": "Pick treatment color",
       "scopeLabel": "Default placement",
       "scopeHint": "Default scope when adding this treatment on the teeth diagram.",
-      "scopeEditHint": "Existing visit placements keep their original scope. Only new placements use this default.",
       "statusLabel": "Status",
       "validation": {
         "nameRequired": "Treatment name is required",

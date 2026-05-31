@@ -52,6 +52,7 @@ import { useUserPreferencesStore } from '@/stores/user-preferences';
 import { createClientId } from '@/utils/common/client-id';
 import { formatCurrency, parseNumeric } from '@/utils/common/currency';
 import {
+  getTargetToothNumbers,
   getToothSetKey,
   normalizeToothNumbers,
   normalizeTreatmentScope,
@@ -720,6 +721,27 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
       pendingChanges.addTreatments,
       resolveTargetVisitForPlacement
     ]
+  );
+
+  const getPlacementToothNumbers = useCallback(
+    (
+      treatment: Pick<TreatmentCatalogItem, 'scope'>,
+      anchorToothNumber: number
+    ): number[] => {
+      const { targetVisit } = resolveTargetVisitForPlacement();
+      const dentition = targetVisit
+        ? getVisitDentition(targetVisit)
+        : patientDefaultDentition;
+      const scope = normalizeTreatmentScope(treatment.scope);
+      const target = resolvePlacementTarget(
+        scope,
+        anchorToothNumber,
+        dentition
+      );
+
+      return getTargetToothNumbers(target);
+    },
+    [patientDefaultDentition, resolveTargetVisitForPlacement]
   );
 
   const handleAddTreatmentPlacement = useCallback(
@@ -1694,6 +1716,7 @@ export function useTeethDiagram(patientDetail: PatientDetailHook) {
     addTreatmentToTooth: handleAddTreatmentToTooth,
     addTreatmentPlacement: handleAddTreatmentPlacement,
     canPlaceTreatmentAtTooth,
+    getPlacementToothNumbers,
     removeToothTreatment: handleRemoveToothTreatment,
     updateToothTreatmentPrice: handleUpdateToothTreatmentPrice,
 

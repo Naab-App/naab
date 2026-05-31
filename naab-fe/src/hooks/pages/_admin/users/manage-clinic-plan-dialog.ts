@@ -239,6 +239,7 @@ export function useManageClinicPlanDialog(
   };
 
   return {
+    isOpen: props.isOpen,
     userName: props.user.name,
     search,
     onSearchChange: setSearch,

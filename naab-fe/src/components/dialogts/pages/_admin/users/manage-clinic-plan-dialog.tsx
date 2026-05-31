@@ -133,6 +133,7 @@ function ManageClinicPlanDialogContent(
               onToggleAccess={() => dialog.onToggleClinicAccess(clinic)}
               onExtendTrialDaysChange={dialog.onExtendTrialDaysChange}
               onExtendTrial={dialog.onExtendTrial}
+              showAiCredits={props.managePlanDialog.isOpen}
             />
           );
         })}

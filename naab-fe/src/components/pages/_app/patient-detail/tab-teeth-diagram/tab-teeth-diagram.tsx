@@ -48,6 +48,7 @@ export function TabTeethDiagram(props: TabTeethDiagramProps) {
           sensors={tabTeethDiagram.sensors}
           collisionDetection={pointerWithin}
           onDragStart={tabTeethDiagram.handleDragStart}
+          onDragOver={tabTeethDiagram.handleDragOver}
           onDragEnd={tabTeethDiagram.handleDragEnd}
           onDragCancel={tabTeethDiagram.handleDragCancel}
         >

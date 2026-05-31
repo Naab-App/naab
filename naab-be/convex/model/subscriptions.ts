@@ -16,6 +16,10 @@ import {
   toMsFromDays,
 } from "../lib/subscriptions";
 import { notifyClinicOwnerPlanChanged } from "./notifications";
+import {
+  closeActiveAiCreditPeriods,
+  syncAiCreditPeriodForSubscription,
+} from "./clinicAiCredits";
 
 type SubscriptionWriterCtx = Pick<MutationCtx, "db" | "scheduler">;
 
@@ -199,6 +203,11 @@ export async function persistClinicSubscription(
       });
     }
   }
+
+  await syncAiCreditPeriodForSubscription(ctx, {
+    subscriptionId,
+    timestamp: now,
+  });
 
   return subscriptionId;
 }
@@ -592,6 +601,7 @@ export async function endClinicSubscriptionAccess(
     lastTransitionAt: now,
     deactivatedAt: now,
   });
+  await closeActiveAiCreditPeriods(ctx, clinicId, now);
 
   return current._id;
 }
@@ -647,6 +657,9 @@ export async function removeClinicSubscription(
     lastTransitionAt: now,
     deactivatedAt: trialStillActive ? undefined : now,
   });
+  if (!trialStillActive) {
+    await closeActiveAiCreditPeriods(ctx, clinicId, now);
+  }
 
   return current._id;
 }

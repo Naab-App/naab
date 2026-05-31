@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import { memo, useCallback, useRef } from 'react';
+import { memo, useCallback, useMemo, useRef } from 'react';
+import type { ToothColorPreviewSource } from '@/components/common/teeth-schema/teeth-schema';
 import { TeethSchema } from '@/components/common/teeth-schema/teeth-schema';
 import { DroppableToothWrapper } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/droppable-tooth-wrapper';
 import { MobileToothTreatmentsContent } from '@/components/pages/_app/patient-detail/tab-teeth-diagram/mobile-tooth-treatments-content';
@@ -37,6 +38,25 @@ function CenterPanelComponent(props: CenterPanelProps) {
   } = centerPanel;
 
   diagramRef.current = diagram;
+
+  const treatmentDragStore = props.treatmentDragStore;
+  const toothPreview = useMemo<ToothColorPreviewSource>(
+    () => ({
+      subscribe: treatmentDragStore.subscribe,
+      getToothPreviewColor: (toothNumber) => {
+        const snapshot = treatmentDragStore.getSnapshot();
+        if (
+          !snapshot.previewColor ||
+          !snapshot.previewToothNumbers.has(toothNumber)
+        ) {
+          return null;
+        }
+
+        return snapshot.previewColor;
+      }
+    }),
+    [treatmentDragStore]
+  );
 
   const renderToothWrapper = useCallback(
     (toothNumber: number, toothElement: ReactNode) => {
@@ -112,6 +132,7 @@ function CenterPanelComponent(props: CenterPanelProps) {
         treatmentCatalogMap={treatmentCatalogMap}
         dentition={diagram.activeDentition}
         getToothHasHoverEffect={toothHasTreatments}
+        toothPreview={toothPreview}
         renderToothWrapper={renderToothWrapper}
         showNumbers={props.showNumbers ?? true}
       />

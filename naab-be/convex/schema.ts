@@ -910,4 +910,69 @@ export default defineSchema({
   })
     .index("by_thread", ["threadId"])
     .index("by_user_clinic_updated", ["userId", "clinicId", "updatedAt"]),
+  clinicAiCreditPeriods: defineTable({
+    clinicId: v.id("clinics"),
+    subscriptionId: v.optional(v.id("clinicSubscriptions")),
+    subscriptionVersion: v.optional(v.number()),
+    plan: subscriptionPlanValidator,
+    status: v.union(v.literal("active"), v.literal("closed")),
+    periodStartedAt: v.number(),
+    periodEndsAt: v.number(),
+    allowanceUsdMicros: v.number(),
+    overrideAllowanceUsdMicros: v.optional(v.number()),
+    spentUsdMicros: v.number(),
+    reservedUsdMicros: v.number(),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+    closedAt: v.optional(v.number()),
+  })
+    .index("by_clinic_status", ["clinicId", "status"])
+    .index("by_clinic_period", ["clinicId", "periodStartedAt"])
+    .index("by_subscription_version", [
+      "subscriptionId",
+      "subscriptionVersion",
+    ]),
+  clinicAiUsageLedger: defineTable({
+    clinicId: v.id("clinics"),
+    periodId: v.id("clinicAiCreditPeriods"),
+    reservationLedgerId: v.optional(v.id("clinicAiUsageLedger")),
+    userId: v.optional(v.id("users")),
+    threadId: v.optional(v.string()),
+    feature: v.string(),
+    type: v.union(
+      v.literal("reserve"),
+      v.literal("usage"),
+      v.literal("release"),
+    ),
+    status: v.optional(
+      v.union(
+        v.literal("reserved"),
+        v.literal("settled"),
+        v.literal("released"),
+      ),
+    ),
+    idempotencyKey: v.optional(v.string()),
+    reservedUsdMicros: v.optional(v.number()),
+    actualUsdMicros: v.optional(v.number()),
+    releasedUsdMicros: v.optional(v.number()),
+    usage: v.optional(v.any()),
+    providerMetadata: v.optional(v.any()),
+    pricingSource: v.optional(
+      v.union(
+        v.literal("openrouter_usage"),
+        v.literal("token_estimate"),
+        v.literal("none"),
+      ),
+    ),
+    model: v.optional(v.string()),
+    provider: v.optional(v.string()),
+    reason: v.optional(v.string()),
+    startedAt: v.number(),
+    completedAt: v.optional(v.number()),
+    createdAt: v.number(),
+    updatedAt: v.number(),
+  })
+    .index("by_period", ["periodId"])
+    .index("by_clinic_created", ["clinicId", "startedAt"])
+    .index("by_idempotency", ["idempotencyKey"]),
 });

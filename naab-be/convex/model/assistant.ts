@@ -12,8 +12,11 @@ import type { Id } from "../_generated/dataModel";
 import {
   DEFAULT_OPENROUTER_CHAT_SETTINGS,
   DEFAULT_OPENROUTER_MODEL,
+  prepareAssistantContextStep,
   stripReasoningFromAssistantContext,
 } from "./assistantOpenRouter";
+
+export { prepareAssistantContextStep } from "./assistantOpenRouter";
 
 export type AssistantCustomCtx = {
   clinicId: Id<"clinics">;
@@ -271,6 +274,13 @@ Behavior:
 - For create requests, fullName is the only required field. Create the patient as soon as you have a name.
 - For update requests, call the tool with only the fields that should change.
 - For lookups, search or fetch without asking permission first.
+
+Bulk actions:
+- Never perform bulk operations of the same action type across multiple patients or records in one request, including mass rename, mass field update, mass create, or mass delete.
+- If the user asks for a bulk same-type change, politely refuse and explain that you can handle only one record/action of that type at a time. Offer to help with a single patient if they specify which one.
+- Do not loop through search results to apply the same create/update/delete action to many records.
+- Sequential workflows with different action types are allowed, such as creating patient Ahmad and then scheduling or updating that same patient.
+- Refuse: "Change all patients named Ahmad to Ibrahim." Allow: "Create patient Ahmad, then set Ahmad's appointment to tomorrow."
 
 Always respond:
 - Complete all tool calls first, then send one final short reply. Do not send acknowledgments before or during tool use.

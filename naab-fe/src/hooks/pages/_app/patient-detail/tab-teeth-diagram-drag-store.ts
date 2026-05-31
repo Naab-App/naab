@@ -3,20 +3,50 @@ import type { DraggableTreatment } from '@/@types/pages/_app/patient-detail/tab-
 
 type TreatmentDragStoreListener = () => void;
 
+const EMPTY_PREVIEW_TOOTH_NUMBERS: ReadonlySet<number> = new Set();
+
 interface TreatmentDragStoreSnapshot {
   activeTreatment: DraggableTreatment | null;
+  previewColor: string | null;
+  previewToothNumbers: ReadonlySet<number>;
 }
 
 export interface TreatmentDragStore {
   getSnapshot: () => TreatmentDragStoreSnapshot;
   subscribe: (listener: TreatmentDragStoreListener) => () => void;
   setActiveTreatment: (treatment: DraggableTreatment) => void;
+  setPreview: (
+    previewColor: string | null,
+    previewToothNumbers: ReadonlySet<number>
+  ) => void;
+  clearPreview: () => void;
   clearActiveTreatment: () => void;
+}
+
+function arePreviewToothNumbersEqual(
+  left: ReadonlySet<number>,
+  right: ReadonlySet<number>
+): boolean {
+  if (left === right) {
+    return true;
+  }
+  if (left.size !== right.size) {
+    return false;
+  }
+  for (const toothNumber of left) {
+    if (!right.has(toothNumber)) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 export function createTreatmentDragStore(): TreatmentDragStore {
   let snapshot: TreatmentDragStoreSnapshot = {
-    activeTreatment: null
+    activeTreatment: null,
+    previewColor: null,
+    previewToothNumbers: EMPTY_PREVIEW_TOOTH_NUMBERS
   };
   const listeners = new Set<TreatmentDragStoreListener>();
 
@@ -27,6 +57,20 @@ export function createTreatmentDragStore(): TreatmentDragStore {
   const updateSnapshot = (next: Partial<TreatmentDragStoreSnapshot>) => {
     snapshot = { ...snapshot, ...next };
     notify();
+  };
+
+  const clearPreview = () => {
+    if (
+      snapshot.previewColor === null &&
+      snapshot.previewToothNumbers.size === 0
+    ) {
+      return;
+    }
+
+    updateSnapshot({
+      previewColor: null,
+      previewToothNumbers: EMPTY_PREVIEW_TOOTH_NUMBERS
+    });
   };
 
   return {
@@ -47,13 +91,41 @@ export function createTreatmentDragStore(): TreatmentDragStore {
         activeTreatment: treatment
       });
     },
-    clearActiveTreatment: () => {
-      if (snapshot.activeTreatment === null) {
+    setPreview: (previewColor, previewToothNumbers) => {
+      const nextToothNumbers = previewColor
+        ? previewToothNumbers
+        : EMPTY_PREVIEW_TOOTH_NUMBERS;
+      const nextColor = previewColor ?? null;
+
+      if (
+        snapshot.previewColor === nextColor &&
+        arePreviewToothNumbersEqual(
+          snapshot.previewToothNumbers,
+          nextToothNumbers
+        )
+      ) {
         return;
       }
 
       updateSnapshot({
-        activeTreatment: null
+        previewColor: nextColor,
+        previewToothNumbers: nextToothNumbers
+      });
+    },
+    clearPreview,
+    clearActiveTreatment: () => {
+      if (
+        snapshot.activeTreatment === null &&
+        snapshot.previewColor === null &&
+        snapshot.previewToothNumbers.size === 0
+      ) {
+        return;
+      }
+
+      updateSnapshot({
+        activeTreatment: null,
+        previewColor: null,
+        previewToothNumbers: EMPTY_PREVIEW_TOOTH_NUMBERS
       });
     }
   };

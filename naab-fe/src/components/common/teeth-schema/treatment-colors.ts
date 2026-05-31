@@ -60,7 +60,7 @@ function blend(hexA: string, hexB: string, ratio: number): string {
   return rgbToHex(r, g, b);
 }
 
-function createTreatmentToothPalette(color: string): ToothColorPalette {
+export function createTreatmentToothPalette(color: string): ToothColorPalette {
   const accent = normalizeHex(color);
 
   return {

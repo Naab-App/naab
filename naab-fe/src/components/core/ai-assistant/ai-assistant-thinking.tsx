@@ -1,1 +1,8 @@
-import { useTranslation } from 'react-i18next';import { Loader } from '@/components/ui/loader';import { TextShimmer } from '@/components/ui/text-shimmer';export function AiAssistantThinking() {  const { t } = useTranslation();  return (    <div className="flex w-full justify-start">      <div        dir="auto"        className="flex max-w-[85%] items-center gap-2 px-1 py-1 text-start"      >        <Loader variant="pulse-dot" size="sm" />        <TextShimmer className="text-sm text-text-secondary">          {t('aiAssistant.thinking')}        </TextShimmer>      </div>    </div>  );}
+import { AiAssistantThinkingRow } from '@/components/core/ai-assistant/ai-assistant-thinking-row';
+import { useAiAssistantPendingThinking } from '@/hooks/core/ai-assistant-thinking-row';
+
+export function AiAssistantThinking() {
+  const pendingThinking = useAiAssistantPendingThinking();
+
+  return <AiAssistantThinkingRow thinkingRow={pendingThinking} />;
+}

@@ -37,7 +37,12 @@ export function renderToothSvgSpec(
     >
       <g>
         {spec.paths.map(([d, fill], index) => (
-          <path key={index} d={d} style={{ fill: colors[fill] }} />
+          <path
+            key={index}
+            d={d}
+            className="transition-colors duration-200"
+            style={{ fill: colors[fill] }}
+          />
         ))}
       </g>
     </svg>

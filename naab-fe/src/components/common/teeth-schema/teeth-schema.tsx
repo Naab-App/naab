@@ -1,9 +1,16 @@
 import type { CSSProperties, ReactNode } from 'react';
-import { memo } from 'react';
-import type { ToothConfig } from '@/@types/common/components/teeth-schema/teeth-schema';
+import { memo, useSyncExternalStore } from 'react';
+import type {
+  ToothColorPreviewSource,
+  ToothConfig
+} from '@/@types/common/components/teeth-schema/teeth-schema';
 import type { DentitionMode } from '@naab/shared/clinical';
 import { ToothSchema } from '@/components/common/teeth-schema/tooth-schema';
-import { resolveToothPaletteFromTreatments } from '@/components/common/teeth-schema/treatment-colors';
+import {
+  createTreatmentToothPalette,
+  resolveToothPaletteFromTreatments
+} from '@/components/common/teeth-schema/treatment-colors';
+import type { ToothColorPalette } from '@/components/common/teeth-schema/treatment-colors';
 import type {
   TeethData,
   ToothStatus,
@@ -11,7 +18,10 @@ import type {
 } from '@/components/common/teeth-schema/types';
 import { cn } from '@/utils/common/cn';
 
-export type { ToothConfig } from '@/@types/common/components/teeth-schema/teeth-schema';
+export type {
+  ToothColorPreviewSource,
+  ToothConfig
+} from '@/@types/common/components/teeth-schema/teeth-schema';
 export type { DentitionMode } from '@naab/shared/clinical';
 
 interface TeethSchemaProps {
@@ -28,6 +38,8 @@ interface TeethSchemaProps {
   dentition?: DentitionMode;
 
   getToothHasHoverEffect?: (toothNumber: number) => boolean;
+
+  toothPreview?: ToothColorPreviewSource;
 
   renderToothWrapper?: (
     toothNumber: number,
@@ -455,27 +467,114 @@ function getLabelStyle(config: ToothConfig): CSSProperties {
   };
 }
 
+const NOOP_TOOTH_PREVIEW_SOURCE: ToothColorPreviewSource = {
+  subscribe: () => () => undefined,
+  getToothPreviewColor: () => null
+};
+
 interface ToothNumberLabelProps {
   config: ToothConfig;
   isSelected: boolean;
   hasHoverEffect: boolean;
+  previewColor: string | null;
 }
 
 function ToothNumberLabel(props: ToothNumberLabelProps) {
+  const labelStyle = props.previewColor
+    ? { ...getLabelStyle(props.config), color: props.previewColor }
+    : getLabelStyle(props.config);
+
   return (
     <span
       data-tooth-number-label
       className={cn(
         'pointer-events-none absolute whitespace-nowrap text-xs font-medium leading-none transition-colors duration-200',
         props.isSelected ? 'text-primary' : 'text-text-tooth',
-        props.hasHoverEffect && !props.isSelected && 'group-hover:text-primary'
+        !props.previewColor &&
+          props.hasHoverEffect &&
+          !props.isSelected &&
+          'group-hover:text-primary'
       )}
-      style={getLabelStyle(props.config)}
+      style={labelStyle}
     >
       {props.config.tooth}
     </span>
   );
 }
+
+interface TeethSchemaToothProps {
+  config: ToothConfig;
+  status: ToothStatus;
+  treatmentColors?: ToothColorPalette;
+  isSelected: boolean;
+  hasHoverEffect: boolean;
+  showNumbers: boolean;
+  previewSource: ToothColorPreviewSource;
+  onToothSelect?: (toothNumber: number) => void;
+  renderToothWrapper?: (
+    toothNumber: number,
+    toothElement: ReactNode,
+    config: ToothConfig
+  ) => ReactNode;
+}
+
+function TeethSchemaToothComponent(props: TeethSchemaToothProps) {
+  const toothNumber = props.config.tooth;
+  const previewSource = props.previewSource;
+  const getToothPreviewColor = () =>
+    previewSource.getToothPreviewColor(toothNumber);
+  const previewColor = useSyncExternalStore(
+    previewSource.subscribe,
+    getToothPreviewColor,
+    getToothPreviewColor
+  );
+
+  const isEmpty = !props.treatmentColors;
+  const previewPalette =
+    previewColor && isEmpty ? createTreatmentToothPalette(previewColor) : null;
+  const effectiveColors = previewPalette ?? props.treatmentColors;
+  const numberPreviewColor = previewPalette ? previewColor : null;
+
+  const toothElement = (
+    <div
+      className={cn(
+        'relative aspect-square w-full',
+        props.hasHoverEffect && 'group'
+      )}
+    >
+      <ToothSchema
+        config={{
+          tooth: props.config.tooth,
+          renderTooth: props.config.renderTooth,
+          size: '100%'
+        }}
+        status={props.status}
+        customColors={effectiveColors}
+        isSelected={props.isSelected}
+        hasHoverEffect={props.hasHoverEffect}
+        onClick={props.onToothSelect}
+      />
+      {props.showNumbers ? (
+        <ToothNumberLabel
+          config={props.config}
+          isSelected={props.isSelected}
+          hasHoverEffect={props.hasHoverEffect}
+          previewColor={numberPreviewColor}
+        />
+      ) : null}
+    </div>
+  );
+
+  return (
+    <div className="absolute" style={getToothPlacementStyle(props.config)}>
+      {props.renderToothWrapper
+        ? props.renderToothWrapper(toothNumber, toothElement, props.config)
+        : toothElement}
+    </div>
+  );
+}
+
+const TeethSchemaTooth = memo(TeethSchemaToothComponent);
 
 function TeethSchemaComponent(props: TeethSchemaProps) {
   const {
@@ -486,6 +585,7 @@ function TeethSchemaComponent(props: TeethSchemaProps) {
     teethData,
     treatmentCatalogMap,
     getToothHasHoverEffect,
+    toothPreview,
     renderToothWrapper,
     showNumbers: showNumbersProp
   } = props;
@@ -496,6 +596,8 @@ function TeethSchemaComponent(props: TeethSchemaProps) {
   const dentition = props.dentition ?? 'adult';
   const teethConfig =
     dentition === 'child' ? CHILD_TEETH_CONFIG : ADULT_TEETH_CONFIG;
+
+  const previewSource = toothPreview ?? NOOP_TOOTH_PREVIEW_SOURCE;
 
   const getStatus = (toothNumber: number): ToothStatus => {
     if (teethData?.[toothNumber]) {
@@ -533,7 +635,7 @@ function TeethSchemaComponent(props: TeethSchemaProps) {
           {teethConfig.map((config) => {
             const toothNumber = config.tooth;
             const toothData = teethData?.[toothNumber];
-            const customColors = resolveToothPaletteFromTreatments(
+            const treatmentColors = resolveToothPaletteFromTreatments(
               toothData,
               treatmentCatalogMap
             );
@@ -542,57 +644,19 @@ function TeethSchemaComponent(props: TeethSchemaProps) {
               ? getToothHasHoverEffect(toothNumber)
               : true;
 
-            const numberLabel = showNumbers ? (
-              <ToothNumberLabel
+            return (
+              <TeethSchemaTooth
+                key={toothNumber}
                 config={config}
+                status={getStatus(toothNumber)}
+                treatmentColors={treatmentColors}
                 isSelected={isSelected}
                 hasHoverEffect={hasHoverEffect}
+                showNumbers={showNumbers}
+                previewSource={previewSource}
+                onToothSelect={onToothSelect}
+                renderToothWrapper={renderToothWrapper}
               />
-            ) : null;
-
-            const toothElement = (
-              <div
-                className={cn(
-                  'relative aspect-square w-full',
-                  hasHoverEffect && 'group'
-                )}
-              >
-                <ToothSchema
-                  config={{
-                    tooth: config.tooth,
-                    renderTooth: config.renderTooth,
-                    size: '100%'
-                  }}
-                  status={getStatus(toothNumber)}
-                  customColors={customColors}
-                  isSelected={isSelected}
-                  hasHoverEffect={hasHoverEffect}
-                  onClick={onToothSelect}
-                />
-                {numberLabel}
-              </div>
-            );
-
-            if (renderToothWrapper) {
-              return (
-                <div
-                  key={toothNumber}
-                  className="absolute"
-                  style={getToothPlacementStyle(config)}
-                >
-                  {renderToothWrapper(toothNumber, toothElement, config)}
-                </div>
-              );
-            }
-
-            return (
-              <div
-                key={toothNumber}
-                className="absolute"
-                style={getToothPlacementStyle(config)}
-              >
-                {toothElement}
-              </div>
             );
           })}
           <div className="absolute inset-0 pointer-events-none overflow-hidden">

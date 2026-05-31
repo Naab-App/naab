@@ -4,6 +4,10 @@ import {
   useCallback,
   useLayoutEffect
 } from 'react';
+import { api } from '@/lib/convex/api';
+import { useQuery } from 'convex/react';
+import { useTranslation } from 'react-i18next';
+import { toast } from 'sonner';
 import {
   AI_ASSISTANT_INPUT_MAX_ROWS,
   AI_ASSISTANT_INPUT_MIN_ROWS
@@ -21,10 +25,27 @@ interface TextareaMeasurementCache {
   maxHeight: number;
 }
 
+const AI_CREDIT_RESERVE_USD_MICROS = 50_000;
+
 const textareaMeasurementCache = new WeakMap<
   HTMLTextAreaElement,
   TextareaMeasurementCache
 >();
+
+function formatPercent(value: number, language: string): string {
+  return new Intl.NumberFormat(language, {
+    style: 'percent',
+    maximumFractionDigits: 0
+  }).format(value);
+}
+
+function clampRatio(value: number): number {
+  if (!Number.isFinite(value)) {
+    return 0;
+  }
+
+  return Math.min(1, Math.max(0, value));
+}
 
 interface TextareaSnapshot {
   value: string;
@@ -132,11 +153,35 @@ export function useAiAssistantPanelInput(
   aiAssistant: AiAssistantResult,
   aiAssistantChat: AiAssistantChatResult
 ) {
+  const { t, i18n } = useTranslation();
+  const aiCredits = useQuery(
+    api.assistant.getClinicAiCredits,
+    aiAssistant.isOpen ? {} : 'skip'
+  );
+  const isCreditsExhausted =
+    aiCredits !== undefined &&
+    (!aiCredits.hasAccess ||
+      aiCredits.remainingUsdMicros < AI_CREDIT_RESERVE_USD_MICROS);
+  const creditRemainingPercent =
+    aiCredits === undefined ||
+    !aiCredits.hasAccess ||
+    aiCredits.allowanceUsdMicros <= 0
+      ? 0
+      : clampRatio(aiCredits.remainingUsdMicros / aiCredits.allowanceUsdMicros);
+  const creditTooltipLabel =
+    aiCredits === undefined
+      ? undefined
+      : aiCredits.hasAccess
+        ? t('aiAssistant.credits.remainingPercent', {
+            percent: formatPercent(creditRemainingPercent, i18n.language)
+          })
+        : t('aiAssistant.credits.subscriptionInactive');
   const shouldAutoFocus = resolveAutoFocus(true);
   const canSend =
     aiAssistant.draftMessage.trim().length > 0 &&
     !aiAssistantChat.isSending &&
-    !aiAssistantChat.isResponseInProgress;
+    !aiAssistantChat.isResponseInProgress &&
+    !isCreditsExhausted;
 
   const syncHeight = useCallback(
     (options?: { scrollToEnd?: boolean }) => {
@@ -224,22 +269,21 @@ export function useAiAssistantPanelInput(
     [handleSend]
   );
 
-  const handleStartNewChat = useCallback(() => {
-    aiAssistantChat.startNewChat();
-    syncHeight();
-    focusAutoFocusTarget(aiAssistant.textareaRef.current, {
-      preventScroll: true
-    });
-  }, [aiAssistant.textareaRef, aiAssistantChat, syncHeight]);
+  const handleVoiceInput = useCallback(() => {
+    toast.info(t('aiAssistant.actions.voiceInputComingSoon'));
+  }, [t]);
 
   return {
     shouldAutoFocus,
     handleTextareaChange,
     handleSend,
-    handleStartNewChat,
+    handleVoiceInput,
     handleTextareaKeyDown,
     canSend,
-    canStartNewChat: aiAssistantChat.canStartNewChat
+    creditRemainingPercent,
+    creditTooltipLabel,
+    isCreditsLoading: aiCredits === undefined,
+    isCreditsExhausted
   };
 }
 

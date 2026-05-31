@@ -42,5 +42,17 @@ export const AI_ASSISTANT_PANEL_LAYOUT_TRANSITION = {
 
 export const AI_ASSISTANT_PANEL_EXPAND_GESTURE = {
   dragActivationPx: 6,
-  velocityThresholdPxPerMs: 0.55
+  velocitySampleWindowMs: 100,
+  velocityThresholdPxPerMs: 0.35
 } as const;
+
+export const AI_ASSISTANT_TITLE_REVEAL_WIDTH_TRANSITION = {
+  duration: 0.55,
+  ease: [0.22, 1, 0.36, 1] as const
+};
+
+export const AI_ASSISTANT_TITLE_REVEAL_OPACITY_TRANSITION = {
+  duration: 0.5,
+  delay: 0.06,
+  ease: [0.22, 1, 0.36, 1] as const
+};

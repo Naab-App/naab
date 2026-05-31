@@ -1,22 +1,20 @@
-import { useSmoothText, type UIMessage } from '@convex-dev/agent/react';
+import type { UIMessage } from '@convex-dev/agent/react';
+import { AiAssistantMessageThinking } from '@/components/core/ai-assistant/ai-assistant-message-thinking';
 import { Markdown } from '@/components/ui/markdown';
+import { useAiAssistantMessage } from '@/hooks/core/ai-assistant-message';
 
 interface AiAssistantMessageProps {
   message: UIMessage;
 }
 
 export function AiAssistantMessage(props: AiAssistantMessageProps) {
-  const isUser = props.message.role === 'user';
-  const [visibleText] = useSmoothText(props.message.text, {
-    startStreaming: props.message.status === 'streaming'
-  });
-  const assistantText = visibleText.trim();
+  const aiAssistantMessage = useAiAssistantMessage(props.message);
 
-  if (!isUser && assistantText.length === 0) {
+  if (!aiAssistantMessage.shouldRenderAssistantMessage) {
     return null;
   }
 
-  if (isUser) {
+  if (aiAssistantMessage.isUser) {
     return (
       <div className="flex w-full justify-end">
         <div
@@ -33,10 +31,13 @@ export function AiAssistantMessage(props: AiAssistantMessageProps) {
 
   return (
     <div className="flex w-full justify-start">
-      <div dir="auto" className="max-w-[85%] text-start">
-        <Markdown className="ai-message-markdown text-sm leading-relaxed text-text-primary">
-          {assistantText}
-        </Markdown>
+      <div dir="auto" className="flex max-w-[85%] flex-col gap-2 text-start">
+        <AiAssistantMessageThinking aiAssistantMessage={aiAssistantMessage} />
+        {aiAssistantMessage.assistantText.length > 0 && (
+          <Markdown className="ai-message-markdown text-sm leading-relaxed text-text-primary">
+            {aiAssistantMessage.assistantText}
+          </Markdown>
+        )}
       </div>
     </div>
   );

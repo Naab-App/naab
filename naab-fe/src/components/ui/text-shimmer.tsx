@@ -1,35 +1,59 @@
+import type { ElementType, HTMLAttributes, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 export type TextShimmerProps = {
-  as?: string;
+  as?: ElementType;
+  active?: boolean;
   duration?: number;
   spread?: number;
-  children: React.ReactNode;
-} & React.HTMLAttributes<HTMLElement>;
+  reverse?: boolean;
+  children: ReactNode;
+} & HTMLAttributes<HTMLElement>;
 
-export function TextShimmer({
-  as = 'span',
-  className,
-  duration = 4,
-  spread = 20,
-  children,
-  ...props
-}: TextShimmerProps) {
-  const dynamicSpread = Math.min(Math.max(spread, 5), 45);
-  const Component = as as React.ElementType;
+export function TextShimmer(props: TextShimmerProps) {
+  const {
+    as: Component = 'span',
+    active = true,
+    className,
+    duration = 2.5,
+    spread = 24,
+    reverse = false,
+    children,
+    style,
+    ...rest
+  } = props;
+  const dynamicSpread = Math.min(Math.max(spread, 8), 45);
+
+  if (!active) {
+    return (
+      <Component
+        className={cn(className, 'inline-block font-medium text-text-secondary')}
+        style={style}
+        {...rest}
+      >
+        {children}
+      </Component>
+    );
+  }
 
   return (
     <Component
       className={cn(
-        'bg-size-[200%_auto] bg-clip-text font-medium text-transparent',
-        'animate-[shimmer_4s_infinite_linear]',
-        className
+        className,
+        'inline-block bg-clip-text font-medium text-transparent',
+        reverse
+          ? 'animate-[shimmer-reverse_2.5s_infinite_linear]'
+          : 'animate-[shimmer_2.5s_infinite_linear]'
       )}
       style={{
-        backgroundImage: `linear-gradient(to right, var(--muted-foreground) ${50 - dynamicSpread}%, var(--foreground) 50%, var(--muted-foreground) ${50 + dynamicSpread}%)`,
-        animationDuration: `${duration}s`
+        backgroundImage: `linear-gradient(to right, var(--text-tertiary) ${50 - dynamicSpread}%, var(--text-secondary) ${50 - dynamicSpread / 2}%, var(--text-primary) 50%, var(--text-secondary) ${50 + dynamicSpread / 2}%, var(--text-tertiary) ${50 + dynamicSpread}%)`,
+        backgroundSize: '200% auto',
+        WebkitBackgroundClip: 'text',
+        backgroundClip: 'text',
+        animationDuration: `${duration}s`,
+        ...style
       }}
-      {...props}
+      {...rest}
     >
       {children}
     </Component>

@@ -952,6 +952,40 @@
       "saved_many": "تم تحديث {{count}} باقة بنجاح",
       "saved_other": "تم تحديث {{count}} باقة بنجاح"
     },
+    "aiCredits": {
+      "title": "رصيد الذكاء الاصطناعي",
+      "description": "الحد اليدوي والاستخدام الحالي لهذه العيادة.",
+      "remaining": "المتبقي",
+      "spent": "المستخدم",
+      "reserved": "المحجوز",
+      "allowance": "الحد",
+      "planAllowance": "حد الباقة: {{amount}}",
+      "periodEnds": "ينتهي {{date}}",
+      "overrideTitle": "تعديل يدوي لحد الرصيد",
+      "overridePlaceholder": "الحد بالدولار",
+      "saveOverride": "حفظ",
+      "clearOverride": "مسح",
+      "overrideSaved": "تم تحديث حد رصيد الذكاء الاصطناعي",
+      "overrideCleared": "تمت إعادة حد رصيد الذكاء الاصطناعي إلى الباقة",
+      "usageHistory": "آخر الاستخدام",
+      "noUsage": "لا يوجد استخدام مسجل للذكاء الاصطناعي بعد.",
+      "unknownUser": "مستخدم غير معروف",
+      "noStatus": "لا توجد حالة",
+      "exhausted": "نفد الرصيد",
+      "features": {
+        "assistant_chat": "محادثة المساعد"
+      },
+      "ledgerTypes": {
+        "reserve": "محجوز",
+        "usage": "استخدام",
+        "release": "محرر"
+      },
+      "ledgerStatuses": {
+        "reserved": "محجوز",
+        "settled": "مسوى",
+        "released": "محرر"
+      }
+    },
     "impersonateDialog": {
       "title": "الدخول كمستخدم",
       "description": "اختر العيادة التي تريد فتحها باسم {{name}}.",
@@ -1353,6 +1387,7 @@
       "FILE_TOO_LARGE": "الملف كبير جداً. يرجى اختيار ملف أصغر.",
       "INVALID_FILE_TYPE": "نوع الملف غير صالح. يرجى اختيار صيغة مدعومة.",
       "INVALID_PAYMENT_AMOUNT": "أدخل مبلغ دفع صحيحاً.",
+      "AI_CREDITS_EXHAUSTED": "استخدمت هذه العيادة رصيد الذكاء الاصطناعي للفترة الحالية. أضف حداً يدوياً أو قم بترقية الباقة لمتابعة استخدام المساعد.",
       "CONFIRM_EMAIL_MISMATCH": "البريد الإلكتروني الذي أدخلته لا يطابق حسابك.",
       "OTP_INVALID": "رمز التحقق غير صحيح. يرجى المحاولة مرة أخرى.",
       "OTP_EXPIRED": "انتهت صلاحية رمز التحقق. يرجى طلب رمز جديد."
@@ -2913,21 +2948,32 @@
     "input": {
       "placeholder": "اسأل عن أي شيء..."
     },
+    "credits": {
+      "remaining": "المتبقي لهذه الفترة {{amount}}",
+      "remainingPercent": "{{percent}} متبقي",
+      "subscriptionInactive": "المساعد الذكي غير متاح حتى تتم استعادة صلاحية الاشتراك"
+    },
     "actions": {
       "send": "إرسال",
       "startNewChat": "بدء محادثة جديدة",
+      "voiceInput": "إدخال صوتي",
+      "voiceInputComingSoon": "الإدخال الصوتي قادم قريباً.",
       "minimize": "تصغير",
       "expand": "توسيع",
       "collapse": "تصغير العرض"
     },
-    "thinking": "يفكر",
+    "thinking": "جارٍ التحليل",
+    "thinkingDetails": {
+      "show": "عرض التحليل",
+      "hide": "إخفاء التحليل"
+    },
     "messages": {
-      "loading": "جارٍ تحميل الرسائل...",
       "loadMore": "تحميل الرسائل السابقة",
       "errorRetry": "تعذّر الإرسال. اضغط لإعادة المحاولة."
     },
     "threads": {
       "empty": "لا توجد محادثات سابقة",
+      "untitled": "محادثة بدون عنوان",
       "pickerLabel": "عرض المحادثات السابقة"
     }
   },
@@ -3097,7 +3143,6 @@
       "colorPickerLabel": "اختر لون العلاج",
       "scopeLabel": "الوضع الافتراضي",
       "scopeHint": "النطاق الافتراضي عند إضافة هذا العلاج على مخطط الأسنان.",
-      "scopeEditHint": "العلاجات المضافة سابقاً في الزيارات تحتفظ بنطاقها الأصلي. الإضافات الجديدة فقط تستخدم هذا الافتراضي.",
       "statusLabel": "الحالة",
       "validation": {
         "nameRequired": "اسم العلاج مطلوب",

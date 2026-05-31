@@ -1,5 +1,6 @@
-import { ArrowUpIcon, EraserIcon } from '@phosphor-icons/react';
+import { ArrowUpIcon, MicrophoneIcon } from '@phosphor-icons/react';
 import { useTranslation } from 'react-i18next';
+import { AiAssistantCreditsRing } from '@/components/core/ai-assistant/ai-assistant-credits-ring';
 import { IconButton } from '@/components/ui/icon-button';
 import { Textarea } from '@/components/ui/textarea';
 import type { AiAssistantResult } from '@/hooks/core/ai-assistant';
@@ -36,29 +37,33 @@ export function AiAssistantPanelInput(props: AiAssistantPanelInputProps) {
             onKeyDown={aiAssistantPanelInput.handleTextareaKeyDown}
           />
         </div>
-        <div className="flex items-center justify-end gap-1 px-2 pb-2">
-          <IconButton
-            variant="ghost"
-            size="equal"
-            roundness="full"
-            icon={EraserIcon}
-            iconProps={{ className: 'size-4', weight: 'bold' }}
-            tooltip={t('aiAssistant.actions.startNewChat')}
-            disabled={!aiAssistantPanelInput.canStartNewChat}
-            className="size-8 text-text-secondary hover:text-text-primary"
-            onClick={aiAssistantPanelInput.handleStartNewChat}
+        <div className="flex min-h-8 items-center justify-between gap-2 overflow-visible px-2 pb-2">
+          <AiAssistantCreditsRing
+            aiAssistantPanelInput={aiAssistantPanelInput}
           />
-          <IconButton
-            variant="primary"
-            size="equal"
-            roundness="full"
-            icon={ArrowUpIcon}
-            iconProps={{ className: 'size-4', weight: 'bold' }}
-            tooltip={t('aiAssistant.actions.send')}
-            disabled={!aiAssistantPanelInput.canSend}
-            className="size-8"
-            onClick={aiAssistantPanelInput.handleSend}
-          />
+          <div className="flex shrink-0 items-center gap-1">
+            <IconButton
+              variant="ghost"
+              size="equal"
+              roundness="full"
+              icon={MicrophoneIcon}
+              iconProps={{ className: 'size-4', weight: 'bold' }}
+              tooltip={t('aiAssistant.actions.voiceInput')}
+              className="size-8 text-text-secondary hover:text-text-primary"
+              onClick={aiAssistantPanelInput.handleVoiceInput}
+            />
+            <IconButton
+              variant="primary"
+              size="equal"
+              roundness="full"
+              icon={ArrowUpIcon}
+              iconProps={{ className: 'size-4', weight: 'bold' }}
+              tooltip={t('aiAssistant.actions.send')}
+              disabled={!aiAssistantPanelInput.canSend}
+              className="size-8"
+              onClick={aiAssistantPanelInput.handleSend}
+            />
+          </div>
         </div>
       </div>
     </div>

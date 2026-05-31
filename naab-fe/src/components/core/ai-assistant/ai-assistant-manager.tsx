@@ -75,42 +75,6 @@ export function AiAssistantManager() {
     return () => window.clearTimeout(timeoutId);
   }, [aiAssistant.isOpen, shouldMountPanel]);
 
-  useEffect(() => {
-    if (!aiAssistant.isOpen) {
-      return;
-    }
-
-    const handlePointerDown = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Node)) {
-        return;
-      }
-
-      if (propsContainsNode(aiAssistant.panelRef.current, target)) {
-        return;
-      }
-
-      if (propsContainsNode(aiAssistant.fabRef.current, target)) {
-        return;
-      }
-
-      if (
-        target instanceof Element &&
-        target.closest('[data-dms-floating-overlay]')
-      ) {
-        return;
-      }
-
-      aiAssistant.close();
-    };
-
-    document.addEventListener('pointerdown', handlePointerDown);
-
-    return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-    };
-  }, [aiAssistant.isOpen, aiAssistant.close]);
-
   if (!aiAssistant.isVisible) {
     return null;
   }
@@ -129,11 +93,4 @@ export function AiAssistantManager() {
       </div>
     </div>
   );
-}
-
-function propsContainsNode(
-  container: HTMLElement | null,
-  target: Node
-): boolean {
-  return container?.contains(target) ?? false;
 }
